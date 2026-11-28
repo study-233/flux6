@@ -792,3 +792,5 @@ GitHub Latest 已指向 [v0.2.0](https://github.com/study-233/flux6/releases/tag
 统一客户端可从配置页编辑 WARP 的校园直连和网站屏蔽规则，并手动检测两个 WARP 接入点的 IPv6 TCP 连通性。新配置预填 `edu.cn`，远程规则集精简为 BanAD。旧版默认配置在保存或重新生成时迁移，保留用户自定义规则集及其依赖。操作步骤见[使用说明](../../apps/android/FREEV6.md#warp-分流与诊断)。
 
 Flutter 静态分析和 483 项相关测试通过。共享 Go 和嵌套核心通过测试与 vet，合成配置覆盖屏蔽优先级、校园直连及默认路由。macOS Release 应用和 Android ARM64 Debug 包构建成功，Android 宿主与服务单元测试通过。Windows x64 仅交叉编译了 Go 核心。此次未验证 Windows 原生客户端、系统安装或真实校园网和 MASQUE 隧道连通性。
+
+新建 WARP 配置的校园直连随后补入 `202.204.48.66/32`。原有的 `edu.cn` 已覆盖 `jwc.ustb.edu.cn` 和 `i.ustb.edu.cn`。Flutter 分析与 7 项相关测试通过。使用实际核心离线匹配三个目标均得到 DIRECT，相邻的 `202.204.48.65` 和 `202.204.48.67` 仍走默认路由。

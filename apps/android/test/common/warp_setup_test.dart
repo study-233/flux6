@@ -100,7 +100,7 @@ void main() {
       expect(core.registrations, 1);
       expect(core.profiles.length, 2);
       final original = await action.readRouting();
-      expect(original.policy.campus, ['edu.cn']);
+      expect(original.policy.campus, const WarpRouting().campus);
       const custom = WarpRouting(
         campus: [],
         mode: WarpBlockMode.custom,

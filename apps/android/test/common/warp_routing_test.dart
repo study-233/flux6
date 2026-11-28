@@ -21,7 +21,15 @@ class _LegacyCore extends RecordingCore {
 
 void main() {
   test('new, legacy and explicitly empty campus policies remain distinct', () {
-    expect(WarpRouting.fromProfile(null).campus, ['edu.cn']);
+    expect(WarpRouting.fromProfile(null).campus, [
+      'edu.cn',
+      '202.204.48.66/32',
+    ]);
+    const previous = WarpRouting(campus: ['edu.cn']);
+    expect(
+      WarpRouting.fromProfile({WarpRouting.key: previous.toJson()}).campus,
+      previous.campus,
+    );
     expect(WarpRouting.fromProfile({}).campus, isEmpty);
     const policy = WarpRouting(campus: [], mode: WarpBlockMode.off);
     final edited = withWarpRouting(

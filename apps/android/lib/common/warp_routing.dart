@@ -10,7 +10,7 @@ enum WarpBlockMode { builtin, custom, off }
 
 class WarpRouting {
   const WarpRouting({
-    this.campus = const ['edu.cn'],
+    this.campus = const ['edu.cn', '202.204.48.66/32'],
     this.mode = WarpBlockMode.builtin,
     this.domains = const [],
   });
