@@ -4498,6 +4498,57 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось изменить значок. Повторите попытку.';
 
   @override
+  String get warpReloadRules => 'Правила изменились. Обновить';
+
+  @override
+  String get warpRouting => 'Маршрутизация WARP';
+
+  @override
+  String get warpCampus => 'Прямой доступ к сети кампуса';
+
+  @override
+  String get warpBlocklist => 'Заблокированные домены';
+
+  @override
+  String get warpBlocking => 'Блокировка сайтов';
+
+  @override
+  String get warpBuiltin => 'Встроенный список';
+
+  @override
+  String get warpDomainHint => 'Введите домен, например example.org';
+
+  @override
+  String get warpCampusHint => 'Введите домен или сеть в формате CIDR';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return 'Сейчас включён режим «$mode». Для маршрутизации выберите режим правил.';
+  }
+
+  @override
+  String get warpIpv6Check => 'Проверить IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP доступен по TCP';
+
+  @override
+  String get warpIpv6Unreachable => 'Адрес IPv6 есть. WARP не отвечает по TCP.';
+
+  @override
+  String get warpIpv6NoAddress => 'Нет доступного адреса IPv6';
+
+  @override
+  String get warpIpv6Unknown => 'Проверка не удалась. Попробуйте ещё раз.';
+
+  @override
+  String get warpSaved => 'Сохранено до следующего выбора WARP';
+
+  @override
+  String get warpApplyFailed =>
+      'Сохранено. Применить не удалось. Сохраните ещё раз.';
+
+  @override
   String get warpProfile => 'Создать профиль WARP';
 
   @override

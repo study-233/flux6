@@ -4500,6 +4500,57 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not change the icon. Please try again.';
 
   @override
+  String get warpReloadRules => 'Rules changed. Reload';
+
+  @override
+  String get warpRouting => 'WARP routing';
+
+  @override
+  String get warpCampus => 'Campus bypass';
+
+  @override
+  String get warpBlocklist => 'Blocked domains';
+
+  @override
+  String get warpBlocking => 'Website blocking';
+
+  @override
+  String get warpBuiltin => 'Built-in list';
+
+  @override
+  String get warpDomainHint => 'Enter a domain, e.g. example.org';
+
+  @override
+  String get warpCampusHint => 'Enter a domain or CIDR range';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return 'Current mode is $mode. Switch to Rule to use routing rules.';
+  }
+
+  @override
+  String get warpIpv6Check => 'Check IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP reachable over TCP';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'IPv6 address found. No TCP response from WARP.';
+
+  @override
+  String get warpIpv6NoAddress => 'No usable IPv6 address';
+
+  @override
+  String get warpIpv6Unknown => 'Check failed. Try again.';
+
+  @override
+  String get warpSaved => 'Saved for next use of WARP';
+
+  @override
+  String get warpApplyFailed => 'Saved. Couldn’t apply. Save again to retry.';
+
+  @override
   String get warpProfile => 'Generate WARP profile';
 
   @override

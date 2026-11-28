@@ -1497,6 +1497,29 @@
   "catIconEarth": "Earth cat",
   "appIconHint": "Changes the launcher icon and remembers your choice. Your launcher may take a moment to refresh.",
   "appIconChangeFailed": "Could not change the icon. Please try again.",
+  "warpReloadRules": "Rules changed. Reload",
+  "warpRouting": "WARP routing",
+  "warpCampus": "Campus bypass",
+  "warpBlocklist": "Blocked domains",
+  "warpBlocking": "Website blocking",
+  "warpBuiltin": "Built-in list",
+  "warpDomainHint": "Enter a domain, e.g. example.org",
+  "warpCampusHint": "Enter a domain or CIDR range",
+  "warpRuleModeHint": "Current mode is {mode}. Switch to Rule to use routing rules.",
+  "@warpRuleModeHint": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "warpIpv6Check": "Check IPv6",
+  "warpIpv6Reached": "WARP reachable over TCP",
+  "warpIpv6Unreachable": "IPv6 address found. No TCP response from WARP.",
+  "warpIpv6NoAddress": "No usable IPv6 address",
+  "warpIpv6Unknown": "Check failed. Try again.",
+  "warpSaved": "Saved for next use of WARP",
+  "warpApplyFailed": "Saved. Couldn’t apply. Save again to retry.",
   "warpProfile": "Generate WARP profile",
   "warpStoreFailed": "Could not access WARP credentials",
   "warpRegisterFailed": "WARP registration failed"

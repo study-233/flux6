@@ -4285,6 +4285,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appIconChangeFailed => 'アイコンを変更できませんでした。もう一度お試しください。';
 
   @override
+  String get warpReloadRules => 'ルールが変更されました。再読み込み';
+
+  @override
+  String get warpRouting => 'WARP ルーティング';
+
+  @override
+  String get warpCampus => '学内ネットワークへの直接接続';
+
+  @override
+  String get warpBlocklist => 'ブロックするドメイン';
+
+  @override
+  String get warpBlocking => 'ウェブサイトのブロック';
+
+  @override
+  String get warpBuiltin => '内蔵リスト';
+
+  @override
+  String get warpDomainHint => 'ドメインを入力（例：example.org）';
+
+  @override
+  String get warpCampusHint => 'ドメインまたは CIDR を入力';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return '現在は$modeモードです。ルールを適用するにはルールモードに切り替えてください。';
+  }
+
+  @override
+  String get warpIpv6Check => 'IPv6 を確認';
+
+  @override
+  String get warpIpv6Reached => 'WARP に TCP で接続できました';
+
+  @override
+  String get warpIpv6Unreachable => 'IPv6 アドレスあり。WARP の TCP 応答なし';
+
+  @override
+  String get warpIpv6NoAddress => '使用可能な IPv6 アドレスなし';
+
+  @override
+  String get warpIpv6Unknown => '確認できません。再試行してください';
+
+  @override
+  String get warpSaved => '保存済み。次回 WARP 選択時に適用';
+
+  @override
+  String get warpApplyFailed => '保存済み。適用に失敗しました。もう一度保存してください';
+
+  @override
   String get warpProfile => 'WARP 設定を作成';
 
   @override

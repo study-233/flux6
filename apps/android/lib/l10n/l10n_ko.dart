@@ -4365,6 +4365,56 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appIconChangeFailed => '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.';
 
   @override
+  String get warpReloadRules => '규칙이 변경됨. 다시 불러오기';
+
+  @override
+  String get warpRouting => 'WARP 라우팅';
+
+  @override
+  String get warpCampus => '교내망 직접 연결';
+
+  @override
+  String get warpBlocklist => '차단 도메인';
+
+  @override
+  String get warpBlocking => '웹사이트 차단';
+
+  @override
+  String get warpBuiltin => '기본 목록';
+
+  @override
+  String get warpDomainHint => '도메인 입력 (예: example.org)';
+
+  @override
+  String get warpCampusHint => '도메인 또는 CIDR 대역 입력';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return '현재 $mode 모드입니다. 규칙 모드로 전환하면 적용됩니다.';
+  }
+
+  @override
+  String get warpIpv6Check => 'IPv6 확인';
+
+  @override
+  String get warpIpv6Reached => 'WARP에 TCP로 연결됨';
+
+  @override
+  String get warpIpv6Unreachable => 'IPv6 주소 있음. WARP의 TCP 응답 없음';
+
+  @override
+  String get warpIpv6NoAddress => '사용 가능한 IPv6 주소 없음';
+
+  @override
+  String get warpIpv6Unknown => '확인 실패. 다시 시도하세요.';
+
+  @override
+  String get warpSaved => '저장됨. 다음 WARP 선택 시 적용';
+
+  @override
+  String get warpApplyFailed => '저장됨. 적용에 실패했습니다. 다시 저장하세요.';
+
+  @override
   String get warpProfile => 'WARP 프로필 생성';
 
   @override

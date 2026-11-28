@@ -4231,6 +4231,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appIconChangeFailed => '图标切换失败，请重试。';
 
   @override
+  String get warpReloadRules => '规则已更改，点此重载';
+
+  @override
+  String get warpRouting => 'WARP 分流';
+
+  @override
+  String get warpCampus => '校园直连';
+
+  @override
+  String get warpBlocklist => '屏蔽域名';
+
+  @override
+  String get warpBlocking => '网站屏蔽';
+
+  @override
+  String get warpBuiltin => '内置名单';
+
+  @override
+  String get warpDomainHint => '请输入域名，如 example.org';
+
+  @override
+  String get warpCampusHint => '请输入域名或 CIDR 网段';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return '当前为$mode模式，分流仅在规则模式生效';
+  }
+
+  @override
+  String get warpIpv6Check => '检测 IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP 接入点 TCP 可达';
+
+  @override
+  String get warpIpv6Unreachable => '有 IPv6 地址，接入点 TCP 未响应';
+
+  @override
+  String get warpIpv6NoAddress => '无可用 IPv6 地址';
+
+  @override
+  String get warpIpv6Unknown => '检测失败，请重试';
+
+  @override
+  String get warpSaved => '已保存，选用 WARP 后生效';
+
+  @override
+  String get warpApplyFailed => '已保存，应用失败，请再次保存';
+
+  @override
   String get warpProfile => '生成 WARP 配置';
 
   @override

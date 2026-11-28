@@ -7896,6 +7896,102 @@ abstract class AppLocalizations {
   /// **'Could not change the icon. Please try again.'**
   String get appIconChangeFailed;
 
+  /// No description provided for @warpReloadRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules changed. Reload'**
+  String get warpReloadRules;
+
+  /// No description provided for @warpRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP routing'**
+  String get warpRouting;
+
+  /// No description provided for @warpCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus bypass'**
+  String get warpCampus;
+
+  /// No description provided for @warpBlocklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked domains'**
+  String get warpBlocklist;
+
+  /// No description provided for @warpBlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Website blocking'**
+  String get warpBlocking;
+
+  /// No description provided for @warpBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in list'**
+  String get warpBuiltin;
+
+  /// No description provided for @warpDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain, e.g. example.org'**
+  String get warpDomainHint;
+
+  /// No description provided for @warpCampusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain or CIDR range'**
+  String get warpCampusHint;
+
+  /// No description provided for @warpRuleModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Current mode is {mode}. Switch to Rule to use routing rules.'**
+  String warpRuleModeHint(String mode);
+
+  /// No description provided for @warpIpv6Check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check IPv6'**
+  String get warpIpv6Check;
+
+  /// No description provided for @warpIpv6Reached.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP reachable over TCP'**
+  String get warpIpv6Reached;
+
+  /// No description provided for @warpIpv6Unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 address found. No TCP response from WARP.'**
+  String get warpIpv6Unreachable;
+
+  /// No description provided for @warpIpv6NoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable IPv6 address'**
+  String get warpIpv6NoAddress;
+
+  /// No description provided for @warpIpv6Unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed. Try again.'**
+  String get warpIpv6Unknown;
+
+  /// No description provided for @warpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for next use of WARP'**
+  String get warpSaved;
+
+  /// No description provided for @warpApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Couldn’t apply. Save again to retry.'**
+  String get warpApplyFailed;
+
   /// No description provided for @warpProfile.
   ///
   /// In en, this message translates to:

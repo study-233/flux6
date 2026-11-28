@@ -40,8 +40,8 @@ func RenderWarpProfile(credentials string, campusTargets []string) (string, erro
 		return "", errors.New("invalid saved WARP credentials")
 	}
 	preferences := app.DefaultProxyPreferences()
-	preferences.CampusCIDRs = campusTargets
-	configuration, err := app.PrepareWarpConfiguration(preferences, warp.TunnelCredentials{
+	preferences.CampusCIDRs = append([]string{}, campusTargets...)
+	configuration, err := app.PrepareClientWarpConfiguration(preferences, warp.TunnelCredentials{
 		PrivateKey: device.PrivateKey, PeerPublicKey: device.PeerPublicKey,
 		IPv4: device.IPv4, IPv6: device.IPv6,
 	})

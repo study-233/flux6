@@ -4551,6 +4551,58 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de modifier l’icône. Réessayez.';
 
   @override
+  String get warpReloadRules => 'Règles modifiées. Recharger';
+
+  @override
+  String get warpRouting => 'Routage WARP';
+
+  @override
+  String get warpCampus => 'Accès direct au campus';
+
+  @override
+  String get warpBlocklist => 'Domaines bloqués';
+
+  @override
+  String get warpBlocking => 'Blocage de sites';
+
+  @override
+  String get warpBuiltin => 'Liste intégrée';
+
+  @override
+  String get warpDomainHint => 'Saisissez un domaine, par ex. example.org';
+
+  @override
+  String get warpCampusHint => 'Saisissez un domaine ou un réseau CIDR';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return 'Mode actuel : $mode. Passez en mode Règles pour activer le routage.';
+  }
+
+  @override
+  String get warpIpv6Check => 'Tester IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP joignable en TCP';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'Adresse IPv6 disponible. WARP ne répond pas en TCP.';
+
+  @override
+  String get warpIpv6NoAddress => 'Aucune adresse IPv6 utilisable';
+
+  @override
+  String get warpIpv6Unknown => 'Échec du test. Réessayez.';
+
+  @override
+  String get warpSaved => 'Enregistré pour la prochaine utilisation de WARP';
+
+  @override
+  String get warpApplyFailed =>
+      'Enregistré. Échec de l’application. Enregistrez à nouveau.';
+
+  @override
   String get warpProfile => 'Générer un profil WARP';
 
   @override
