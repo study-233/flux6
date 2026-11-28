@@ -75,7 +75,7 @@ public struct AssembledServiceConfiguration: CustomStringConvertible, CustomDebu
 /// System policy is owned by the service. This function only assembles bytes;
 /// it never starts the core, creates a session directory or alters networking.
 public enum ServiceConfigurationAssembler {
-    public static let policyVersion = 2
+    public static let policyVersion = 3
     public static let sessions = "/Library/Application Support/dev.freev6.desktop/sessions"
 
     public static func assemble(_ business: BusinessConfiguration, sessionID: UUID) throws -> AssembledServiceConfiguration {
@@ -102,7 +102,7 @@ public enum ServiceConfigurationAssembler {
             geox[key] = "https://v6.gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/\(revision)/\(name.lowercased())"
         }
         let system: [String: Any] = [
-            "mixed-port": 7890, "allow-lan": false, "bind-address": "127.0.0.1",
+            "mixed-port": 17890, "allow-lan": false, "bind-address": "127.0.0.1",
             "ipv6": true, "log-level": "error", "find-process-mode": "always",
             "tcp-concurrent": true, "unified-delay": true,
             "external-controller": "", "external-controller-tls": "", "external-controller-unix": socket,

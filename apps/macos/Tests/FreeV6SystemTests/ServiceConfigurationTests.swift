@@ -74,6 +74,7 @@ final class ServiceConfigurationTests: XCTestCase {
         XCTAssertLessThan(socket.utf8.count, 104)
         XCTAssertEqual(document["external-controller"] as? String, "")
         XCTAssertEqual(document["external-controller-tls"] as? String, "")
+        XCTAssertEqual(document["mixed-port"] as? Int, 17890)
         XCTAssertEqual(document["allow-lan"] as? Bool, false)
         XCTAssertEqual(document["bind-address"] as? String, "127.0.0.1")
         XCTAssertEqual(document["geo-auto-update"] as? Bool, false)
@@ -104,7 +105,7 @@ final class ServiceConfigurationTests: XCTestCase {
         let bytes = try JSONEncoder().encode(ConfigurationCheckReply(request))
         XCTAssertTrue(try ServiceClient.decodeConfigurationReply(bytes, request: request).coreValidated)
         let original = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
-        for (key, value) in [("protocolVersion", 3 as Any), ("coreValidated", false as Any),
+        for (key, value) in [("protocolVersion", 3 as Any), ("policyVersion", 2 as Any), ("coreValidated", false as Any),
                              ("requestID", UUID().uuidString as Any), ("settingsRevision", request.settingsRevision + 1 as Any)] {
             var invalid = original; invalid[key] = value
             XCTAssertThrowsError(try ServiceClient.decodeConfigurationReply(JSONSerialization.data(withJSONObject: invalid), request: request))
