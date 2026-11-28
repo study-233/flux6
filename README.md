@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/branding/icon.svg" alt="Flux6" width="100" height="100" />
   <h1>Flux6</h1>
-  <p>适用于 macOS、Android 和 Windows 的开源 WARP 客户端。默认接入点需要 IPv6 出口。</p>
+  <p>教育网通用 IPv6 免流客户端，支持 macOS、Android 和 Windows。</p>
   <p>
     <a href="https://github.com/study-233/flux6/releases/latest"><img src="https://img.shields.io/github/v/release/study-233/flux6?logo=github" alt="最新版本" /></a>
     <a href="https://github.com/study-233/flux6/releases"><img src="https://img.shields.io/github/downloads/study-233/flux6/total" alt="发行附件总下载量" /></a>
