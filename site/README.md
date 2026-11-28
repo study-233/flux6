@@ -13,6 +13,6 @@ node scripts/site/preview.mjs --host 127.0.0.1 --port 4173
 
 构建复用仓库已有猫咪品牌图标、0.2.0 桌面及 Android 仪表盘的示例数据截图，不复制上游产品截图。发布数据在 [release.json](release.json)，安装包文件名、大小与摘要来自对应 GitHub Release 的公开附件元数据；发布新版本时同步更新它及两份更新日志，然后重新构建。浏览器无需请求 GitHub API，未获取到远程数据也不会影响已构建页面。
 
-官网、客户端与安装包统一使用 Flux6。0.2.0 首次运行会清空 0.1.x 配置、凭据和用量历史。
+官网、客户端与安装包统一使用 Flux6。0.2.1 的升级路径见[应用内更新](../docs/releases/in-app-updates.md)。
 
 GitHub Pages 由 [pages.yml](../.github/workflows/pages.yml) 构建 `dist/site/` 并部署，所有资源使用相对路径，支持项目子路径。站点地址为 https://study-233.github.io/flux6/，仓库 About 使用同一地址。
