@@ -42,6 +42,17 @@ class RecordingCore implements CoreHandlerInterface {
       await registrationGate?.future;
       return 'registered-credentials';
     }
+    if (method == CoreMethod.freeV6Rules) {
+      final params = arguments! as Map;
+      return [
+        if (params['mode'] == 'builtin') 'DOMAIN-SUFFIX,blocked.example,REJECT',
+        if (params['mode'] == 'custom')
+          for (final item in params['domains'] as List)
+            'DOMAIN-SUFFIX,$item,REJECT',
+        for (final item in params['campus'] as List)
+          'DOMAIN-SUFFIX,$item,DIRECT',
+      ];
+    }
     if (method == CoreMethod.freeV6Profile) {
       profiles.add(Map<String, dynamic>.from(arguments! as Map));
       return response;

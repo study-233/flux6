@@ -42,6 +42,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resources => '资源';
 
   @override
+  String get ustbUsage => '北科大校园网用量';
+
+  @override
+  String get ustbRefresh => '刷新校园网用量';
+
+  @override
+  String get ustbBalance => '余额';
+
+  @override
+  String get ustbSignIn => '请先在本设备登录北科大校园网。';
+
+  @override
+  String get ustbUnavailable => '无法读取用量，请连接北科大校园网后重试。';
+
+  @override
   String get trafficUsage => '流量统计';
 
   @override
@@ -843,7 +858,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get externalLink => '外部链接';
 
   @override
-  String get otherContributors => '其他贡献者';
+  String get acknowledgments => '致谢';
 
   @override
   String get appIconDesign => '原版应用图标设计';
@@ -3236,6 +3251,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get done => '完成';
 
   @override
+  String get dashboardAddCard => '添加卡片';
+
+  @override
   String get dashboardAddableSection => '可添加';
 
   @override
@@ -4186,9 +4204,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpSessionUsage => '本次连接';
 
   @override
-  String get warpReady => 'WARP 已就绪';
-
-  @override
   String get warpSetupFailed => 'WARP 配置失败';
 
   @override
@@ -4214,6 +4229,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appIconChangeFailed => '图标切换失败，请重试。';
+
+  @override
+  String get warpReloadRules => '规则已更改，点此重载';
+
+  @override
+  String get warpRouting => 'WARP 分流';
+
+  @override
+  String get warpCampus => '校园直连';
+
+  @override
+  String get warpBlocklist => '屏蔽域名';
+
+  @override
+  String get warpBlocking => '网站屏蔽';
+
+  @override
+  String get warpBuiltin => '内置名单';
+
+  @override
+  String get warpDomainHint => '请输入域名，如 example.org';
+
+  @override
+  String get warpCampusHint => '请输入域名或 CIDR 网段';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return '当前为$mode模式，分流仅在规则模式生效';
+  }
+
+  @override
+  String get warpIpv6Check => '检测 IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP 接入点 TCP 可达';
+
+  @override
+  String get warpIpv6Unreachable => '有 IPv6 地址，接入点 TCP 未响应';
+
+  @override
+  String get warpIpv6NoAddress => '无可用 IPv6 地址';
+
+  @override
+  String get warpIpv6Unknown => '检测失败，请重试';
+
+  @override
+  String get warpSaved => '已保存，选用 WARP 后生效';
+
+  @override
+  String get warpApplyFailed => '已保存，应用失败，请再次保存';
 
   @override
   String get warpProfile => '生成 WARP 配置';

@@ -42,6 +42,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get resources => 'Recursos';
 
   @override
+  String get ustbUsage => 'Consumo de la red USTB';
+
+  @override
+  String get ustbRefresh => 'Actualizar el consumo del campus';
+
+  @override
+  String get ustbBalance => 'Saldo';
+
+  @override
+  String get ustbSignIn =>
+      'Inicia sesión en la red USTB desde este dispositivo.';
+
+  @override
+  String get ustbUnavailable =>
+      'Portal no disponible. Conéctate a la red USTB y vuelve a intentarlo.';
+
+  @override
   String get trafficUsage => 'Uso de tráfico';
 
   @override
@@ -885,7 +902,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get externalLink => 'Enlace externo';
 
   @override
-  String get otherContributors => 'Otros colaboradores';
+  String get acknowledgments => 'Agradecimientos';
 
   @override
   String get appIconDesign => 'Diseño del icono original';
@@ -3475,6 +3492,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get done => 'Hecho';
 
   @override
+  String get dashboardAddCard => 'Añadir tarjetas';
+
+  @override
   String get dashboardAddableSection => 'Disponibles para añadir';
 
   @override
@@ -4500,9 +4520,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get warpSessionUsage => 'Esta sesión';
 
   @override
-  String get warpReady => 'WARP está listo';
-
-  @override
   String get warpSetupFailed => 'Error al configurar WARP';
 
   @override
@@ -4530,6 +4547,58 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get appIconChangeFailed =>
       'No se pudo cambiar el icono. Inténtalo de nuevo.';
+
+  @override
+  String get warpReloadRules => 'Las reglas cambiaron. Recargar';
+
+  @override
+  String get warpRouting => 'Enrutamiento WARP';
+
+  @override
+  String get warpCampus => 'Acceso directo al campus';
+
+  @override
+  String get warpBlocklist => 'Dominios bloqueados';
+
+  @override
+  String get warpBlocking => 'Bloqueo de sitios web';
+
+  @override
+  String get warpBuiltin => 'Lista integrada';
+
+  @override
+  String get warpDomainHint => 'Introduce un dominio, p. ej. example.org';
+
+  @override
+  String get warpCampusHint => 'Introduce un dominio o un rango CIDR';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return 'Modo actual: $mode. Cambia al modo de reglas para aplicarlas.';
+  }
+
+  @override
+  String get warpIpv6Check => 'Probar IPv6';
+
+  @override
+  String get warpIpv6Reached => 'WARP accesible por TCP';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'Hay una dirección IPv6. WARP no responde por TCP.';
+
+  @override
+  String get warpIpv6NoAddress => 'Sin dirección IPv6 utilizable';
+
+  @override
+  String get warpIpv6Unknown => 'Falló la prueba. Reinténtalo.';
+
+  @override
+  String get warpSaved => 'Guardado para el próximo uso de WARP';
+
+  @override
+  String get warpApplyFailed =>
+      'Guardado. No se pudo aplicar. Vuelve a guardar.';
 
   @override
   String get warpProfile => 'Generar perfil WARP';

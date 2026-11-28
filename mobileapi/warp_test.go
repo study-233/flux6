@@ -62,3 +62,52 @@ func testCredentials(t *testing.T) []byte {
 	}
 	return fixture.Device
 }
+
+func TestCompactWarpTemplate(t *testing.T) {
+	profile, err := RenderWarpProfile(string(testCredentials(t)), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		Providers map[string]struct{ URL string } `json:"rule-providers"`
+		Rules     []string
+	}
+	if err := json.Unmarshal([]byte(profile), &config); err != nil {
+		t.Fatal(err)
+	}
+	if len(config.Providers) != 1 || !strings.HasSuffix(config.Providers["rule03"].URL, "/BanAD.list") {
+		t.Fatalf("unexpected WARP rule providers: %v", config.Providers)
+	}
+	for _, rule := range config.Rules {
+		if strings.HasPrefix(rule, "RULE-SET,") && rule != "RULE-SET,rule03,🛑 全球拦截" {
+			t.Fatalf("obsolete rule %s", rule)
+		}
+	}
+}
+
+func TestWarpBlockModes(t *testing.T) {
+	compiled := func(params WarpRuleParams) []string {
+		t.Helper()
+		rules, err := CompileWarpRules(params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rules
+	}
+	base := compiled(WarpRuleParams{Mode: "builtin"})
+	if len(base) == 0 {
+		t.Fatal("no built-in rules")
+	}
+	for _, mode := range []string{"custom", "off"} {
+		got := compiled(WarpRuleParams{Mode: mode})
+		if len(got) != 0 {
+			t.Fatalf("empty %s must not restore defaults", mode)
+		}
+	}
+	if _, err := CompileWarpRules(WarpRuleParams{Mode: "custom", Domains: []string{"10.0.0.1"}}); err == nil {
+		t.Fatal("bare IP is not a DNS suffix")
+	}
+	if _, err := CompileWarpRules(WarpRuleParams{Mode: "custom", Domains: []string{"a.example\nMATCH,DIRECT"}}); err == nil {
+		t.Fatal("accepted invalid domain")
+	}
+}

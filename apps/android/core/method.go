@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"runtime"
 	"sync/atomic"
+
+	"github.com/yourname/freev6/mobileapi"
 )
 
 type MethodCall struct {
@@ -182,8 +184,11 @@ func action(run func()) methodHandler {
 }
 
 var methodHandlers = map[CoreMethod]methodHandler{
-	freeV6RegisterMethod: fallibleWithoutArguments(registerFreeV6Warp),
-	freeV6ProfileMethod:  withFallible(renderFreeV6Profile),
+	campusUsageMethod:           fallibleWithoutArguments(currentCampusUsage),
+	freeV6LegacyProvidersMethod: withoutArguments(mobileapi.LegacyWarpProviderURLs),
+	freeV6RulesMethod:           withFallible(mobileapi.CompileWarpRules),
+	freeV6RegisterMethod:        fallibleWithoutArguments(registerFreeV6Warp),
+	freeV6ProfileMethod:         withFallible(renderFreeV6Profile),
 
 	coreInitMethod:        command(handleInit),
 	coreInitializedMethod: withoutArguments(handleInitialized),

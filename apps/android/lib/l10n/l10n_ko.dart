@@ -42,6 +42,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resources => '리소스';
 
   @override
+  String get ustbUsage => 'USTB 교내망 사용량';
+
+  @override
+  String get ustbRefresh => '교내망 사용량 새로고침';
+
+  @override
+  String get ustbBalance => '잔액';
+
+  @override
+  String get ustbSignIn => '이 기기에서 USTB 교내망에 로그인하세요.';
+
+  @override
+  String get ustbUnavailable => '포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.';
+
+  @override
   String get trafficUsage => '트래픽 사용량';
 
   @override
@@ -847,7 +862,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get externalLink => '외부 링크';
 
   @override
-  String get otherContributors => '기타 기여자';
+  String get acknowledgments => '감사의 말';
 
   @override
   String get appIconDesign => '원본 앱 아이콘 디자인';
@@ -3346,6 +3361,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get done => '완료';
 
   @override
+  String get dashboardAddCard => '카드 추가';
+
+  @override
   String get dashboardAddableSection => '추가 가능';
 
   @override
@@ -4320,9 +4338,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpSessionUsage => '이번 연결';
 
   @override
-  String get warpReady => 'WARP 준비 완료';
-
-  @override
   String get warpSetupFailed => 'WARP 설정 실패';
 
   @override
@@ -4348,6 +4363,56 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get appIconChangeFailed => '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get warpReloadRules => '규칙이 변경됨. 다시 불러오기';
+
+  @override
+  String get warpRouting => 'WARP 라우팅';
+
+  @override
+  String get warpCampus => '교내망 직접 연결';
+
+  @override
+  String get warpBlocklist => '차단 도메인';
+
+  @override
+  String get warpBlocking => '웹사이트 차단';
+
+  @override
+  String get warpBuiltin => '기본 목록';
+
+  @override
+  String get warpDomainHint => '도메인 입력 (예: example.org)';
+
+  @override
+  String get warpCampusHint => '도메인 또는 CIDR 대역 입력';
+
+  @override
+  String warpRuleModeHint(String mode) {
+    return '현재 $mode 모드입니다. 규칙 모드로 전환하면 적용됩니다.';
+  }
+
+  @override
+  String get warpIpv6Check => 'IPv6 확인';
+
+  @override
+  String get warpIpv6Reached => 'WARP에 TCP로 연결됨';
+
+  @override
+  String get warpIpv6Unreachable => 'IPv6 주소 있음. WARP의 TCP 응답 없음';
+
+  @override
+  String get warpIpv6NoAddress => '사용 가능한 IPv6 주소 없음';
+
+  @override
+  String get warpIpv6Unknown => '확인 실패. 다시 시도하세요.';
+
+  @override
+  String get warpSaved => '저장됨. 다음 WARP 선택 시 적용';
+
+  @override
+  String get warpApplyFailed => '저장됨. 적용에 실패했습니다. 다시 저장하세요.';
 
   @override
   String get warpProfile => 'WARP 프로필 생성';

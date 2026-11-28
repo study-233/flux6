@@ -243,18 +243,18 @@ void main() {
   });
 
   testWidgets('about view renders version and link sections', (tester) async {
-    final container = _containerFor(tester);
+    final container = _containerFor(tester, size: const Size(390, 844));
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const TestApp(child: AboutView()),
+        child: const TestApp(locale: Locale('zh'), child: AboutView()),
       ),
     );
     await tester.pump();
 
     expect(find.byType(AboutView), findsOneWidget);
-    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('Telegram'), findsNothing);
     final hero = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_AboutHero',
     );
@@ -264,13 +264,32 @@ void main() {
     );
     expect(tester.takeException(), null);
 
-    final scrollables = find.byType(Scrollable);
-    if (scrollables.evaluate().isNotEmpty) {
-      for (var index = 0; index < 4; index++) {
-        await tester.drag(scrollables.first, const Offset(0, -400));
-        await tester.pump();
-      }
-    }
+    final freeV6 = find.widgetWithText(ListItem, 'evansrrr / FreeV6');
+    final flClash = find.widgetWithText(ListItem, 'FlClash');
+    await tester.scrollUntilVisible(freeV6.hitTestable(), 300);
+    await tester.pumpAndSettle();
+    final heading = find.widgetWithText(ListHeader, '致谢');
+    expect(
+      tester.getRect(heading).bottom,
+      lessThanOrEqualTo(tester.getRect(freeV6).top),
+    );
+    expect(
+      tester.getRect(freeV6).bottom,
+      lessThanOrEqualTo(tester.getRect(flClash).top),
+    );
+    expect(
+      find.descendant(
+        of: flClash,
+        matching: find.text('github.com/chen08209/FlClash'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(freeV6);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('https://github.com/evansrrr/free-v6', findRichText: true),
+      findsOneWidget,
+    );
     expect(tester.takeException(), null);
   });
 

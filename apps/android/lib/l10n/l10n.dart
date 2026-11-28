@@ -174,6 +174,36 @@ abstract class AppLocalizations {
   /// **'Resources'**
   String get resources;
 
+  /// No description provided for @ustbUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'USTB network usage'**
+  String get ustbUsage;
+
+  /// No description provided for @ustbRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh campus usage'**
+  String get ustbRefresh;
+
+  /// No description provided for @ustbBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get ustbBalance;
+
+  /// No description provided for @ustbSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to the USTB network on this device.'**
+  String get ustbSignIn;
+
+  /// No description provided for @ustbUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus portal unavailable. Connect to the USTB network and retry.'**
+  String get ustbUnavailable;
+
   /// No description provided for @trafficUsage.
   ///
   /// In en, this message translates to:
@@ -1728,11 +1758,11 @@ abstract class AppLocalizations {
   /// **'External link'**
   String get externalLink;
 
-  /// No description provided for @otherContributors.
+  /// No description provided for @acknowledgments.
   ///
   /// In en, this message translates to:
-  /// **'Other contributors'**
-  String get otherContributors;
+  /// **'Acknowledgments'**
+  String get acknowledgments;
 
   /// No description provided for @appIconDesign.
   ///
@@ -6126,6 +6156,12 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get done;
 
+  /// No description provided for @dashboardAddCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cards'**
+  String get dashboardAddCard;
+
   /// No description provided for @dashboardAddableSection.
   ///
   /// In en, this message translates to:
@@ -7806,12 +7842,6 @@ abstract class AppLocalizations {
   /// **'This session'**
   String get warpSessionUsage;
 
-  /// No description provided for @warpReady.
-  ///
-  /// In en, this message translates to:
-  /// **'WARP is ready'**
-  String get warpReady;
-
   /// No description provided for @warpSetupFailed.
   ///
   /// In en, this message translates to:
@@ -7865,6 +7895,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not change the icon. Please try again.'**
   String get appIconChangeFailed;
+
+  /// No description provided for @warpReloadRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules changed. Reload'**
+  String get warpReloadRules;
+
+  /// No description provided for @warpRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP routing'**
+  String get warpRouting;
+
+  /// No description provided for @warpCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus bypass'**
+  String get warpCampus;
+
+  /// No description provided for @warpBlocklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked domains'**
+  String get warpBlocklist;
+
+  /// No description provided for @warpBlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Website blocking'**
+  String get warpBlocking;
+
+  /// No description provided for @warpBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in list'**
+  String get warpBuiltin;
+
+  /// No description provided for @warpDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain, e.g. example.org'**
+  String get warpDomainHint;
+
+  /// No description provided for @warpCampusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain or CIDR range'**
+  String get warpCampusHint;
+
+  /// No description provided for @warpRuleModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Current mode is {mode}. Switch to Rule to use routing rules.'**
+  String warpRuleModeHint(String mode);
+
+  /// No description provided for @warpIpv6Check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check IPv6'**
+  String get warpIpv6Check;
+
+  /// No description provided for @warpIpv6Reached.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP reachable over TCP'**
+  String get warpIpv6Reached;
+
+  /// No description provided for @warpIpv6Unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 address found. No TCP response from WARP.'**
+  String get warpIpv6Unreachable;
+
+  /// No description provided for @warpIpv6NoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable IPv6 address'**
+  String get warpIpv6NoAddress;
+
+  /// No description provided for @warpIpv6Unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed. Try again.'**
+  String get warpIpv6Unknown;
+
+  /// No description provided for @warpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for next use of WARP'**
+  String get warpSaved;
+
+  /// No description provided for @warpApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Couldn’t apply. Save again to retry.'**
+  String get warpApplyFailed;
 
   /// No description provided for @warpProfile.
   ///

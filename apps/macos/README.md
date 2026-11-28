@@ -1,6 +1,6 @@
 # Flux6 原生 Mac 客户端
 
-## 0.2.0 构建
+## 0.2.x 构建
 
 正式代码位于 [FlClash 派生工程](../android/FREEV6.md)，使用其中的 macOS runner 和内置核心。使用 Apple Silicon、Xcode 和 Flutter 3.50.1，在仓库根目录运行 `bash scripts/macos/build-app.sh`。生成的签名应用位于 `dist/macos/Flux6.app`。在对应源码提交上运行 `python3 scripts/macos/build-dmg.py --from-app dist/macos/Flux6.app` 构建 DMG、更新 ZIP 和源码包。
 

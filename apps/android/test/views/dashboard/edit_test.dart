@@ -1,5 +1,10 @@
+import 'dart:convert';
+
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/campus_usage.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/views/dashboard/widget_registry.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/edit.dart';
@@ -37,7 +42,7 @@ void main() {
 
   // The cards sway for as long as they are edited, so nothing settles.
   Future<void> settle(WidgetTester tester) async {
-    for (var frame = 0; frame < 10; frame++) {
+    for (var frame = 0; frame < 13; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
@@ -224,12 +229,13 @@ void main() {
     ]);
     await pumpEditor(tester, size: const Size(412, 700));
     final position = positionOf(tester);
-    position.jumpTo(position.maxScrollExtent - 330);
+    final addSpeed = find.byTooltip('Add Network speed');
+    position.jumpTo(position.maxScrollExtent - 402);
     await tester.pump();
     final before = position.pixels;
     final speed = find.byType(NetworkSpeedCard);
 
-    await tester.tap(find.byTooltip('Add Network speed'));
+    await tester.tap(addSpeed);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -426,53 +432,257 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('a landscape phone gets the fixed grid without an edit mode', (
-    tester,
-  ) async {
-    seed(const [DashboardWidget.currentOutbound, DashboardWidget.profiles]);
-    await pumpDashboard(tester, size: const Size(915, 412));
-
-    expect(find.byTooltip('Edit dashboard'), findsNothing);
-    expect(find.byType(DashboardEditor), findsNothing);
-    expect(find.byType(OutboundModeBar), findsOneWidget);
-
-    await teardown(tester);
-  });
-
-  testWidgets('turning to the fixed grid ends editing for good', (
+  testWidgets('turning a phone preserves edit mode and the saved selection', (
     tester,
   ) async {
     seed(const [DashboardWidget.currentOutbound, DashboardWidget.profiles]);
     await pumpEditor(tester);
     expect(find.byType(DashboardEditor), findsOneWidget);
-
-    Future<void> resize(Size size) async {
-      tester.view.physicalSize = size;
-      container.read(viewSizeProvider.notifier).value = size;
-      await settle(tester);
-    }
-
-    await resize(const Size(915, 412));
-    expect(find.byType(DashboardEditor), findsNothing);
-    await resize(const Size(412, 1400));
-    expect(find.byType(DashboardEditor), findsNothing);
-    expect(find.byTooltip('Edit dashboard'), findsOneWidget);
-
+    await pumpDashboard(tester, size: const Size(915, 412));
+    expect(find.byTooltip('Done'), findsOneWidget);
+    expect(find.byType(OutboundModeBar), findsOneWidget);
+    expect(find.byType(MemoryInfo), findsNothing);
+    await pumpDashboard(tester);
+    expect(find.byType(DashboardEditor), findsOneWidget);
     await teardown(tester);
   });
 
-  testWidgets('the desktop grid keeps its fixed layout without an edit mode', (
-    tester,
-  ) async {
-    await pumpDashboard(
-      tester,
-      platform: SupportPlatform.MacOS,
-      size: const Size(1220, 900),
+  for (final platform in [
+    SupportPlatform.MacOS,
+    SupportPlatform.Windows,
+    SupportPlatform.Android,
+  ]) {
+    testWidgets(
+      'moves cards across rows and columns on ${platform.name}, then restores their order at other widths',
+      (tester) async {
+        const current = DashboardWidget.currentOutbound,
+            local = DashboardWidget.warpUsage,
+            campus = DashboardWidget.campusUsage,
+            profile = DashboardWidget.profiles,
+            service = DashboardWidget.serviceStatus,
+            memory = DashboardWidget.memoryInfo;
+        seed(const [
+          current,
+          DashboardWidget.vpnButton,
+          profile,
+          service,
+          memory,
+          local,
+          campus,
+        ]);
+        await pumpEditor(
+          tester,
+          platform: platform,
+          size: const Size(1220, 1000),
+        );
+        Future<void> drag(Type from, Type to) async {
+          final held = find.byType(from);
+          final neighbour = find.byType(to);
+          final start = tester.getCenter(held);
+          final end = tester.getCenter(neighbour);
+          final original = saved().toList();
+          final element = tester.element(held);
+          final gesture = await tester.startGesture(
+            start,
+            kind: platform == SupportPlatform.Android
+                ? PointerDeviceKind.touch
+                : PointerDeviceKind.mouse,
+          );
+          await tester.pump(const Duration(milliseconds: 550));
+          await gesture.moveBy(const Offset(-8, -6));
+          await tester.pump();
+          await gesture.moveTo(end);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 130));
+          expect(saved(), original);
+          expect(tester.element(held), same(element));
+          expect((tester.getCenter(held) - end).distance, lessThan(24));
+          expect((tester.getCenter(neighbour) - end).distance, greaterThan(12));
+          expect(
+            tester
+                .widget<DashboardLiftedCard>(
+                  find.ancestor(
+                    of: held,
+                    matching: find.byType(DashboardLiftedCard),
+                  ),
+                )
+                .animation
+                .value,
+            greaterThan(0),
+          );
+          await gesture.up();
+          await settle(tester);
+        }
+
+        await drag(CampusUsageCard, ProfilesCard);
+        expect(saved().where((card) => card.inDesktopGrid), [
+          campus,
+          profile,
+          service,
+          memory,
+          local,
+        ]);
+        await drag(WarpUsageCard, ProfilesCard);
+        expect(saved().where((card) => card.inDesktopGrid), [
+          campus,
+          local,
+          profile,
+          service,
+          memory,
+        ]);
+        expect(
+          tester.getTopLeft(find.byType(WarpUsageCard)).dy,
+          closeTo(tester.getTopLeft(find.byType(CampusUsageCard)).dy, 5),
+        );
+        await tester.tap(
+          find.byTooltip(
+            'Remove ${memory.label(tester.element(find.byType(MemoryInfo)))}',
+          ),
+        );
+        await settle(tester);
+        expect(find.byType(MemoryInfo), findsNothing);
+        final add = find.byTooltip(
+          'Add ${memory.label(tester.element(find.byType(ProfilesCard)))}',
+        );
+        await tester.ensureVisible(add);
+        await tester.tap(add);
+        await settle(tester);
+        expect(find.byType(MemoryInfo), findsOneWidget);
+        expect(saved().last, memory);
+        expect(saved(), contains(DashboardWidget.vpnButton));
+        await tester.tap(find.byTooltip('Done'));
+        await settle(tester);
+        final restored = AppSettingProps.fromJson(
+          jsonDecode(jsonEncode(container.read(appSettingProvider))),
+        ).dashboardWidgets;
+        await teardown(tester);
+        seed(restored);
+        for (final width in [800.0, 412.0, 1220.0]) {
+          await pumpDashboard(
+            tester,
+            platform: platform,
+            size: Size(width, 1000),
+          );
+          final campusTop = tester.getTopLeft(find.byType(CampusUsageCard));
+          final localTop = tester.getTopLeft(find.byType(WarpUsageCard));
+          expect(campusTop.dy, lessThanOrEqualTo(localTop.dy));
+          if (width > 640) expect(campusTop.dx, lessThan(localTop.dx));
+          expect(saved().where((card) => card.inDesktopGrid), [
+            campus,
+            local,
+            profile,
+            service,
+            memory,
+          ]);
+        }
+        expect(tester.takeException(), isNull);
+        await teardown(tester);
+      },
     );
+  }
 
-    expect(find.byTooltip('Edit dashboard'), findsNothing);
-    expect(find.byType(DashboardEditor), findsNothing);
+  testWidgets(
+    'a cancelled desktop drag restores the order with reduced motion',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      const cards = [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.warpUsage,
+        DashboardWidget.campusUsage,
+      ];
+      seed(cards);
+      await pumpEditor(
+        tester,
+        platform: SupportPlatform.Windows,
+        size: const Size(1220, 900),
+      );
+      final local = find.byType(WarpUsageCard);
+      final campus = find.byType(CampusUsageCard);
+      final origin = tester.getCenter(campus);
+      final neighbour = tester.getCenter(local);
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(tester.getCenter(campus), origin);
+      final gesture = await tester.startGesture(
+        origin,
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(-12, 0));
+      await tester.pump();
+      await gesture.moveTo(neighbour);
+      await tester.pump();
+      await tester.pump();
+      expect(saved(), cards);
+      expect(tester.getCenter(local).dx, greaterThan(neighbour.dx));
+      await gesture.cancel();
+      await settle(tester);
+      expect(saved(), cards);
+      expect(tester.getCenter(campus), origin);
+      expect(tester.getCenter(local), neighbour);
+      await teardown(tester);
+    },
+  );
 
-    await teardown(tester);
-  });
+  testWidgets(
+    'removing the last desktop card leaves the controls and an add entry',
+    (tester) async {
+      container.dispose();
+      var queries = 0;
+      var disposals = 0;
+      container = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          campusUsageProvider.overrideWith((ref) async {
+            queries++;
+            ref.onDispose(() => disposals++);
+            return null;
+          }),
+        ],
+      );
+      globalState.container = container;
+      container.read(initProvider.notifier).value = true;
+      seed(const [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.campusUsage,
+      ]);
+      await pumpEditor(
+        tester,
+        platform: SupportPlatform.Windows,
+        size: const Size(1220, 900),
+      );
+      await tester.tap(find.byTooltip('Remove USTB network usage'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(saved(), isNot(contains(DashboardWidget.campusUsage)));
+      expect(
+        opacityOf(tester, find.byType(CampusUsageCard)),
+        inExclusiveRange(0, 1),
+      );
+      await settle(tester);
+      expect(find.byType(CampusUsageCard), findsNothing);
+      expect(disposals, 1);
+      expect(queries, 1);
+      await tester.tap(find.byTooltip('Done'));
+      await settle(tester);
+      expect(find.byType(CurrentOutboundCard), findsOneWidget);
+      expect(find.byType(NetworkTakeoverTile), findsNWidgets(2));
+      await tester.tap(find.text('Add cards'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Add USTB network usage'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(opacityOf(tester, find.byType(CampusUsageCard)), 0);
+      await settle(tester);
+      expect(find.byType(CampusUsageCard), findsOneWidget);
+      expect(queries, 2);
+      expect(saved(), [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.campusUsage,
+      ]);
+      await teardown(tester);
+    },
+  );
 }
