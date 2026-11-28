@@ -4350,10 +4350,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appIconChangeFailed => '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.';
 
   @override
-  String get warpReloadRules => '규칙이 변경되었습니다. 다시 불러오기';
+  String get warpReloadRules => '규칙이 변경됨. 다시 불러오기';
 
   @override
-  String get warpRouting => 'WARP 라우팅 및 진단';
+  String get warpRouting => 'WARP 라우팅';
 
   @override
   String get warpCampus => '교내망 직접 연결';
@@ -4368,39 +4368,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpBuiltin => '기본 목록';
 
   @override
-  String get warpDomainHint => 'example.org와 같은 도메인을 입력하세요.';
+  String get warpDomainHint => '도메인 입력 (예: example.org)';
 
   @override
-  String get warpCampusHint => '도메인 또는 IPv4·IPv6 CIDR을 입력하세요.';
+  String get warpCampusHint => '도메인 또는 CIDR 대역 입력';
 
   @override
-  String get warpRuleScope => '규칙 모드에서는 도메인과 하위 도메인 차단이 교내망 직접 연결보다 우선합니다.';
+  String warpRuleModeHint(String mode) {
+    return '현재 $mode 모드입니다. 규칙 모드로 전환하면 적용됩니다.';
+  }
 
   @override
-  String get warpIpv6Check => 'IPv6 연결 확인';
+  String get warpIpv6Check => 'IPv6 확인';
 
   @override
-  String get warpIpv6Hint => '두 WARP 접속 지점의 TCP 443 포트를 검사합니다.';
+  String get warpIpv6Reached => 'WARP에 TCP로 연결됨';
 
   @override
-  String get warpIpv6Reached =>
-      'IPv6 TCP로 WARP에 연결했습니다. UDP 터널은 별도로 연결해 확인하세요.';
+  String get warpIpv6Unreachable => 'IPv6 주소 있음. WARP의 TCP 응답 없음';
 
   @override
-  String get warpIpv6Unreachable =>
-      'IPv6 주소는 있지만 두 WARP 접속 지점 모두 TCP 검사에 응답하지 않았습니다.';
+  String get warpIpv6NoAddress => '사용 가능한 IPv6 주소 없음';
 
   @override
-  String get warpIpv6NoAddress => '사용 가능한 IPv6 주소가 없습니다. 네트워크를 확인하세요.';
+  String get warpIpv6Unknown => '확인 실패. 다시 시도하세요.';
 
   @override
-  String get warpIpv6Unknown => 'IPv6 연결을 확인하지 못했습니다. 다시 시도하세요.';
+  String get warpSaved => '저장됨. 다음 WARP 선택 시 적용';
 
   @override
-  String get warpSaved => '저장했습니다. 다음에 WARP를 선택하면 적용됩니다.';
-
-  @override
-  String get warpApplyFailed => '규칙을 저장했지만 적용하지 못했습니다. 다시 저장하세요.';
+  String get warpApplyFailed => '저장됨. 적용에 실패했습니다. 다시 저장하세요.';
 
   @override
   String get warpProfile => 'WARP 프로필 생성';

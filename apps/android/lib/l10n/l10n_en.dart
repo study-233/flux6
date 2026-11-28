@@ -4484,7 +4484,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not change the icon. Please try again.';
 
   @override
-  String get warpReloadRules => 'Rules changed elsewhere. Reload rules';
+  String get warpReloadRules => 'Rules changed. Reload';
 
   @override
   String get warpRouting => 'WARP routing';
@@ -4502,44 +4502,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warpBuiltin => 'Built-in list';
 
   @override
-  String get warpDomainHint => 'Enter a domain, such as example.org.';
+  String get warpDomainHint => 'Enter a domain, e.g. example.org';
 
   @override
-  String get warpCampusHint => 'Enter a domain or an IPv4 or IPv6 CIDR.';
+  String get warpCampusHint => 'Enter a domain or CIDR range';
 
   @override
-  String get warpRuleScope =>
-      'In Rule mode, blocked domains and their subdomains take priority over campus bypass.';
+  String warpRuleModeHint(String mode) {
+    return 'Current mode is $mode. Switch to Rule to use routing rules.';
+  }
 
   @override
-  String get warpIpv6Check => 'Check IPv6 connectivity';
+  String get warpIpv6Check => 'Check IPv6';
 
   @override
-  String get warpIpv6Hint =>
-      'Test a TCP connection to two WARP endpoints on port 443.';
-
-  @override
-  String get warpIpv6Reached =>
-      'A WARP endpoint answered over IPv6 TCP. The UDP tunnel requires a separate connection test.';
+  String get warpIpv6Reached => 'WARP reachable over TCP';
 
   @override
   String get warpIpv6Unreachable =>
-      'An IPv6 address is available. Neither WARP endpoint answered the TCP check.';
+      'IPv6 address found. No TCP response from WARP.';
 
   @override
-  String get warpIpv6NoAddress =>
-      'No usable IPv6 address was found. Check the current network.';
+  String get warpIpv6NoAddress => 'No usable IPv6 address';
 
   @override
-  String get warpIpv6Unknown =>
-      'IPv6 connectivity could not be determined. Retry on the current network.';
+  String get warpIpv6Unknown => 'Check failed. Try again.';
 
   @override
-  String get warpSaved => 'Saved for the next time you select WARP.';
+  String get warpSaved => 'Saved for next use of WARP';
 
   @override
-  String get warpApplyFailed =>
-      'Rules saved. Applying them failed. Save again to retry.';
+  String get warpApplyFailed => 'Saved. Couldn’t apply. Save again to retry.';
 
   @override
   String get warpProfile => 'Generate WARP profile';

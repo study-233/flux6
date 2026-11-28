@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/warp_ipv6.dart';
 import 'package:fl_clash/common/warp_routing.dart';
 import 'package:fl_clash/common/warp_setup.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -123,22 +124,21 @@ class _WarpRoutingPageState extends ConsumerState<WarpRoutingPage> {
       );
     }
 
+    final probeText = _checking
+        ? l.loading
+        : switch (_probe) {
+            WarpIpv6Status.reachable => l.warpIpv6Reached,
+            WarpIpv6Status.unreachable => l.warpIpv6Unreachable,
+            WarpIpv6Status.noAddress => l.warpIpv6NoAddress,
+            WarpIpv6Status.unknown => l.warpIpv6Unknown,
+            null => null,
+          };
     final diagnostic = generateSection(
       items: [
         ListItem(
           title: Text(l.warpIpv6Check),
           onTap: _checking ? null : _diagnose,
-          subtitle: Text(
-            _checking
-                ? l.loading
-                : switch (_probe) {
-                    WarpIpv6Status.reachable => l.warpIpv6Reached,
-                    WarpIpv6Status.unreachable => l.warpIpv6Unreachable,
-                    WarpIpv6Status.noAddress => l.warpIpv6NoAddress,
-                    WarpIpv6Status.unknown => l.warpIpv6Unknown,
-                    null => l.warpIpv6Hint,
-                  },
-          ),
+          subtitle: probeText == null ? null : Text(probeText),
         ),
       ],
     );
@@ -181,7 +181,7 @@ class _WarpRoutingPageState extends ConsumerState<WarpRoutingPage> {
           AbsorbPointer(
             absorbing: busy,
             child: generateSection(
-              footer: '${l.outboundMode} · ${mode.label}\n${l.warpRuleScope}',
+              footer: mode == Mode.rule ? null : l.warpRuleModeHint(mode.label),
               items: [
                 editor(true, policy.campus),
                 ListItem<WarpBlockMode>.options(
@@ -205,7 +205,7 @@ class _WarpRoutingPageState extends ConsumerState<WarpRoutingPage> {
                   editor(false, policy.domains),
                 if (policy.mode == WarpBlockMode.builtin)
                   ListItem(
-                    title: Text(l.warpBuiltin),
+                    title: Text(l.warpBlocklist),
                     subtitle: Text(l.itemsCount(_builtins.length)),
                     onTap: () => dialogs.showAlert(
                       title: l.warpBuiltin,

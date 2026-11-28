@@ -4273,7 +4273,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpReloadRules => 'ルールが変更されました。再読み込み';
 
   @override
-  String get warpRouting => 'WARP のルーティングと診断';
+  String get warpRouting => 'WARP ルーティング';
 
   @override
   String get warpCampus => '学内ネットワークへの直接接続';
@@ -4288,39 +4288,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpBuiltin => '内蔵リスト';
 
   @override
-  String get warpDomainHint => 'example.org のようなドメインを入力してください。';
+  String get warpDomainHint => 'ドメインを入力（例：example.org）';
 
   @override
-  String get warpCampusHint => 'ドメインまたは IPv4・IPv6 の CIDR を入力してください。';
+  String get warpCampusHint => 'ドメインまたは CIDR を入力';
 
   @override
-  String get warpRuleScope => 'ルールモードでは、ドメインとそのサブドメインのブロックが学内への直接接続より優先されます。';
+  String warpRuleModeHint(String mode) {
+    return '現在は$modeモードです。ルールを適用するにはルールモードに切り替えてください。';
+  }
 
   @override
-  String get warpIpv6Check => 'IPv6 接続を確認';
+  String get warpIpv6Check => 'IPv6 を確認';
 
   @override
-  String get warpIpv6Hint => '2 つの WARP 接続先の TCP ポート 443 をテストします。';
+  String get warpIpv6Reached => 'WARP に TCP で接続できました';
 
   @override
-  String get warpIpv6Reached =>
-      'IPv6 TCP で WARP に接続できました。UDP トンネルは別途接続して確認してください。';
+  String get warpIpv6Unreachable => 'IPv6 アドレスあり。WARP の TCP 応答なし';
 
   @override
-  String get warpIpv6Unreachable =>
-      'IPv6 アドレスはありますが、どちらの WARP 接続先も TCP で応答しませんでした。';
+  String get warpIpv6NoAddress => '使用可能な IPv6 アドレスなし';
 
   @override
-  String get warpIpv6NoAddress => '使用可能な IPv6 アドレスがありません。ネットワークを確認してください。';
+  String get warpIpv6Unknown => '確認できません。再試行してください';
 
   @override
-  String get warpIpv6Unknown => 'IPv6 接続を判定できません。もう一度お試しください。';
+  String get warpSaved => '保存済み。次回 WARP 選択時に適用';
 
   @override
-  String get warpSaved => '保存しました。次に WARP を選ぶと適用されます。';
-
-  @override
-  String get warpApplyFailed => 'ルールを保存しましたが、適用に失敗しました。再度保存してください。';
+  String get warpApplyFailed => '保存済み。適用に失敗しました。もう一度保存してください';
 
   @override
   String get warpProfile => 'WARP 設定を作成';

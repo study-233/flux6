@@ -4482,10 +4482,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось изменить значок. Повторите попытку.';
 
   @override
-  String get warpReloadRules => 'Правила изменились. Загрузить заново';
+  String get warpReloadRules => 'Правила изменились. Обновить';
 
   @override
-  String get warpRouting => 'Маршрутизация и диагностика WARP';
+  String get warpRouting => 'Маршрутизация WARP';
 
   @override
   String get warpCampus => 'Прямой доступ к сети кампуса';
@@ -4500,44 +4500,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get warpBuiltin => 'Встроенный список';
 
   @override
-  String get warpDomainHint => 'Введите домен, например example.org.';
+  String get warpDomainHint => 'Введите домен, например example.org';
 
   @override
-  String get warpCampusHint =>
-      'Введите домен или сеть IPv4 или IPv6 в формате CIDR.';
+  String get warpCampusHint => 'Введите домен или сеть в формате CIDR';
 
   @override
-  String get warpRuleScope =>
-      'В режиме правил блокировка домена и его поддоменов имеет приоритет над прямым доступом к сети кампуса.';
+  String warpRuleModeHint(String mode) {
+    return 'Сейчас включён режим «$mode». Для маршрутизации выберите режим правил.';
+  }
 
   @override
-  String get warpIpv6Check => 'Проверить связь по IPv6';
+  String get warpIpv6Check => 'Проверить IPv6';
 
   @override
-  String get warpIpv6Hint => 'Проверка TCP-порта 443 двух узлов WARP.';
+  String get warpIpv6Reached => 'WARP доступен по TCP';
 
   @override
-  String get warpIpv6Reached =>
-      'Узел WARP ответил по TCP через IPv6. Проверьте UDP-туннель отдельно.';
+  String get warpIpv6Unreachable => 'Адрес IPv6 есть. WARP не отвечает по TCP.';
 
   @override
-  String get warpIpv6Unreachable =>
-      'Адрес IPv6 есть, но ни один из двух узлов WARP не ответил по TCP.';
+  String get warpIpv6NoAddress => 'Нет доступного адреса IPv6';
 
   @override
-  String get warpIpv6NoAddress =>
-      'Подходящий адрес IPv6 не найден. Проверьте сеть.';
+  String get warpIpv6Unknown => 'Проверка не удалась. Попробуйте ещё раз.';
 
   @override
-  String get warpIpv6Unknown =>
-      'Не удалось определить доступность IPv6. Повторите проверку.';
-
-  @override
-  String get warpSaved => 'Настройки сохранены до следующего выбора WARP.';
+  String get warpSaved => 'Сохранено до следующего выбора WARP';
 
   @override
   String get warpApplyFailed =>
-      'Правила сохранены, но применить их не удалось. Сохраните ещё раз.';
+      'Сохранено. Применить не удалось. Сохраните ещё раз.';
 
   @override
   String get warpProfile => 'Создать профиль WARP';

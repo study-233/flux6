@@ -4,6 +4,7 @@ import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/profiles/warp_routing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,22 +43,27 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const TestApp(child: WarpRoutingPage()),
+          child: TestApp(
+            locale: size.width < 500 ? const Locale('zh') : const Locale('en'),
+            child: const WarpRoutingPage(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
       final l = currentAppLocalizations;
       expect(find.text(l.warpCampus), findsOneWidget);
       expect(find.text(l.warpIpv6Check), findsOneWidget);
+      expect(find.byType(ListFooter), findsNothing);
+      final check = tester.widget<ListItem>(
+        find.widgetWithText(ListItem, l.warpIpv6Check),
+      );
+      expect(check.subtitle, isNull);
       for (final mode in [Mode.global, Mode.direct]) {
         container
             .read(patchClashConfigProvider.notifier)
             .update((config) => config.copyWith(mode: mode));
         await tester.pumpAndSettle();
-        expect(
-          find.textContaining('${l.outboundMode} · ${mode.label}'),
-          findsOneWidget,
-        );
+        expect(find.text(l.warpRuleModeHint(mode.label)), findsOneWidget);
       }
       await tester.tap(find.byTooltip(l.save));
       await tester.pumpAndSettle();

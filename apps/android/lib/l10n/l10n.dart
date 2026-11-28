@@ -7869,7 +7869,7 @@ abstract class AppLocalizations {
   /// No description provided for @warpReloadRules.
   ///
   /// In en, this message translates to:
-  /// **'Rules changed elsewhere. Reload rules'**
+  /// **'Rules changed. Reload'**
   String get warpReloadRules;
 
   /// No description provided for @warpRouting.
@@ -7905,67 +7905,61 @@ abstract class AppLocalizations {
   /// No description provided for @warpDomainHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter a domain, such as example.org.'**
+  /// **'Enter a domain, e.g. example.org'**
   String get warpDomainHint;
 
   /// No description provided for @warpCampusHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter a domain or an IPv4 or IPv6 CIDR.'**
+  /// **'Enter a domain or CIDR range'**
   String get warpCampusHint;
 
-  /// No description provided for @warpRuleScope.
+  /// No description provided for @warpRuleModeHint.
   ///
   /// In en, this message translates to:
-  /// **'In Rule mode, blocked domains and their subdomains take priority over campus bypass.'**
-  String get warpRuleScope;
+  /// **'Current mode is {mode}. Switch to Rule to use routing rules.'**
+  String warpRuleModeHint(String mode);
 
   /// No description provided for @warpIpv6Check.
   ///
   /// In en, this message translates to:
-  /// **'Check IPv6 connectivity'**
+  /// **'Check IPv6'**
   String get warpIpv6Check;
-
-  /// No description provided for @warpIpv6Hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Test a TCP connection to two WARP endpoints on port 443.'**
-  String get warpIpv6Hint;
 
   /// No description provided for @warpIpv6Reached.
   ///
   /// In en, this message translates to:
-  /// **'A WARP endpoint answered over IPv6 TCP. The UDP tunnel requires a separate connection test.'**
+  /// **'WARP reachable over TCP'**
   String get warpIpv6Reached;
 
   /// No description provided for @warpIpv6Unreachable.
   ///
   /// In en, this message translates to:
-  /// **'An IPv6 address is available. Neither WARP endpoint answered the TCP check.'**
+  /// **'IPv6 address found. No TCP response from WARP.'**
   String get warpIpv6Unreachable;
 
   /// No description provided for @warpIpv6NoAddress.
   ///
   /// In en, this message translates to:
-  /// **'No usable IPv6 address was found. Check the current network.'**
+  /// **'No usable IPv6 address'**
   String get warpIpv6NoAddress;
 
   /// No description provided for @warpIpv6Unknown.
   ///
   /// In en, this message translates to:
-  /// **'IPv6 connectivity could not be determined. Retry on the current network.'**
+  /// **'Check failed. Try again.'**
   String get warpIpv6Unknown;
 
   /// No description provided for @warpSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved for the next time you select WARP.'**
+  /// **'Saved for next use of WARP'**
   String get warpSaved;
 
   /// No description provided for @warpApplyFailed.
   ///
   /// In en, this message translates to:
-  /// **'Rules saved. Applying them failed. Save again to retry.'**
+  /// **'Saved. Couldn’t apply. Save again to retry.'**
   String get warpApplyFailed;
 
   /// No description provided for @warpProfile.

@@ -4535,10 +4535,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de modifier l’icône. Réessayez.';
 
   @override
-  String get warpReloadRules => 'Les règles ont changé. Recharger';
+  String get warpReloadRules => 'Règles modifiées. Recharger';
 
   @override
-  String get warpRouting => 'Routage et diagnostic WARP';
+  String get warpRouting => 'Routage WARP';
 
   @override
   String get warpCampus => 'Accès direct au campus';
@@ -4553,45 +4553,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get warpBuiltin => 'Liste intégrée';
 
   @override
-  String get warpDomainHint => 'Saisissez un domaine tel que example.org.';
+  String get warpDomainHint => 'Saisissez un domaine, par ex. example.org';
 
   @override
-  String get warpCampusHint =>
-      'Saisissez un domaine ou un réseau CIDR IPv4 ou IPv6.';
+  String get warpCampusHint => 'Saisissez un domaine ou un réseau CIDR';
 
   @override
-  String get warpRuleScope =>
-      'En mode règles, le blocage des domaines et de leurs sous-domaines prime sur l’accès direct au campus.';
+  String warpRuleModeHint(String mode) {
+    return 'Mode actuel : $mode. Passez en mode Règles pour activer le routage.';
+  }
 
   @override
-  String get warpIpv6Check => 'Tester la connectivité IPv6';
+  String get warpIpv6Check => 'Tester IPv6';
 
   @override
-  String get warpIpv6Hint =>
-      'Teste deux points d’accès WARP en TCP sur le port 443.';
-
-  @override
-  String get warpIpv6Reached =>
-      'Un point d’accès WARP a répondu en TCP sur IPv6. Testez le tunnel UDP séparément.';
+  String get warpIpv6Reached => 'WARP joignable en TCP';
 
   @override
   String get warpIpv6Unreachable =>
-      'Une adresse IPv6 est disponible, mais aucun des deux points d’accès WARP n’a répondu en TCP.';
+      'Adresse IPv6 disponible. WARP ne répond pas en TCP.';
 
   @override
-  String get warpIpv6NoAddress =>
-      'Aucune adresse IPv6 utilisable. Vérifiez votre réseau.';
+  String get warpIpv6NoAddress => 'Aucune adresse IPv6 utilisable';
 
   @override
-  String get warpIpv6Unknown =>
-      'Impossible de déterminer la connectivité IPv6. Réessayez.';
+  String get warpIpv6Unknown => 'Échec du test. Réessayez.';
 
   @override
-  String get warpSaved => 'Enregistré pour la prochaine sélection de WARP.';
+  String get warpSaved => 'Enregistré pour la prochaine utilisation de WARP';
 
   @override
   String get warpApplyFailed =>
-      'Règles enregistrées. Leur application a échoué. Enregistrez à nouveau pour réessayer.';
+      'Enregistré. Échec de l’application. Enregistrez à nouveau.';
 
   @override
   String get warpProfile => 'Générer un profil WARP';
