@@ -467,6 +467,7 @@ enum DashboardWidget {
   currentOutbound,
   networkSpeed,
   warpUsage,
+  campusUsage,
   outboundMode,
   vpnButton(platforms: [SupportPlatform.Android]),
   networkTakeover(platforms: desktopPlatforms),

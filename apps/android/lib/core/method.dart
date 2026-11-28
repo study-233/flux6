@@ -4,6 +4,7 @@ import 'package:fl_clash/enum/enum.dart';
 
 /// A Core method by its wire name, `area.verb` as `core/protocol.go` names it.
 enum CoreMethod {
+  campusUsage('freev6.campusUsage'),
   freeV6Register('freev6.register'),
   freeV6Profile('freev6.profile'),
   coreInit('core.init'),

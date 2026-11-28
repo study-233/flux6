@@ -174,6 +174,36 @@ abstract class AppLocalizations {
   /// **'Resources'**
   String get resources;
 
+  /// No description provided for @ustbUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'USTB network usage'**
+  String get ustbUsage;
+
+  /// No description provided for @ustbRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh campus usage'**
+  String get ustbRefresh;
+
+  /// No description provided for @ustbBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get ustbBalance;
+
+  /// No description provided for @ustbSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to the USTB network on this device.'**
+  String get ustbSignIn;
+
+  /// No description provided for @ustbUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus portal unavailable. Connect to the USTB network and retry.'**
+  String get ustbUnavailable;
+
   /// No description provided for @trafficUsage.
   ///
   /// In en, this message translates to:
@@ -6125,6 +6155,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get done;
+
+  /// No description provided for @dashboardAddCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cards'**
+  String get dashboardAddCard;
 
   /// No description provided for @dashboardAddableSection.
   ///

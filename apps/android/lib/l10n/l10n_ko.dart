@@ -42,6 +42,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resources => '리소스';
 
   @override
+  String get ustbUsage => 'USTB 교내망 사용량';
+
+  @override
+  String get ustbRefresh => '교내망 사용량 새로고침';
+
+  @override
+  String get ustbBalance => '잔액';
+
+  @override
+  String get ustbSignIn => '이 기기에서 USTB 교내망에 로그인하세요.';
+
+  @override
+  String get ustbUnavailable => '포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.';
+
+  @override
   String get trafficUsage => '트래픽 사용량';
 
   @override
@@ -3344,6 +3359,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get done => '완료';
+
+  @override
+  String get dashboardAddCard => '카드 추가';
 
   @override
   String get dashboardAddableSection => '추가 가능';

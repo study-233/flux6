@@ -42,6 +42,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get resources => 'Recursos';
 
   @override
+  String get ustbUsage => 'Consumo de la red USTB';
+
+  @override
+  String get ustbRefresh => 'Actualizar el consumo del campus';
+
+  @override
+  String get ustbBalance => 'Saldo';
+
+  @override
+  String get ustbSignIn =>
+      'Inicia sesión en la red USTB desde este dispositivo.';
+
+  @override
+  String get ustbUnavailable =>
+      'Portal no disponible. Conéctate a la red USTB y vuelve a intentarlo.';
+
+  @override
   String get trafficUsage => 'Uso de tráfico';
 
   @override
@@ -3473,6 +3490,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get done => 'Hecho';
+
+  @override
+  String get dashboardAddCard => 'Añadir tarjetas';
 
   @override
   String get dashboardAddableSection => 'Disponibles para añadir';

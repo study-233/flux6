@@ -42,6 +42,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resources => 'リソース';
 
   @override
+  String get ustbUsage => 'USTB 学内ネットワーク使用量';
+
+  @override
+  String get ustbRefresh => '学内ネットワーク使用量を更新';
+
+  @override
+  String get ustbBalance => '残高';
+
+  @override
+  String get ustbSignIn => 'この端末から USTB 学内ネットワークにログインしてください。';
+
+  @override
+  String get ustbUnavailable => 'ポータルに接続できません。USTB 学内ネットワークに接続して再試行してください。';
+
+  @override
   String get trafficUsage => 'トラフィック統計';
 
   @override
@@ -3268,6 +3283,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get done => '完了';
+
+  @override
+  String get dashboardAddCard => 'カードを追加';
 
   @override
   String get dashboardAddableSection => '追加できるカード';

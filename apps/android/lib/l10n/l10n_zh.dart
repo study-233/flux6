@@ -42,6 +42,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resources => '资源';
 
   @override
+  String get ustbUsage => '北科大校园网用量';
+
+  @override
+  String get ustbRefresh => '刷新校园网用量';
+
+  @override
+  String get ustbBalance => '余额';
+
+  @override
+  String get ustbSignIn => '请先在本设备登录北科大校园网。';
+
+  @override
+  String get ustbUnavailable => '无法读取用量，请连接北科大校园网后重试。';
+
+  @override
   String get trafficUsage => '流量统计';
 
   @override
@@ -3234,6 +3249,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get done => '完成';
+
+  @override
+  String get dashboardAddCard => '添加卡片';
 
   @override
   String get dashboardAddableSection => '可添加';

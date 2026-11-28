@@ -4,7 +4,10 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:prism_ui/color.dart';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'preferences.dart';
+import 'system.dart';
 import 'task.dart';
 
 typedef MigrationTransform =
@@ -91,7 +94,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 6;
+  static const upgradeVersion = 8;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -100,6 +103,8 @@ class Migration {
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
     6: _addUsageCard,
+    7: _addCampusUsageCard,
+    8: _restoreDesktopGrid,
   };
 
   static Config _addUsageCard(Config config) {
@@ -111,6 +116,42 @@ class Migration {
     final updated = [...cards]
       ..insert(cards.indexOf(anchor) + 1, DashboardWidget.warpUsage);
     return config.copyWith.appSettingProps(dashboardWidgets: updated);
+  }
+
+  static Config _addCampusUsageCard(Config config) {
+    final cards = config.appSettingProps.dashboardWidgets;
+    final usage = cards.indexOf(DashboardWidget.warpUsage);
+    if (usage < 0 || cards.contains(DashboardWidget.campusUsage)) return config;
+    return config.copyWith.appSettingProps(
+      dashboardWidgets: [...cards]
+        ..insert(usage + 1, DashboardWidget.campusUsage),
+    );
+  }
+
+  // A stock desktop used to draw these cards in a fixed grid regardless of
+  // the single-column preference. Preserve that grid for stock layouts only.
+  static Config _restoreDesktopGrid(Config config) {
+    const previous = [
+      DashboardWidget.currentOutbound,
+      DashboardWidget.networkSpeed,
+      DashboardWidget.warpUsage,
+      DashboardWidget.campusUsage,
+      DashboardWidget.outboundMode,
+      DashboardWidget.vpnButton,
+      DashboardWidget.networkTakeover,
+      DashboardWidget.intranetIp,
+      DashboardWidget.serviceStatus,
+      DashboardWidget.profiles,
+      DashboardWidget.proxyGroups,
+      DashboardWidget.connectionStats,
+    ];
+    if (system.isDesktop &&
+        listEquals(config.appSettingProps.dashboardWidgets, previous)) {
+      return config.copyWith.appSettingProps(
+        dashboardWidgets: defaultDashboardWidgets,
+      );
+    }
+    return config;
   }
 
   Future<Config> run() async {
