@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -36,6 +37,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
+        warpSetupProvider.overrideWithBuild((_, _) => WarpSetupStatus.ready),
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
         coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
       ],
@@ -99,6 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final details = find.byType(WarpUsageDetails);
+    expect(tester.widget<WarpUsageDetails>(details).status, isNull);
     final ring = find.descendant(of: details, matching: find.byType(UsageRing));
     final legend = find.descendant(
       of: details,

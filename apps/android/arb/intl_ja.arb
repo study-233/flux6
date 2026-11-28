@@ -1302,7 +1302,6 @@
   },
   "freev6WifiUnverified": "IPv6 設定済み・外部接続は未確認",
   "warpSessionUsage": "今回の接続",
-  "warpReady": "WARP の準備ができました",
   "warpSetupFailed": "WARP の設定に失敗しました",
   "appIcon": "アプリアイコン",
   "catIconCow": "白黒猫（標準）",

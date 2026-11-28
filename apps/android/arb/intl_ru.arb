@@ -1302,7 +1302,6 @@
   },
   "freev6WifiUnverified": "IPv6 настроен; доступ в интернет не подтверждён",
   "warpSessionUsage": "Текущий сеанс",
-  "warpReady": "WARP готов",
   "warpSetupFailed": "Не удалось настроить WARP",
   "appIcon": "Значок приложения",
   "catIconCow": "Чёрно-белый кот (по умолчанию)",

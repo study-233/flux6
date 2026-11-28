@@ -4338,9 +4338,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpSessionUsage => '이번 연결';
 
   @override
-  String get warpReady => 'WARP 준비 완료';
-
-  @override
   String get warpSetupFailed => 'WARP 설정 실패';
 
   @override

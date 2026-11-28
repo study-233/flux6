@@ -1488,7 +1488,6 @@
   },
   "freev6WifiUnverified": "IPv6 configured; internet access unconfirmed",
   "warpSessionUsage": "This session",
-  "warpReady": "WARP is ready",
   "warpSetupFailed": "WARP setup failed",
   "appIcon": "App icon",
   "catIconCow": "Cow cat (default)",

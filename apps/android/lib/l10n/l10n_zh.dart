@@ -4204,9 +4204,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpSessionUsage => '本次连接';
 
   @override
-  String get warpReady => 'WARP 已就绪';
-
-  @override
   String get warpSetupFailed => 'WARP 配置失败';
 
   @override

@@ -4258,9 +4258,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpSessionUsage => '今回の接続';
 
   @override
-  String get warpReady => 'WARP の準備ができました';
-
-  @override
   String get warpSetupFailed => 'WARP の設定に失敗しました';
 
   @override

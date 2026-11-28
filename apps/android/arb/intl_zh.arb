@@ -1302,7 +1302,6 @@
   },
   "freev6WifiUnverified": "IPv6 已配置，外网尚未确认",
   "warpSessionUsage": "本次连接",
-  "warpReady": "WARP 已就绪",
   "warpSetupFailed": "WARP 配置失败",
   "appIcon": "应用图标",
   "catIconCow": "奶牛猫（默认）",
