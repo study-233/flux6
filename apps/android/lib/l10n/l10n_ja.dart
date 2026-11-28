@@ -4270,6 +4270,59 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appIconChangeFailed => 'アイコンを変更できませんでした。もう一度お試しください。';
 
   @override
+  String get warpReloadRules => 'ルールが変更されました。再読み込み';
+
+  @override
+  String get warpRouting => 'WARP のルーティングと診断';
+
+  @override
+  String get warpCampus => '学内ネットワークへの直接接続';
+
+  @override
+  String get warpBlocklist => 'ブロックするドメイン';
+
+  @override
+  String get warpBlocking => 'ウェブサイトのブロック';
+
+  @override
+  String get warpBuiltin => '内蔵リスト';
+
+  @override
+  String get warpDomainHint => 'example.org のようなドメインを入力してください。';
+
+  @override
+  String get warpCampusHint => 'ドメインまたは IPv4・IPv6 の CIDR を入力してください。';
+
+  @override
+  String get warpRuleScope => 'ルールモードでは、ドメインとそのサブドメインのブロックが学内への直接接続より優先されます。';
+
+  @override
+  String get warpIpv6Check => 'IPv6 接続を確認';
+
+  @override
+  String get warpIpv6Hint => '2 つの WARP 接続先の TCP ポート 443 をテストします。';
+
+  @override
+  String get warpIpv6Reached =>
+      'IPv6 TCP で WARP に接続できました。UDP トンネルは別途接続して確認してください。';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'IPv6 アドレスはありますが、どちらの WARP 接続先も TCP で応答しませんでした。';
+
+  @override
+  String get warpIpv6NoAddress => '使用可能な IPv6 アドレスがありません。ネットワークを確認してください。';
+
+  @override
+  String get warpIpv6Unknown => 'IPv6 接続を判定できません。もう一度お試しください。';
+
+  @override
+  String get warpSaved => '保存しました。次に WARP を選ぶと適用されます。';
+
+  @override
+  String get warpApplyFailed => 'ルールを保存しましたが、適用に失敗しました。再度保存してください。';
+
+  @override
   String get warpProfile => 'WARP 設定を作成';
 
   @override

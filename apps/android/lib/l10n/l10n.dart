@@ -7866,6 +7866,108 @@ abstract class AppLocalizations {
   /// **'Could not change the icon. Please try again.'**
   String get appIconChangeFailed;
 
+  /// No description provided for @warpReloadRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules changed elsewhere. Reload rules'**
+  String get warpReloadRules;
+
+  /// No description provided for @warpRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP routing'**
+  String get warpRouting;
+
+  /// No description provided for @warpCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus bypass'**
+  String get warpCampus;
+
+  /// No description provided for @warpBlocklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked domains'**
+  String get warpBlocklist;
+
+  /// No description provided for @warpBlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Website blocking'**
+  String get warpBlocking;
+
+  /// No description provided for @warpBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in list'**
+  String get warpBuiltin;
+
+  /// No description provided for @warpDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain, such as example.org.'**
+  String get warpDomainHint;
+
+  /// No description provided for @warpCampusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a domain or an IPv4 or IPv6 CIDR.'**
+  String get warpCampusHint;
+
+  /// No description provided for @warpRuleScope.
+  ///
+  /// In en, this message translates to:
+  /// **'In Rule mode, blocked domains and their subdomains take priority over campus bypass.'**
+  String get warpRuleScope;
+
+  /// No description provided for @warpIpv6Check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check IPv6 connectivity'**
+  String get warpIpv6Check;
+
+  /// No description provided for @warpIpv6Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Test a TCP connection to two WARP endpoints on port 443.'**
+  String get warpIpv6Hint;
+
+  /// No description provided for @warpIpv6Reached.
+  ///
+  /// In en, this message translates to:
+  /// **'A WARP endpoint answered over IPv6 TCP. The UDP tunnel requires a separate connection test.'**
+  String get warpIpv6Reached;
+
+  /// No description provided for @warpIpv6Unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'An IPv6 address is available. Neither WARP endpoint answered the TCP check.'**
+  String get warpIpv6Unreachable;
+
+  /// No description provided for @warpIpv6NoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable IPv6 address was found. Check the current network.'**
+  String get warpIpv6NoAddress;
+
+  /// No description provided for @warpIpv6Unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 connectivity could not be determined. Retry on the current network.'**
+  String get warpIpv6Unknown;
+
+  /// No description provided for @warpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for the next time you select WARP.'**
+  String get warpSaved;
+
+  /// No description provided for @warpApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules saved. Applying them failed. Save again to retry.'**
+  String get warpApplyFailed;
+
   /// No description provided for @warpProfile.
   ///
   /// In en, this message translates to:

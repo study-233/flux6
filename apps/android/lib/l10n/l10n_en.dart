@@ -4484,6 +4484,64 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not change the icon. Please try again.';
 
   @override
+  String get warpReloadRules => 'Rules changed elsewhere. Reload rules';
+
+  @override
+  String get warpRouting => 'WARP routing';
+
+  @override
+  String get warpCampus => 'Campus bypass';
+
+  @override
+  String get warpBlocklist => 'Blocked domains';
+
+  @override
+  String get warpBlocking => 'Website blocking';
+
+  @override
+  String get warpBuiltin => 'Built-in list';
+
+  @override
+  String get warpDomainHint => 'Enter a domain, such as example.org.';
+
+  @override
+  String get warpCampusHint => 'Enter a domain or an IPv4 or IPv6 CIDR.';
+
+  @override
+  String get warpRuleScope =>
+      'In Rule mode, blocked domains and their subdomains take priority over campus bypass.';
+
+  @override
+  String get warpIpv6Check => 'Check IPv6 connectivity';
+
+  @override
+  String get warpIpv6Hint =>
+      'Test a TCP connection to two WARP endpoints on port 443.';
+
+  @override
+  String get warpIpv6Reached =>
+      'A WARP endpoint answered over IPv6 TCP. The UDP tunnel requires a separate connection test.';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'An IPv6 address is available. Neither WARP endpoint answered the TCP check.';
+
+  @override
+  String get warpIpv6NoAddress =>
+      'No usable IPv6 address was found. Check the current network.';
+
+  @override
+  String get warpIpv6Unknown =>
+      'IPv6 connectivity could not be determined. Retry on the current network.';
+
+  @override
+  String get warpSaved => 'Saved for the next time you select WARP.';
+
+  @override
+  String get warpApplyFailed =>
+      'Rules saved. Applying them failed. Save again to retry.';
+
+  @override
   String get warpProfile => 'Generate WARP profile';
 
   @override

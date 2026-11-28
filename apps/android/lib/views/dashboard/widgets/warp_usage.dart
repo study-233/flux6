@@ -5,6 +5,7 @@ import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/warp_routing.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,9 +71,20 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
         month: data?.month,
         total: data?.total,
         status: failure != null
-            ? TextButton(
-                onPressed: () => ref.read(warpSetupProvider.notifier).prepare(),
-                child: Text('$failure · ${labels.retry}'),
+            ? Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(warpSetupProvider.notifier).prepare(),
+                    child: Text('$failure · ${labels.retry}'),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        BaseNavigator.push(context, const WarpRoutingPage()),
+                    child: Text(labels.warpRouting),
+                  ),
+                ],
               )
             : preparing || state == WarpSetupStatus.ready
             ? Text(preparing ? labels.freev6Preparing : labels.warpReady)

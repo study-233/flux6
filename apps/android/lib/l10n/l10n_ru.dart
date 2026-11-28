@@ -4482,6 +4482,64 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось изменить значок. Повторите попытку.';
 
   @override
+  String get warpReloadRules => 'Правила изменились. Загрузить заново';
+
+  @override
+  String get warpRouting => 'Маршрутизация и диагностика WARP';
+
+  @override
+  String get warpCampus => 'Прямой доступ к сети кампуса';
+
+  @override
+  String get warpBlocklist => 'Заблокированные домены';
+
+  @override
+  String get warpBlocking => 'Блокировка сайтов';
+
+  @override
+  String get warpBuiltin => 'Встроенный список';
+
+  @override
+  String get warpDomainHint => 'Введите домен, например example.org.';
+
+  @override
+  String get warpCampusHint =>
+      'Введите домен или сеть IPv4 или IPv6 в формате CIDR.';
+
+  @override
+  String get warpRuleScope =>
+      'В режиме правил блокировка домена и его поддоменов имеет приоритет над прямым доступом к сети кампуса.';
+
+  @override
+  String get warpIpv6Check => 'Проверить связь по IPv6';
+
+  @override
+  String get warpIpv6Hint => 'Проверка TCP-порта 443 двух узлов WARP.';
+
+  @override
+  String get warpIpv6Reached =>
+      'Узел WARP ответил по TCP через IPv6. Проверьте UDP-туннель отдельно.';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'Адрес IPv6 есть, но ни один из двух узлов WARP не ответил по TCP.';
+
+  @override
+  String get warpIpv6NoAddress =>
+      'Подходящий адрес IPv6 не найден. Проверьте сеть.';
+
+  @override
+  String get warpIpv6Unknown =>
+      'Не удалось определить доступность IPv6. Повторите проверку.';
+
+  @override
+  String get warpSaved => 'Настройки сохранены до следующего выбора WARP.';
+
+  @override
+  String get warpApplyFailed =>
+      'Правила сохранены, но применить их не удалось. Сохраните ещё раз.';
+
+  @override
   String get warpProfile => 'Создать профиль WARP';
 
   @override

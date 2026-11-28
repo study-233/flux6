@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/common/warp_setup.dart';
+import 'package:fl_clash/common/warp_routing.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -15,10 +17,13 @@ import '../helpers/test_profiles.dart';
 import 'freev6_test.dart' show RecordingCore;
 
 class _Core extends RecordingCore {
+  bool reject = false;
+  Future<void> Function()? whileValidating;
   @override
   Future<String?> validateConfig(String path) async {
     expect(await File(path).readAsString(), contains('proxies:'));
-    return null;
+    await whileValidating?.call();
+    return reject ? 'invalid profile' : null;
   }
 }
 
@@ -61,6 +66,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.listen(currentProfileIdProvider, (_, _) {});
       String? stored;
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -93,6 +99,56 @@ void main() {
       await action.prepare(automatic: true);
       expect(core.registrations, 1);
       expect(core.profiles.length, 2);
+      final original = await action.readRouting();
+      expect(original.policy.campus, ['edu.cn']);
+      const custom = WarpRouting(
+        campus: [],
+        mode: WarpBlockMode.custom,
+        domains: ['ads.example'],
+      );
+      expect(await action.prepare(routing: custom), WarpSaveResult.applied);
+      expect((await action.readRouting()).policy.sameAs(custom), isTrue);
+      expect(
+        await action.prepare(
+          routing: const WarpRouting(),
+          expected: original.policy,
+        ),
+        WarpSaveResult.conflict,
+      );
+      core.reject = true;
+      expect(
+        await action.prepare(routing: const WarpRouting()),
+        WarpSaveResult.failed,
+      );
+      expect((await action.readRouting()).policy.sameAs(custom), isTrue);
+      core.reject = false;
+      final source = File(await appPath.getProfilePath(id.toString()));
+      core.whileValidating = () async {
+        await source.writeAsString(
+          '\n# concurrent edit\n',
+          mode: FileMode.append,
+        );
+      };
+      expect(
+        await action.prepare(routing: const WarpRouting()),
+        WarpSaveResult.conflict,
+      );
+      expect(await source.readAsString(), contains('# concurrent edit'));
+      core.whileValidating = null;
+      final other = Profile.normal(label: 'Subscription');
+      container.read(profilesProvider.notifier).put(other);
+      container.read(currentProfileIdProvider.notifier).value = other.id;
+      expect(
+        await action.prepare(
+          routing: const WarpRouting(campus: [], mode: WarpBlockMode.off),
+        ),
+        WarpSaveResult.saved,
+      );
+      expect(container.read(currentProfileIdProvider), other.id);
+      expect(core.profiles.length, 2);
+      await action.prepare();
+      expect((await action.readRouting()).policy.mode, WarpBlockMode.off);
+      expect(core.registrations, 1);
     },
   );
 }

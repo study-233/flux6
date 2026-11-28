@@ -4216,6 +4216,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appIconChangeFailed => '图标切换失败，请重试。';
 
   @override
+  String get warpReloadRules => '规则已在其他页面更改，点击重新载入';
+
+  @override
+  String get warpRouting => 'WARP 分流与诊断';
+
+  @override
+  String get warpCampus => '校园直连';
+
+  @override
+  String get warpBlocklist => '屏蔽域名';
+
+  @override
+  String get warpBlocking => '网站屏蔽';
+
+  @override
+  String get warpBuiltin => '内置名单';
+
+  @override
+  String get warpDomainHint => '请输入域名，例如 example.org。';
+
+  @override
+  String get warpCampusHint => '请输入域名或 IPv4、IPv6 CIDR 网段。';
+
+  @override
+  String get warpRuleScope => '规则模式下，屏蔽域名及其子域名优先于校园直连。';
+
+  @override
+  String get warpIpv6Check => '检测 IPv6 连通性';
+
+  @override
+  String get warpIpv6Hint => '尝试通过 TCP 443 连接两个 WARP 接入点。';
+
+  @override
+  String get warpIpv6Reached => '已通过 IPv6 TCP 连到 WARP 接入点。UDP 隧道需另行连接验证。';
+
+  @override
+  String get warpIpv6Unreachable => '本机有 IPv6 地址，两个 WARP 接入点均未通过 TCP 检测。';
+
+  @override
+  String get warpIpv6NoAddress => '未找到可用的 IPv6 地址，请检查当前网络。';
+
+  @override
+  String get warpIpv6Unknown => '暂时无法判断 IPv6 连通性，请重试。';
+
+  @override
+  String get warpSaved => '已保存，下次选用 WARP 配置时生效。';
+
+  @override
+  String get warpApplyFailed => '规则已保存，应用失败。请再次保存以重试。';
+
+  @override
   String get warpProfile => '生成 WARP 配置';
 
   @override

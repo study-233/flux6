@@ -53,6 +53,7 @@ const (
 )
 
 type RenderOptions struct {
+	CompactWarpRules bool
 	// Empty preserves the established Windows configuration on every build host.
 	Platform    string
 	Mode        string
@@ -182,11 +183,7 @@ func RenderWithOptions(w warp.Device, options RenderOptions) (string, error) {
 	if options.Mode != ModeRule && options.Mode != ModeGlobal && options.Mode != ModeDirect {
 		return "", fmt.Errorf("unsupported mihomo mode %q", options.Mode)
 	}
-	campusTargets, err := normalizeCampusTargets(options.CampusCIDRs)
-	if err != nil {
-		return "", err
-	}
-	blacklist, err := normalizeBlacklist(options.Blacklist)
+	policyRules, err := RoutingRules(options.CampusCIDRs, options.Blacklist)
 	if err != nil {
 		return "", err
 	}
@@ -267,30 +264,24 @@ func RenderWithOptions(w warp.Device, options RenderOptions) (string, error) {
 	if len(options.ChainProxies) == 0 {
 		b.WriteString("rule-providers:\n")
 		for i, ruleSet := range ruleSets {
+			if options.CompactWarpRules && ruleSet.Group == "🚀 节点选择" {
+				continue
+			}
 			fmt.Fprintf(&b, "  rule%02d:\n    type: http\n    behavior: classical\n    format: text\n    interval: 86400\n    url: %s\n    path: ./ruleset/rule%02d.list\n", i, ruleSet.URL, i)
 		}
 	}
 	b.WriteString("\nrules:\n")
-	if !options.DevMode {
-		// Blacklist wins: block external domains before any bypass/proxy rules
-		for _, domain := range blacklist {
-			fmt.Fprintf(&b, "  - DOMAIN-SUFFIX,%s,REJECT\n", domain)
-		}
-	}
-	for _, target := range campusTargets {
-		if !strings.Contains(target, "/") {
-			// Domain entry: bypass WARP for the domain and all of its subdomains
-			fmt.Fprintf(&b, "  - DOMAIN-SUFFIX,%s,DIRECT\n", target)
+	for _, rule := range policyRules {
+		if options.DevMode && strings.HasSuffix(rule, ",REJECT") {
 			continue
 		}
-		kind := "IP-CIDR"
-		if strings.Contains(target, ":") {
-			kind = "IP-CIDR6"
-		}
-		fmt.Fprintf(&b, "  - %s,%s,DIRECT,no-resolve\n", kind, target)
+		fmt.Fprintf(&b, "  - %s\n", rule)
 	}
 	if len(options.ChainProxies) == 0 {
 		for i, ruleSet := range ruleSets {
+			if options.CompactWarpRules && ruleSet.Group == "🚀 节点选择" {
+				continue
+			}
 			fmt.Fprintf(&b, "  - RULE-SET,rule%02d,%s\n", i, ruleSet.Group)
 		}
 	}
@@ -319,6 +310,33 @@ func RenderWithOptions(w warp.Device, options RenderOptions) (string, error) {
 		b.WriteString("  - NETWORK,UDP,REJECT\n")
 	}
 	return b.String(), nil
+}
+
+// RoutingRules builds the ordered domain and campus rules used by the profile editor and renderer.
+func RoutingRules(campus, blocked []string) ([]string, error) {
+	targets, err := normalizeCampusTargets(campus)
+	if err != nil {
+		return nil, err
+	}
+	domains, err := normalizeBlacklist(blocked)
+	if err != nil {
+		return nil, err
+	}
+	rules := make([]string, 0, len(domains)+len(targets))
+	for _, domain := range domains {
+		rules = append(rules, "DOMAIN-SUFFIX,"+domain+",REJECT")
+	}
+	for _, target := range targets {
+		switch {
+		case !strings.Contains(target, "/"):
+			rules = append(rules, "DOMAIN-SUFFIX,"+target+",DIRECT")
+		case strings.Contains(target, ":"):
+			rules = append(rules, "IP-CIDR6,"+target+",DIRECT,no-resolve")
+		default:
+			rules = append(rules, "IP-CIDR,"+target+",DIRECT,no-resolve")
+		}
+	}
+	return rules, nil
 }
 
 // ValidateCampusTarget accepts either an IP CIDR (10.0.0.0/8, 2001:db8::/48)
@@ -431,4 +449,13 @@ func endpointName(server string, port int) string {
 	segment := parts[2]
 	tail := parts[len(parts)-1]
 	return fmt.Sprintf("%s-%s-%d", segment, tail, port)
+}
+
+// LegacyWarpProviderURLs identifies the numbered providers shipped in 0.2.0.
+func LegacyWarpProviderURLs() []string {
+	urls := make([]string, len(ruleSets))
+	for i, provider := range ruleSets {
+		urls[i] = provider.URL
+	}
+	return urls
 }

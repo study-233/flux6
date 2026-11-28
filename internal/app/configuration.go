@@ -30,12 +30,21 @@ func PrepareWarpConfiguration(preferences ProxyPreferences, tunnel warp.TunnelCr
 	return PrepareWarpWithChain(preferences, tunnel, nil)
 }
 
+// PrepareClientWarpConfiguration renders the unified client's WARP profile.
+func PrepareClientWarpConfiguration(preferences ProxyPreferences, tunnel warp.TunnelCredentials) (BusinessConfiguration, error) {
+	return prepareWarp(preferences, tunnel, mihomo.RenderOptions{CompactWarpRules: true})
+}
+
 func PrepareWarpWithChain(preferences ProxyPreferences, tunnel warp.TunnelCredentials, chain []mihomo.ChainProxy) (BusinessConfiguration, error) {
+	return prepareWarp(preferences, tunnel, mihomo.RenderOptions{ChainProxies: chain})
+}
+
+func prepareWarp(preferences ProxyPreferences, tunnel warp.TunnelCredentials, options mihomo.RenderOptions) (BusinessConfiguration, error) {
 	if err := warp.ValidateTunnelCredentials(tunnel); err != nil {
 		return BusinessConfiguration{}, errors.New("invalid tunnel credentials")
 	}
 	device := warp.Device{PrivateKey: tunnel.PrivateKey, PeerPublicKey: tunnel.PeerPublicKey, IPv4: tunnel.IPv4, IPv6: tunnel.IPv6}
-	return prepareBusiness(preferences, device, mihomo.RenderOptions{ChainProxies: chain})
+	return prepareBusiness(preferences, device, options)
 }
 
 func PrepareCloudConfiguration(preferences ProxyPreferences, nodes []mihomo.ChainProxy) (BusinessConfiguration, error) {

@@ -4532,6 +4532,64 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo cambiar el icono. Inténtalo de nuevo.';
 
   @override
+  String get warpReloadRules => 'Las reglas han cambiado. Volver a cargar';
+
+  @override
+  String get warpRouting => 'Rutas y diagnóstico de WARP';
+
+  @override
+  String get warpCampus => 'Acceso directo al campus';
+
+  @override
+  String get warpBlocklist => 'Dominios bloqueados';
+
+  @override
+  String get warpBlocking => 'Bloqueo de sitios web';
+
+  @override
+  String get warpBuiltin => 'Lista integrada';
+
+  @override
+  String get warpDomainHint => 'Introduce un dominio como example.org.';
+
+  @override
+  String get warpCampusHint =>
+      'Introduce un dominio o una red CIDR IPv4 o IPv6.';
+
+  @override
+  String get warpRuleScope =>
+      'En modo de reglas, el bloqueo de dominios y subdominios tiene prioridad sobre el acceso directo al campus.';
+
+  @override
+  String get warpIpv6Check => 'Comprobar conectividad IPv6';
+
+  @override
+  String get warpIpv6Hint => 'Prueba TCP en el puerto 443 de dos nodos WARP.';
+
+  @override
+  String get warpIpv6Reached =>
+      'Un nodo WARP respondió por TCP sobre IPv6. Prueba el túnel UDP por separado.';
+
+  @override
+  String get warpIpv6Unreachable =>
+      'Hay una dirección IPv6, pero ningún nodo WARP respondió por TCP.';
+
+  @override
+  String get warpIpv6NoAddress =>
+      'No se encontró una dirección IPv6 utilizable. Comprueba la red.';
+
+  @override
+  String get warpIpv6Unknown =>
+      'No se pudo determinar la conectividad IPv6. Vuelve a intentarlo.';
+
+  @override
+  String get warpSaved => 'Guardado para la próxima vez que selecciones WARP.';
+
+  @override
+  String get warpApplyFailed =>
+      'Reglas guardadas. No se pudieron aplicar. Guarda de nuevo para reintentar.';
+
+  @override
   String get warpProfile => 'Generar perfil WARP';
 
   @override
