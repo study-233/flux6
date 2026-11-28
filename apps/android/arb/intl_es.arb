@@ -274,7 +274,7 @@
   "proxyGroup": "Grupo de proxies",
   "go": "Ir",
   "externalLink": "Enlace externo",
-  "otherContributors": "Otros colaboradores",
+  "acknowledgments": "Agradecimientos",
   "appIconDesign": "Diseño del icono original",
   "autoCloseConnections": "Cerrar conexiones automáticamente",
   "onlyStatisticsProxy": "Contar solo el tráfico del proxy",

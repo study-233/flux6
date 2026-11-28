@@ -902,7 +902,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get externalLink => 'Enlace externo';
 
   @override
-  String get otherContributors => 'Otros colaboradores';
+  String get acknowledgments => 'Agradecimientos';
 
   @override
   String get appIconDesign => 'Diseño del icono original';

@@ -858,7 +858,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get externalLink => '外部链接';
 
   @override
-  String get otherContributors => '其他贡献者';
+  String get acknowledgments => '致谢';
 
   @override
   String get appIconDesign => '原版应用图标设计';
