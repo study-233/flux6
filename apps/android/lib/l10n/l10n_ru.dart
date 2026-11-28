@@ -874,7 +874,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get externalLink => 'Внешняя ссылка';
 
   @override
-  String get otherContributors => 'Другие участники';
+  String get acknowledgments => 'Благодарности';
 
   @override
   String get appIconDesign => 'Дизайн значка исходного приложения';

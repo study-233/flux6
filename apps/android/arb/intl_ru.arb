@@ -269,7 +269,7 @@
   "proxyGroup": "Группа прокси",
   "go": "Перейти",
   "externalLink": "Внешняя ссылка",
-  "otherContributors": "Другие участники",
+  "acknowledgments": "Благодарности",
   "appIconDesign": "Дизайн значка исходного приложения",
   "autoCloseConnections": "Автозакрытие соединений",
   "onlyStatisticsProxy": "Учитывать только трафик прокси",

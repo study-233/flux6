@@ -847,7 +847,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get externalLink => '외부 링크';
 
   @override
-  String get otherContributors => '기타 기여자';
+  String get acknowledgments => '감사의 말';
 
   @override
   String get appIconDesign => '원본 앱 아이콘 디자인';

@@ -1728,11 +1728,11 @@ abstract class AppLocalizations {
   /// **'External link'**
   String get externalLink;
 
-  /// No description provided for @otherContributors.
+  /// No description provided for @acknowledgments.
   ///
   /// In en, this message translates to:
-  /// **'Other contributors'**
-  String get otherContributors;
+  /// **'Acknowledgments'**
+  String get acknowledgments;
 
   /// No description provided for @appIconDesign.
   ///

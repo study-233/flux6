@@ -884,7 +884,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get externalLink => 'Lien externe';
 
   @override
-  String get otherContributors => 'Autres contributeurs';
+  String get acknowledgments => 'Remerciements';
 
   @override
   String get appIconDesign => 'Icône de l’application d’origine';

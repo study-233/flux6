@@ -874,7 +874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get externalLink => 'External link';
 
   @override
-  String get otherContributors => 'Other contributors';
+  String get acknowledgments => 'Acknowledgments';
 
   @override
   String get appIconDesign => 'Original app icon design';

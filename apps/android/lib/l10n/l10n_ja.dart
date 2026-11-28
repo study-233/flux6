@@ -847,7 +847,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get externalLink => '外部リンク';
 
   @override
-  String get otherContributors => 'その他の貢献者';
+  String get acknowledgments => '謝辞';
 
   @override
   String get appIconDesign => 'オリジナル版のアイコンデザイン';
