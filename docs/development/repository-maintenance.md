@@ -796,3 +796,15 @@ GitHub Latest 已指向 [v0.2.0](https://github.com/study-233/flux6/releases/tag
 ## 2026-11-28 · 精简项目首页
 
 [首页](../../README.md)删去了与[发行说明](../releases/v0.2.0.md)重复的操作细节，简化了下载表和许可证索引。四个下载文件名已与 GitHub 0.2.0 正式版附件核对。本次仅调整文档，验证范围为仓库结构、文档链接和截图路径。
+
+## 0.2.0 主线与本机旧候选清理
+
+核对了三端正式构建脚本与官网资源清单。旧候选的组装、安装与回退步骤现在指向对应版本，活动开发指南使用 0.2.0 的 runner、版本源与打包入口。旧宿主、对应源码打包输入和上游许可继续保留。
+
+`docs/compose/audits/` 下 6 组早期 macOS 验收材料及旧首页图片 `docs/images/android-home.jpg` 共 147 个文件，移出工作树前逐一核对了 `v0.1.4` 的 Git 对象和文件内容。可在该标签原路径读取全部文件。[验收索引](../releases/macos-validation.md) · [旧 Android 首页原图](https://github.com/study-233/flux6/blob/v0.1.4/docs/images/android-home.jpg)
+
+旧 macOS 视觉和性能探针分别输出到忽略目录 `build/p5-visual/visual/`、`build/flutter-perf/results/`。使用归档中的 36 份性能样本重算，两个 CSV 的全部记录均与原报告一致。官网静态构建使用的两张 0.2.0 截图也与源图逐字节一致。
+
+Mac 工作站将 6 套旧候选产物、86 份日志和 5 份辅助文件原样移至主检出目录的 `build/retained-evidence/candidates-0.1.x/`。同目录 `inventory.json` 记录原路径和摘要，97 项在移动后均已复核。清理的 3 个文件共 171,745,478 字节，包括可从干净提交 `7eb2e9b` 重建的 Windows 核心、保留了 Swift 源码的窗口探针，以及与本地解包目录 761 个条目逐项核对的 PowerShell 下载包。另清理 11 个空目录或空目录树。候选归档与删除前均检查了文件占用。
+
+仓库与文档检查、6 个仓库技能校验、9 项维护测试、图标、发布来源、Web 模块、官网构建与差异格式检查通过。本轮仅整理资料、本机产物和探针输出路径，验证范围未涉及应用构建、安装、原生窗口采样或真实网络。

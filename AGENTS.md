@@ -10,9 +10,9 @@ platform instructions before editing that platform:
 
 | Area | Instructions |
 | --- | --- |
-| macOS | [Build and distribution](apps/macos/README.md), [development and service verification](apps/macos/DEVELOPMENT.md), [Flutter UI](apps/macos/flutter_ui/README.md) |
+| macOS | [Build and distribution](apps/macos/README.md), [0.1.x service verification](apps/macos/DEVELOPMENT.md), [0.1.x Flutter UI](apps/macos/flutter_ui/README.md) |
 | Android | [Android AGENTS.md](apps/android/AGENTS.md), [Flux6 build and sources](apps/android/FREEV6.md), [commands](apps/android/.agents/commands.md); inherited Android rules apply within that project |
-| Windows | [Current client](apps/windows/README.md), [Flutter development](apps/windows/flutter_ui/DEVELOPMENT.md), [migration acceptance](docs/development/windows-flutter-acceptance.md) |
+| Windows | [Current client](apps/windows/README.md), [0.1.x Flutter host](apps/windows/flutter_ui/DEVELOPMENT.md), [0.1.x migration acceptance](docs/development/windows-flutter-acceptance.md) |
 | Shared Go and protocols | [Platform boundaries](docs/architecture/platforms.md), the affected contract in [shared/protocol](shared/protocol), and each consuming platform's instructions |
 
 Use the matching [repository skill](.agents/skills.md); load only the skill and references relevant to the task.

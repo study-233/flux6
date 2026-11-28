@@ -1,6 +1,6 @@
 # Windows FlClash 界面适配
 
-当前正式 Windows 客户端以 0.1.3 的统一 Flutter 工程为基线。`scripts/unified/prepare.py --windows-client` 从固定的 Android/FlClash 源码组装独立工程，再应用本目录的 `flclash.patch`、Windows 页面和本地化词条；不会修改 Android 或 macOS 的源文件。
+0.1.4 的 Windows 客户端以 0.1.3 的统一 Flutter 工程为基线。`scripts/unified/prepare.py --windows-client` 从固定的 Android/FlClash 源码组装独立工程，再应用本目录的 `flclash.patch`、Windows 页面和本地化词条；不会修改 Android 或 macOS 的源文件。
 
 导航保留仪表盘、节点、免流配置、连接、DNS、日志和设置。仪表盘、节点卡片、过滤、排序、连接详情和日志控件复用上游组件。WARP、校园直连列表、链式代理、备用配置、F6、托盘、自启动和热点共享由 Windows 专用页面操作现有宿主/helper。脚本、MITM 和独立普通代理不在本次范围内。
 
@@ -24,6 +24,6 @@ DNS 页面记录用户主动发起的 A/AAAA 诊断查询，不是所有应用�
 
 ## 构建与检查
 
-版本来源为 `apps/windows/release.json`。从仓库根运行 `scripts/windows/build-flutter.ps1`，默认构建本工程并输出安装包、便携包、对应源码与更新元数据，不自动安装或发布。旧独立 Flutter 工程仍供宿主和后端库使用，旧 Web/Tauri 源码保留。
+维护 0.1.4 时，使用[该标签的构建脚本](https://github.com/study-233/flux6/blob/v0.1.4/scripts/windows/build-flutter.ps1)与同一提交的宿主和后端库。0.2.0 的构建入口见[Windows 指南](../../windows/README.md)。
 
 本轮检查仅包含受影响的 Dart 分析、后端/升级回归、统一页面回归、Windows helper 的定向测试及 vet、原生构建、隔离预览和源码打包检查。真实联网与安装覆盖的界限见[验收说明](../../../docs/development/windows-flutter-acceptance.md)。
