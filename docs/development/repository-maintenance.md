@@ -824,3 +824,9 @@ Flutter 静态分析和 483 项相关测试通过。共享 Go 和嵌套核心通
 从发行主线 `314a798` 整合三端仪表盘、北科大用量、WARP 分流与诊断、流量详情和致谢页修改。[发行说明](../releases/v0.2.1.md)列出本版的用户可见变化。macOS 与 Android 构建号为 2026112804，Windows 为 4。Windows 安装验收从版本清单读取预期版本。
 
 整合后的共享 Go 和嵌套核心通过测试与 vet，Windows x64 核心交叉编译成功。按七种语言的 ARB 重新生成界面文本，Flutter 分析和 304 项相关测试通过，覆盖卡片增删与排序、校园网用量、升级配置、分流规则优先级及 IPv6 检测结果。测试使用隔离数据，真实校园网及 MASQUE 隧道连通性留待设备验收。
+
+## 2026-11-28 · Flux6 0.2.1 正式发布
+
+[发行 PR #41](https://github.com/study-233/flux6/pull/41) 已合入主线，合并提交 `bf8184a` 与验收提交 `5dc8d24` 的源码树一致。三端共用的 [v0.2.1](https://github.com/study-233/flux6/releases/tag/v0.2.1) 标签指向验收提交。七份公开附件的文件名、大小和 SHA-256 均与本地交付文件一致，Windows 清单中的下载地址和摘要与本次安装包相符。
+
+Flutter 全量回归通过 5,371 项，跳过 2 项。macOS 签名核心另行通过离线 IPC 回归，Android 应用与服务通过 Gradle 单元测试。macOS 和 Android 包的签名证书均与 0.2.0 一致。[Windows x64 构建](https://github.com/study-233/flux6/actions/runs/46154790342) 已验证安装、核心摘要和卸载。真实校园网和 WARP 隧道未在本次发布中进行设备验证。

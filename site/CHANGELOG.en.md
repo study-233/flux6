@@ -1,5 +1,16 @@
 # Flux6 releases
 
+## v0.2.1 (2026-11-28)
+
+**Features**
+- Reorder dashboard cards by dragging, remove them, or add hidden cards back on all three platforms.
+- After signing in to the USTB campus network, use the new dashboard card to check IPv4 and IPv6 usage and the available balance.
+- In WARP routing settings, use domains or network ranges for direct campus access, block sites by domain list, and test IPv6 TCP connectivity to WARP endpoints.
+- The About page now links to the FreeV6 and FlClash projects.
+
+**Bug Fixes**
+- Traffic details no longer repeat the WARP ready status.
+
 ## v0.2.0 (2026-11-28)
 
 **Features**
