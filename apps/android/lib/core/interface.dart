@@ -8,6 +8,8 @@ import 'desktop/model.dart';
 import 'method.dart';
 import 'spill.dart';
 
+typedef CampusUsage = ({num ipv4MB, num ipv6MB, int? balanceFen});
+
 /// A method answers its result or throws: a [CoreMethodException] for what the
 /// Core reports or a Core out of reach, a [TimeoutException] for no answer.
 abstract class CoreHandlerInterface {
@@ -301,6 +303,17 @@ abstract class CoreHandlerInterface {
 
   Future<void> updateGeoData(String type) {
     return _command(CoreMethod.geoUpdate, arguments: {'type': type});
+  }
+
+  Future<CampusUsage?> getCampusUsage() {
+    return _find(CoreMethod.campusUsage, (data) {
+      final map = _json(data);
+      return (
+        ipv4MB: map['ipv4MB'] as num,
+        ipv6MB: map['ipv6MB'] as num,
+        balanceFen: map['balanceFen'] as int?,
+      );
+    });
   }
 
   Future<Traffic> getTraffic(bool onlyProxy) {

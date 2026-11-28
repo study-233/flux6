@@ -182,6 +182,7 @@ func action(run func()) methodHandler {
 }
 
 var methodHandlers = map[CoreMethod]methodHandler{
+	campusUsageMethod:    fallibleWithoutArguments(currentCampusUsage),
 	freeV6RegisterMethod: fallibleWithoutArguments(registerFreeV6Warp),
 	freeV6ProfileMethod:  withFallible(renderFreeV6Profile),
 

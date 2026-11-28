@@ -22,8 +22,8 @@ void main() {
     DashboardDensity of(double width, double height) =>
         DashboardDensity.of(Size(width, height));
 
-    expect(of(1220, 900), DashboardDensity.standard);
-    expect(of(1220, 824), DashboardDensity.standard);
+    expect(of(1220, 936), DashboardDensity.standard);
+    expect(of(1220, 935), DashboardDensity.compact);
     expect(of(1220, 823), DashboardDensity.compact);
     expect(of(1220, 500), DashboardDensity.compact);
     expect(of(1039, 900), DashboardDensity.compact);
@@ -95,9 +95,9 @@ void main() {
       .position
       .maxScrollExtent;
 
-  testWidgets('the desktop fills the window with four rows, the controls '
+  testWidgets('the desktop pairs the two usage cards, the controls '
       'under the exit', (tester) async {
-    await pumpDashboard(tester, const Size(1220, 824));
+    await pumpDashboard(tester, const Size(1220, 1100));
 
     final current = rectOf(tester, CurrentOutboundCard);
     final upload = rectOf(tester, SpeedCard);
@@ -129,15 +129,20 @@ void main() {
     );
     expect(memory.top, service.top);
     expect(memory.left, closeTo(service.right + 16, 0.01));
-    expect(table.top, intranet.bottom + 16);
+    final campus = rectOf(tester, CampusUsageCard);
+    expect(campus.top, intranet.bottom + 16);
+    expect(campus.right, memory.right);
     final usage = rectOf(tester, WarpUsageCard);
     expect(usage.left, closeTo(service.left, 0.01));
-    expect(usage.top, table.top);
-    expect(usage.width, closeTo(groups.width, 0.01));
+    expect(usage.top, campus.top);
+    expect(usage.size, campus.size);
+    expect(campus.left, usage.right + 16);
+    expect(table.top, usage.top);
     expect(table.width, closeTo(current.width, 0.01));
-    expect(groups.left, closeTo(memory.left, 0.01));
-    expect(groups.top, table.top);
-    expect(table.bottom, 824 - 24);
+    expect(groups.left, usage.left);
+    expect(groups.right, campus.right);
+    expect(groups.top, campus.bottom + 16);
+    expect(table.bottom, 1100 - 24);
     expect(scrollExtentOf(tester), 0);
     expect(find.byType(OutboundModeCard), findsNothing);
     expect(tester.takeException(), isNull);
@@ -145,37 +150,43 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('the table lines its text up with the column and its head with '
-      'the group tiles', (tester) async {
-    seedGroups(10);
-    for (final size in const [Size(1220, 824), Size(1000, 900)]) {
-      await pumpDashboard(tester, size);
+  testWidgets(
+    'the table lines its text up with the column and offsets the head like '
+    'the group tiles',
+    (tester) async {
+      seedGroups(10);
+      for (final size in const [Size(1220, 1100), Size(1000, 1100)]) {
+        await pumpDashboard(tester, size);
 
-      final head = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Source'),
-              matching: find.byType(DecoratedBox),
-            )
-            .first,
-      );
-      final tile = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(ProxyGroupsCard),
-              matching: find.byType(DashboardBlock),
-            )
-            .first,
-      );
-      expect(tile.top, closeTo(head.top, 0.01));
-      expect(
-        tester.getTopLeft(find.text('Source')).dx,
-        closeTo(tester.getTopLeft(find.byGlyph(AppGlyphs.status)).dx, 0.01),
-      );
+        final head = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Source'),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final tile = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(ProxyGroupsCard),
+                matching: find.byType(DashboardBlock),
+              )
+              .first,
+        );
+        expect(
+          tile.top - rectOf(tester, ProxyGroupsCard).top,
+          closeTo(head.top - rectOf(tester, ConnectionsTableCard).top, 0.01),
+        );
+        expect(
+          tester.getTopLeft(find.text('Source')).dx,
+          closeTo(tester.getTopLeft(find.byGlyph(AppGlyphs.status)).dx, 0.01),
+        );
 
-      await teardown(tester);
-    }
-  });
+        await teardown(tester);
+      }
+    },
+  );
 
   testWidgets('a wide window pairs the services beside the memory card', (
     tester,
@@ -213,7 +224,7 @@ void main() {
       ),
     );
 
-    expect(rectOf(tester, CurrentOutboundCard).height, 208);
+    expect(rectOf(tester, CurrentOutboundCard).height, 176);
     expect(find.byType(ConnectionsTableCard), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -223,7 +234,7 @@ void main() {
   testWidgets('a short window keeps the layout with compact rows', (
     tester,
   ) async {
-    await pumpDashboard(tester, const Size(1220, 720));
+    await pumpDashboard(tester, const Size(1220, 744));
 
     expect(rectOf(tester, CurrentOutboundCard).height, 176);
     expect(rectOf(tester, OutboundModeBar).height, 56);
@@ -237,7 +248,7 @@ void main() {
   testWidgets('a window too short for the tables gives their height to the '
       'summaries, with no list left to scroll inside the page', (tester) async {
     seedGroups(12);
-    await pumpDashboard(tester, const Size(1000, 660));
+    await pumpDashboard(tester, const Size(1000, 744));
 
     final current = rectOf(tester, CurrentOutboundCard);
     final stats = rectOf(tester, ConnectionStatsCard);
@@ -245,8 +256,8 @@ void main() {
     expect(find.byType(ConnectionsTableCard), findsNothing);
     expect(find.byType(ProxyGroupsCard), findsNothing);
     expect(stats.height, greaterThan(112));
-    expect(stats.bottom, 660 - 24);
-    expect(stats.width, closeTo(current.width, 0.01));
+    expect(stats.bottom, 744 - 24);
+    expect(stats.width * 2 + 16, closeTo(current.width, 0.01));
     expect(groups.top, stats.top);
     expect(find.text('12 groups', findRichText: true), findsOneWidget);
     expect(scrollExtentOf(tester), 0);
@@ -258,7 +269,10 @@ void main() {
     expect(find.byType(ConnectionStatsCard), findsOneWidget);
 
     await pumpDashboard(tester, const Size(1000, 560));
-    expect(rectOf(tester, ConnectionStatsCard).height, 112);
+    expect(
+      rectOf(tester, ConnectionStatsCard).height,
+      rectOf(tester, CampusUsageCard).height,
+    );
     expect(scrollExtentOf(tester), greaterThan(0));
     expect(find.byType(Scrollable), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -268,10 +282,10 @@ void main() {
 
   testWidgets('the tables take the bottom row once it holds a few '
       'connections', (tester) async {
-    await pumpDashboard(tester, const Size(924, 737));
+    await pumpDashboard(tester, const Size(924, 840));
 
     final table = rectOf(tester, ConnectionsTableCard);
-    expect(table.height, lessThan(240));
+    expect(find.byType(ProxyGroupsSummaryCard), findsOneWidget);
     expect(
       table.height,
       greaterThanOrEqualTo(
@@ -389,9 +403,13 @@ void main() {
     );
     final stats = rectOf(tester, ConnectionStatsCard);
     final groups = rectOf(tester, ProxyGroupsSummaryCard);
-    expect(stats.width, closeTo(upload.width, 0.01));
-    expect(groups.top, stats.top);
-    expect(groups.left, closeTo(stats.right + gap, 0.01));
+    expect(stats.width, closeTo(current.width, 0.01));
+    final usage = rectOf(tester, WarpUsageCard);
+    final campus = rectOf(tester, CampusUsageCard);
+    expect(usage.top, stats.bottom + gap);
+    expect(campus.top, usage.top);
+    expect(campus.left, closeTo(usage.right + gap, 0.01));
+    expect(groups.top, campus.bottom + gap);
     expect(find.byType(ConnectionsTableCard), findsNothing);
     expect(find.byType(Scrollable), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -402,7 +420,7 @@ void main() {
   testWidgets('larger text grows the rows and narrows the grid', (
     tester,
   ) async {
-    await pumpDashboard(tester, const Size(1400, 1000), textScale: 1.2);
+    await pumpDashboard(tester, const Size(1400, 1152), textScale: 1.2);
     expect(
       rectOf(tester, CurrentOutboundCard).height,
       closeTo(208 * 1.2, 0.01),

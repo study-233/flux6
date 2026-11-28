@@ -397,6 +397,43 @@ void main() {
         ]);
       });
 
+      test('adds campus usage next to saved traffic without duplicating or '
+          'restoring removed cards', () async {
+        Future<List<DashboardWidget>> upgrade(
+          List<DashboardWidget> cards,
+        ) async {
+          final config = _createConfigMap()
+            ..['appSettingProps'] = {
+              'dashboardWidgets': [for (final card in cards) card.name],
+            };
+          final store = _FakeMigrationStore(
+            configMap: config,
+            version: Migration.currentVersion,
+            upgradeVersion: 6,
+          );
+          return (await Migration(
+            store: store,
+          ).run()).appSettingProps.dashboardWidgets;
+        }
+
+        const outbound = DashboardWidget.currentOutbound;
+        const local = DashboardWidget.warpUsage;
+        const campus = DashboardWidget.campusUsage;
+        const speed = DashboardWidget.networkSpeed;
+        expect(await upgrade([outbound, local, speed]), [
+          outbound,
+          local,
+          campus,
+          speed,
+        ]);
+        expect(await upgrade([outbound, campus, local]), [
+          outbound,
+          campus,
+          local,
+        ]);
+        expect(await upgrade([outbound, speed]), [outbound, speed]);
+      });
+
       test('a new install only records it', () async {
         final store = _FakeMigrationStore(
           configMap: null,

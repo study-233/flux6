@@ -6,6 +6,7 @@ const _minDesktopWidth = 640.0;
 const _minFourColumnWidth = 860.0;
 const _minStandardFourColumnWidth = 1040.0;
 const _minStandardHeight = 824.0;
+const _minStandardFourColumnHeight = 936.0;
 const _mobileMaxWidth = 560.0;
 
 int dashboardColumnsOf(double width) => width < _minFourColumnWidth ? 2 : 4;
@@ -28,12 +29,12 @@ enum DashboardDensity {
     if (size.width < _minDesktopWidth) {
       return mobile;
     }
-    final narrowColumns =
-        dashboardColumnsOf(size.width) == 4 &&
-        size.width < _minStandardFourColumnWidth;
-    return narrowColumns || size.height < _minStandardHeight
-        ? compact
-        : standard;
+    final fourColumns = dashboardColumnsOf(size.width) == 4;
+    final compact = fourColumns
+        ? size.width < _minStandardFourColumnWidth ||
+              size.height < _minStandardFourColumnHeight
+        : size.height < _minStandardHeight;
+    return compact ? DashboardDensity.compact : DashboardDensity.standard;
   }
 }
 

@@ -1,0 +1,121 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/metacubex/mihomo/component/dialer"
+)
+
+const campusPortal = "http://202.204.48.66"
+
+var errCampusUsage = errors.New("campus usage unavailable")
+
+type campusUsage struct {
+	IPv4MB json.Number `json:"ipv4MB"`
+	IPv6MB json.Number `json:"ipv6MB"`
+	Fen    *int64      `json:"balanceFen"`
+}
+
+func currentCampusUsage() (*campusUsage, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	// Use the core's physical-network dialer also when its VPN is active.
+	transport := &http.Transport{DialContext: dialer.NewDialer().DialContext}
+	defer transport.CloseIdleConnections()
+	client := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+	return readCampusUsage(ctx, client)
+}
+
+func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, error) {
+	var status struct {
+		Result json.Number
+		UID    string
+		Fsele  json.Number
+		Fee    json.Number
+	}
+	err := campusJSON(ctx, client, campusPortal+"/drcom/chkstatus?callback=dr1003", &status)
+	if err != nil {
+		return nil, err
+	}
+	if status.Result == "0" {
+		return nil, nil
+	}
+	account := strings.TrimSpace(status.UID)
+	if status.Result != "1" || account == "" {
+		return nil, errCampusUsage
+	}
+
+	// The success page gets both MB totals from this account lookup. The
+	// counters in chkstatus have different meanings, particularly for IPv6.
+	query := url.Values{"account": {account}, "callback": {"dr1003"}}
+	var flow struct {
+		Result json.RawMessage
+		Data   struct{ V4, V6 json.Number }
+	}
+	err = campusJSON(ctx, client, campusPortal+":801/eportal/portal/visitor/loadUserFlow?"+query.Encode(), &flow)
+	if err != nil {
+		return nil, err
+	}
+	switch string(flow.Result) {
+	case "1", `"1"`, `"ok"`:
+	default:
+		return nil, errCampusUsage
+	}
+	for _, field := range []json.Number{flow.Data.V4, flow.Data.V6} {
+		n, err := field.Float64()
+		if err != nil || n < 0 || !json.Valid([]byte(field)) {
+			return nil, errCampusUsage
+		}
+	}
+	usage := &campusUsage{IPv4MB: flow.Data.V4, IPv6MB: flow.Data.V6}
+	if status.Fsele == "1" {
+		fee, err := status.Fee.Int64()
+		if err != nil {
+			return nil, errCampusUsage
+		}
+		fen := fee / 100 // Portal fee units are ten-thousandths of a yuan.
+		usage.Fen = &fen
+	}
+	return usage, nil
+}
+
+func campusJSON(ctx context.Context, client *http.Client, address string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return errCampusUsage
+	}
+	resp, err := client.Do(req)
+	// Transport errors may contain the account in the URL.
+	if err != nil {
+		return errCampusUsage
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return errCampusUsage
+	}
+	const limit = 64 << 10
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil || len(body) > limit {
+		return errCampusUsage
+	}
+	body = bytes.TrimSpace(bytes.TrimSuffix(bytes.TrimSpace(body), []byte(";")))
+	inner, ok := bytes.CutPrefix(body, []byte("dr1003("))
+	if !ok {
+		return errCampusUsage
+	}
+	inner, ok = bytes.CutSuffix(inner, []byte(")"))
+	if !ok || json.Unmarshal(inner, out) != nil {
+		return errCampusUsage
+	}
+	return nil
+}

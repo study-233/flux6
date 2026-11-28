@@ -42,6 +42,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resources => 'Ресурсы';
 
   @override
+  String get ustbUsage => 'Трафик сети USTB';
+
+  @override
+  String get ustbRefresh => 'Обновить расход трафика сети университета';
+
+  @override
+  String get ustbBalance => 'Баланс';
+
+  @override
+  String get ustbSignIn => 'Войдите в сеть USTB с этого устройства.';
+
+  @override
+  String get ustbUnavailable =>
+      'Портал недоступен. Подключитесь к сети USTB и попробуйте снова.';
+
+  @override
   String get trafficUsage => 'Статистика трафика';
 
   @override
@@ -3427,6 +3443,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get done => 'Готово';
+
+  @override
+  String get dashboardAddCard => 'Добавить карточки';
 
   @override
   String get dashboardAddableSection => 'Можно добавить';

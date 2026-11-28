@@ -10,15 +10,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'desktop_grid.dart';
 import 'edit.dart';
 import 'layout.dart';
 import 'style.dart';
 import 'widget_registry.dart';
 import 'widgets/widgets.dart';
-
-// Narrower columns leave a pair of service cells too tight for a status, so
-// the grid stacks them in one.
-const _servicePairColumnMin = 290.0;
 
 const _maxColumnWidth = 440.0;
 
@@ -59,14 +56,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   @override
   Widget build(BuildContext context) {
     final platform = widget.platform ?? SupportPlatform.currentPlatform;
-    final viewSize = ref.watch(viewSizeProvider);
-    final sideWidth = ref.watch(sideWidthProvider);
     final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
-    final size = Size(viewSize.width - sideWidth, viewSize.height) / scale;
-    final editable = !DashboardDensity.of(size).isDesktop;
-    if (!editable) {
-      _editing = false;
-    }
     final editing = _editing;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
@@ -77,7 +67,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           : appLocalizations.dashboard,
       actions: [
         if (!editing) const LiveStatusButton(),
-        if (editable && !editing)
+        if (!editing)
           AppBarActionButton(
             data: IconButtonData(
               glyph: AppGlyphs.edit,
@@ -105,6 +95,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 ? _DesktopDashboard(
                     platform: platform,
                     columns: dashboardColumnsOf(room.width),
+                    editing: editing,
+                    onEdit: _setEditing,
+                    controller: _controller,
                     gap: gap,
                   )
                 : _MobileDashboard(
@@ -122,18 +115,22 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   }
 }
 
-/// Four columns fill the window, the tables taking what the rows above them
-/// leave. A window too short for the tables, and every two column one, gets
-/// the summary cards instead, so no list scrolls inside a page that scrolls.
+/// Wide layouts keep the connection controls above the saved card grid.
 class _DesktopDashboard extends StatelessWidget {
   const _DesktopDashboard({
     required this.platform,
     required this.columns,
+    required this.editing,
+    required this.onEdit,
+    required this.controller,
     required this.gap,
   });
 
   final SupportPlatform platform;
   final int columns;
+  final bool editing;
+  final ValueChanged<bool> onEdit;
+  final ScrollController controller;
   final double gap;
 
   @override
@@ -149,10 +146,6 @@ class _DesktopDashboard extends StatelessWidget {
     );
     final topHeight = (compact ? 176 : 208) * scale;
     final controlHeight = (compact ? 56 : 64) * scale;
-    final middleHeight = (compact ? 152 : 176) * scale;
-    final usageHeight = (compact ? 116 : 132) * scale;
-    final tablesHeight = connectionsTableMinHeight(density, scale);
-    final summaryHeight = (compact ? 112 : 120) * scale;
     return LayoutBuilder(
       builder: (context, constraints) {
         final room =
@@ -184,111 +177,72 @@ class _DesktopDashboard extends StatelessWidget {
                 (1, NetworkTakeoverTile(TakeoverSwitch.tun)),
               ]
             : const [(2, VpnTile())];
-        final half = columns ~/ 2;
-        final summaries = row([
-          (half, const ConnectionStatsCard()),
-          if (columns == 4) (1, const WarpUsageCard()),
-          (1, const ProxyGroupsSummaryCard()),
-        ]);
-        if (columns == 2) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: padding,
-            child: Column(
-              spacing: gap,
-              children: [
+        final speeds = [
+          (1, const SpeedCard(direction: TrafficDirection.upload)),
+          (1, const SpeedCard(direction: TrafficDirection.download)),
+        ];
+        final pinned = columns == 2
+            ? [
+                sized(topHeight, const CurrentOutboundCard()),
+                sized(topHeight, row(speeds)),
+                sized(controlHeight, const OutboundModeBar()),
+                sized(controlHeight, row(switches)),
+              ]
+            : [
                 sized(
                   topHeight,
-                  const RepaintBoundary(child: CurrentOutboundCard()),
-                ),
-                sized(
-                  topHeight,
-                  row(const [
-                    (1, SpeedCard(direction: TrafficDirection.upload)),
-                    (1, SpeedCard(direction: TrafficDirection.download)),
-                  ]),
+                  row([(2, const CurrentOutboundCard()), ...speeds]),
                 ),
                 sized(
                   controlHeight,
-                  const RepaintBoundary(child: OutboundModeBar()),
+                  row([(2, const OutboundModeBar()), ...switches]),
                 ),
-                sized(controlHeight, row(switches)),
-                sized(
-                  middleHeight,
-                  row(const [(1, IntranetIpCard()), (1, ProfilesCard())]),
-                ),
-                sized(
-                  middleHeight,
-                  row(const [(1, ServiceStatusCard()), (1, MemoryInfo())]),
-                ),
-                sized(usageHeight, const WarpUsageCard()),
-                sized(summaryHeight, summaries),
-              ],
-            ),
-          );
-        }
-        final rows = [
-          sized(
-            topHeight,
-            row(const [
-              (2, CurrentOutboundCard()),
-              (1, SpeedCard(direction: TrafficDirection.upload)),
-              (1, SpeedCard(direction: TrafficDirection.download)),
-            ]),
-          ),
-          sized(
-            controlHeight,
-            row([(2, const OutboundModeBar()), ...switches]),
-          ),
-          sized(
-            middleHeight,
-            row([
-              (1, const IntranetIpCard()),
-              (1, const ProfilesCard()),
-              (
-                1,
-                ServiceStatusCard(
-                  columns: column >= _servicePairColumnMin * scale ? 2 : 1,
-                ),
-              ),
-              (1, const MemoryInfo()),
-            ]),
-          ),
-        ];
-        final rowsHeight =
-            padding.vertical +
-            topHeight +
-            controlHeight +
-            middleHeight +
-            gap * 3;
-        final tablesFit = constraints.maxHeight >= rowsHeight + tablesHeight;
-        final fills = constraints.maxHeight >= rowsHeight + summaryHeight;
-        return SingleChildScrollView(
+              ];
+        final pinnedHeight =
+            (topHeight + controlHeight) * (columns == 2 ? 2 : 1);
+        final body = SingleChildScrollView(
+          controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: fills ? constraints.maxHeight : null,
-            child: Padding(
-              padding: padding,
-              child: Column(
-                spacing: gap,
-                children: [
-                  ...rows,
-                  if (tablesFit)
-                    Expanded(
-                      child: row(const [
-                        (2, ConnectionsTableCard()),
-                        (1, WarpUsageCard()),
-                        (1, ProxyGroupsCard()),
-                      ]),
-                    )
-                  else if (fills)
-                    Expanded(child: summaries)
-                  else
-                    sized(summaryHeight, summaries),
-                ],
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: gap,
+            children: [
+              for (final section in pinned)
+                ExcludeFocus(
+                  excluding: editing,
+                  child: AbsorbPointer(absorbing: editing, child: section),
+                ),
+              DesktopCardGrid(
+                platform: platform,
+                columns: columns,
+                columnWidth: column,
+                gap: gap,
+                availableHeight:
+                    constraints.maxHeight -
+                    padding.vertical -
+                    pinnedHeight -
+                    pinned.length * gap,
+                editing: editing,
+                onEdit: () => onEdit(true),
               ),
-            ),
+            ],
           ),
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            body,
+            if (editing)
+              Positioned(
+                width: 0,
+                height: 0,
+                child: BackLayerScope(
+                  onBack: () => onEdit(false),
+                  child: const SizedBox.shrink(),
+                ),
+              ),
+          ],
         );
       },
     );

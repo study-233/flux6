@@ -16,6 +16,7 @@ type CoreMethod string
 // Named area.verb. A method's arguments are an object or nothing, and a
 // command answers null: whatever goes wrong is a MethodError.
 const (
+	campusUsageMethod    CoreMethod = "freev6.campusUsage"
 	freeV6RegisterMethod CoreMethod = "freev6.register"
 	freeV6ProfileMethod  CoreMethod = "freev6.profile"
 

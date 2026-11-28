@@ -19,12 +19,12 @@ import 'package:prism_ui/prism_ui.dart';
 const _rowHeight = 64.0;
 const _rowGap = 8.0;
 const _addableTop = 14.0;
-const _swayLoop = Duration(milliseconds: 3600);
+const dashboardSwayPeriod = Duration(milliseconds: 3600);
 const _swaysPerLoop = [6, 7, 5];
 const _swayPhaseStep = 1.7;
 const _swayTurn = 0.7 * math.pi / 180;
 const _swayBob = 1.25;
-const _roomDuration = Duration(milliseconds: 260);
+const dashboardMoveDuration = Duration(milliseconds: 260);
 const _appearDuration = Duration(milliseconds: 200);
 const _appearScale = 0.92;
 const _liftGrowth = 0.03;
@@ -57,7 +57,10 @@ class DashboardEditor extends ConsumerStatefulWidget {
 
 class _DashboardEditorState extends ConsumerState<DashboardEditor>
     with SingleTickerProviderStateMixin {
-  late final _sway = AnimationController(vsync: this, duration: _swayLoop);
+  late final _sway = AnimationController(
+    vsync: this,
+    duration: dashboardSwayPeriod,
+  );
 
   /// The saved cards and any removed one still on its way out.
   late var _cards = widget.widgets;
@@ -101,30 +104,13 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
         .read(appSettingProvider.notifier)
         .update(
           (state) => state.copyWith(
-            dashboardWidgets: _keepingOtherPlatforms(
+            dashboardWidgets: mergeDashboardCards(
               state.dashboardWidgets,
               shown,
+              (card) => card.platforms.contains(widget.platform),
             ),
           ),
         );
-  }
-
-  /// Cards this platform cannot show stay where they were among the rest.
-  List<DashboardWidget> _keepingOtherPlatforms(
-    List<DashboardWidget> saved,
-    List<DashboardWidget> shown,
-  ) {
-    final result = [...shown];
-    var at = 0;
-    for (final card in saved) {
-      if (card.platforms.contains(widget.platform)) {
-        final index = result.indexOf(card);
-        if (index != -1) at = index + 1;
-      } else {
-        result.insert(at++, card);
-      }
-    }
-    return result;
   }
 
   void _remove(DashboardWidget card) {
@@ -187,7 +173,7 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
               itemCount: cards.length,
               itemBuilder: (_, index) {
                 final card = cards[index];
-                return _Presence(
+                return DashboardCardPresence(
                   key: ValueKey(card),
                   entering: _entering.contains(card),
                   leaving: _leaving.contains(card),
@@ -210,7 +196,7 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
                 density: DashboardDensity.mobile,
                 scale: scale,
                 child: spaced(
-                  _LiftedCard(
+                  DashboardLiftedCard(
                     animation: animation,
                     child: AbsorbPointer(
                       child: RepaintBoundary(
@@ -228,11 +214,16 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
                 padding: const EdgeInsets.only(top: _addableTop),
                 sliver: SliverList.list(
                   children: [
-                    _SectionLabel(appLocalizations.dashboardAddableSection),
+                    DashboardSectionLabel(
+                      appLocalizations.dashboardAddableSection,
+                    ),
                     for (final card in addable)
                       Padding(
                         padding: const EdgeInsets.only(bottom: _rowGap),
-                        child: _AddRow(item: card, onAdd: () => _add(card)),
+                        child: DashboardAddRow(
+                          item: card,
+                          onAdd: () => _add(card),
+                        ),
                       ),
                   ],
                 ),
@@ -247,8 +238,8 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
 /// Brings an added card in once its room has opened and scrolled into view,
 /// and takes a removed one out before closing its room, so the cards around
 /// it slide instead of jumping.
-class _Presence extends StatefulWidget {
-  const _Presence({
+class DashboardCardPresence extends StatefulWidget {
+  const DashboardCardPresence({
     super.key,
     required this.entering,
     required this.leaving,
@@ -266,10 +257,10 @@ class _Presence extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_Presence> createState() => _PresenceState();
+  State<DashboardCardPresence> createState() => _DashboardCardPresenceState();
 }
 
-class _PresenceState extends State<_Presence>
+class _DashboardCardPresenceState extends State<DashboardCardPresence>
     with SingleTickerProviderStateMixin {
   final _content = GlobalKey();
   late final _controller = AnimationController(
@@ -277,8 +268,8 @@ class _PresenceState extends State<_Presence>
     value: widget.entering ? 0 : 1,
   );
   late final _roomShare =
-      _roomDuration.inMicroseconds /
-      (_roomDuration + _appearDuration).inMicroseconds;
+      dashboardMoveDuration.inMicroseconds /
+      (dashboardMoveDuration + _appearDuration).inMicroseconds;
   late final _room = CurvedAnimation(
     parent: _controller,
     curve: Interval(0, _roomShare, curve: Curves.easeOutCubic),
@@ -294,7 +285,7 @@ class _PresenceState extends State<_Presence>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller.duration = context.motionDuration(
-      _roomDuration + _appearDuration,
+      dashboardMoveDuration + _appearDuration,
     );
     if (widget.entering && _controller.isDismissed) {
       _run();
@@ -303,7 +294,7 @@ class _PresenceState extends State<_Presence>
   }
 
   @override
-  void didUpdateWidget(_Presence oldWidget) {
+  void didUpdateWidget(DashboardCardPresence oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.leaving != oldWidget.leaving) {
       _run();
@@ -419,7 +410,6 @@ class _EditableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     final card = AbsorbPointer(
       child: RepaintBoundary(key: cardKey, child: item.card),
     );
@@ -432,14 +422,7 @@ class _EditableCard extends StatelessWidget {
           PositionedDirectional(
             top: 0,
             end: 0,
-            child: _RoundButton(
-              glyph: AppGlyphs.remove,
-              tooltip:
-                  '${context.appLocalizations.remove} ${item.label(context)}',
-              background: colorScheme.errorContainer,
-              foreground: colorScheme.onErrorContainer,
-              onPressed: onRemove,
-            ),
+            child: DashboardRemoveButton(item: item, onPressed: onRemove),
           ),
       ],
     );
@@ -448,13 +431,14 @@ class _EditableCard extends StatelessWidget {
     return RepaintBoundary(
       child: sway == null
           ? content
-          : _Sway(sway: sway, seed: item.index, child: content),
+          : DashboardCardSway(sway: sway, seed: item.index, child: content),
     );
   }
 }
 
-class _Sway extends AnimatedWidget {
-  const _Sway({
+class DashboardCardSway extends AnimatedWidget {
+  const DashboardCardSway({
+    super.key,
     required Animation<double> sway,
     required this.seed,
     required this.child,
@@ -465,6 +449,7 @@ class _Sway extends AnimatedWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (identical(listenable, kAlwaysDismissedAnimation)) return child;
     final swings = _swaysPerLoop[seed % _swaysPerLoop.length];
     final turn =
         (listenable as Animation<double>).value * 2 * math.pi * swings +
@@ -476,8 +461,12 @@ class _Sway extends AnimatedWidget {
   }
 }
 
-class _LiftedCard extends StatelessWidget {
-  const _LiftedCard({required this.animation, required this.child});
+class DashboardLiftedCard extends StatelessWidget {
+  const DashboardLiftedCard({
+    super.key,
+    required this.animation,
+    required this.child,
+  });
 
   final Animation<double> animation;
   final Widget child;
@@ -485,7 +474,11 @@ class _LiftedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shadows = DashboardShadows.e2(context);
-    final shape = AppShape.all(DashboardCorner.mobileCard);
+    final shape = AppShape.all(
+      DashboardDensityScope.of(context).isDesktop
+          ? DashboardCorner.desktopCard
+          : DashboardCorner.mobileCard,
+    );
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
@@ -511,8 +504,8 @@ class _LiftedCard extends StatelessWidget {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+class DashboardSectionLabel extends StatelessWidget {
+  const DashboardSectionLabel(this.text, {super.key});
 
   final String text;
 
@@ -530,8 +523,8 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _AddRow extends StatelessWidget {
-  const _AddRow({required this.item, required this.onAdd});
+class DashboardAddRow extends StatelessWidget {
+  const DashboardAddRow({super.key, required this.item, required this.onAdd});
 
   final DashboardWidget item;
   final VoidCallback onAdd;
@@ -599,6 +592,25 @@ class _AddRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class DashboardRemoveButton extends StatelessWidget {
+  const DashboardRemoveButton({
+    super.key,
+    required this.item,
+    required this.onPressed,
+  });
+  final DashboardWidget item;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => _RoundButton(
+    glyph: AppGlyphs.remove,
+    tooltip: '${context.appLocalizations.remove} ${item.label(context)}',
+    background: context.colorScheme.errorContainer,
+    foreground: context.colorScheme.onErrorContainer,
+    onPressed: onPressed,
+  );
 }
 
 class _RoundButton extends StatelessWidget {

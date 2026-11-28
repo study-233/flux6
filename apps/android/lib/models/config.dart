@@ -139,15 +139,17 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
   DashboardWidget.networkSpeed,
-  DashboardWidget.warpUsage,
   DashboardWidget.outboundMode,
   DashboardWidget.vpnButton,
   DashboardWidget.networkTakeover,
   DashboardWidget.intranetIp,
-  DashboardWidget.serviceStatus,
   DashboardWidget.profiles,
-  DashboardWidget.proxyGroups,
+  DashboardWidget.serviceStatus,
+  DashboardWidget.memoryInfo,
   DashboardWidget.connectionStats,
+  DashboardWidget.warpUsage,
+  DashboardWidget.campusUsage,
+  DashboardWidget.proxyGroups,
 ];
 
 /// A phone starts without the VPN switch and the diagnostic cards, which stay
@@ -157,6 +159,7 @@ final List<DashboardWidget> platformDefaultDashboardWidgets = system.isAndroid
         DashboardWidget.currentOutbound,
         DashboardWidget.networkSpeed,
         DashboardWidget.warpUsage,
+        DashboardWidget.campusUsage,
         DashboardWidget.outboundMode,
         DashboardWidget.profiles,
         DashboardWidget.proxyGroups,
