@@ -4450,9 +4450,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get warpSessionUsage => 'Текущий сеанс';
 
   @override
-  String get warpReady => 'WARP готов';
-
-  @override
   String get warpSetupFailed => 'Не удалось настроить WARP';
 
   @override

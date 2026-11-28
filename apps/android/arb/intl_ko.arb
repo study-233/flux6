@@ -1296,7 +1296,6 @@
   },
   "freev6WifiUnverified": "IPv6 설정됨 · 인터넷 연결 미확인",
   "warpSessionUsage": "이번 연결",
-  "warpReady": "WARP 준비 완료",
   "warpSetupFailed": "WARP 설정 실패",
   "appIcon": "앱 아이콘",
   "catIconCow": "젖소 고양이 (기본)",

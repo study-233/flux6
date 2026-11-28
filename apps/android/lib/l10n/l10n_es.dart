@@ -4500,9 +4500,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get warpSessionUsage => 'Esta sesión';
 
   @override
-  String get warpReady => 'WARP está listo';
-
-  @override
   String get warpSetupFailed => 'Error al configurar WARP';
 
   @override

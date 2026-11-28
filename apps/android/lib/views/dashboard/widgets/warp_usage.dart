@@ -74,8 +74,8 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
                 onPressed: () => ref.read(warpSetupProvider.notifier).prepare(),
                 child: Text('$failure · ${labels.retry}'),
               )
-            : preparing || state == WarpSetupStatus.ready
-            ? Text(preparing ? labels.freev6Preparing : labels.warpReady)
+            : preparing
+            ? Text(labels.freev6Preparing)
             : null,
       );
     }

@@ -1296,7 +1296,6 @@
   },
   "freev6WifiUnverified": "IPv6 configuré ; accès Internet non confirmé",
   "warpSessionUsage": "Session en cours",
-  "warpReady": "WARP est prêt",
   "warpSetupFailed": "Échec de la configuration WARP",
   "appIcon": "Icône de l’application",
   "catIconCow": "Chat noir et blanc (par défaut)",

@@ -7806,12 +7806,6 @@ abstract class AppLocalizations {
   /// **'This session'**
   String get warpSessionUsage;
 
-  /// No description provided for @warpReady.
-  ///
-  /// In en, this message translates to:
-  /// **'WARP is ready'**
-  String get warpReady;
-
   /// No description provided for @warpSetupFailed.
   ///
   /// In en, this message translates to:
