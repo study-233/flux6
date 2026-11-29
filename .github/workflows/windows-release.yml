@@ -27,6 +27,9 @@ jobs:
         with:
           flutter-version: '3.50.1'
           channel: stable
+          cache: true
+          # Restoring the Pub archive on Windows takes longer than fetching the locked packages.
+          pub-cache: false
       - name: Prepare Rust
         run: rustup default stable
       - name: Build unified Flutter client and installer
@@ -63,3 +66,4 @@ jobs:
           name: flux6-windows-x64
           path: dist/windows/*-unified/*
           if-no-files-found: error
+          compression-level: 0
