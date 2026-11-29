@@ -21,6 +21,11 @@ type URLTestOption struct {
 	Tolerance uint16 `group:"tolerance,omitempty"`
 }
 
+type urlTestPick struct {
+	proxy      C.Proxy
+	unmeasured bool
+}
+
 type URLTest struct {
 	*GroupBase
 	selected       string
@@ -29,7 +34,7 @@ type URLTest struct {
 	tolerance      uint16
 	disableUDP     bool
 	fastNode       C.Proxy
-	fastSingle     *singledo.Single[C.Proxy]
+	fastSingle     *singledo.Single[urlTestPick]
 }
 
 func (u *URLTest) Now() string {
@@ -104,14 +109,12 @@ func (u *URLTest) healthCheck() {
 }
 
 func (u *URLTest) fast(touch bool) C.Proxy {
-	// A rebuilt group starts on its first member, which subscriptions often fill
-	// with a traffic notice; held for the whole cache window, that pick outlasts
-	// the first health check and fails every connection meanwhile. The hold keeps
-	// a group with no usable member from walking them all on every connection.
-	u.fastSingle.ForgetAfter(unmeasuredPickHold, func(pick C.Proxy) bool {
-		return pick.LastDelayForTestUrl(u.testUrl) == math.MaxUint16
+	// Remember whether the pick was provisional. A slow first member can get
+	// its own measurement before the hold expires, alongside faster members.
+	u.fastSingle.ForgetAfter(unmeasuredPickHold, func(pick urlTestPick) bool {
+		return pick.unmeasured || pick.proxy.LastDelayForTestUrl(u.testUrl) == math.MaxUint16
 	})
-	elm, _, shared := u.fastSingle.Do(func() (C.Proxy, error) {
+	pick, _, shared := u.fastSingle.Do(func() (urlTestPick, error) {
 		proxies := u.GetProxies(touch)
 		if u.selected != "" {
 			for _, proxy := range proxies {
@@ -120,42 +123,41 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 				}
 				if proxy.Name() == u.selected {
 					u.fastNode = proxy
-					return proxy, nil
+					return urlTestPick{proxy: proxy}, nil
 				}
 			}
 		}
 
 		fast := proxies[0]
-		minDelay := fast.LastDelayForTestUrl(u.testUrl)
-		fastNotExist := true
-
-		for _, proxy := range proxies[1:] {
-			if u.fastNode != nil && proxy.Name() == u.fastNode.Name() {
-				fastNotExist = false
-			}
-
+		minDelay := math.MaxUint16 + 1
+		var current C.Proxy
+		var currentDelay int
+		for _, proxy := range proxies {
 			if !proxy.AliveForTestUrl(u.testUrl) {
 				continue
 			}
 
-			delay := proxy.LastDelayForTestUrl(u.testUrl)
+			delay := int(proxy.LastDelayForTestUrl(u.testUrl))
+			if u.fastNode != nil && proxy.Name() == u.fastNode.Name() {
+				current, currentDelay = proxy, delay
+			}
 			if delay < minDelay {
 				fast = proxy
 				minDelay = delay
 			}
-
 		}
-		// tolerance
-		if u.fastNode == nil || fastNotExist || !u.fastNode.AliveForTestUrl(u.testUrl) || u.fastNode.LastDelayForTestUrl(u.testUrl) > fast.LastDelayForTestUrl(u.testUrl)+u.tolerance {
-			u.fastNode = fast
+		// An unmeasured member can hold its place only until a measured one is available.
+		if current != nil && (currentDelay == minDelay || currentDelay != math.MaxUint16 && currentDelay <= minDelay+int(u.tolerance)) {
+			fast = current
 		}
-		return u.fastNode, nil
+		u.fastNode = fast
+		return urlTestPick{proxy: fast, unmeasured: minDelay >= math.MaxUint16}, nil
 	})
 	if shared && touch { // a shared fastSingle.Do() may cause providers untouched, so we touch them again
 		u.Touch()
 	}
 
-	return elm
+	return pick.proxy
 }
 
 // SupportUDP implements C.ProxyAdapter
@@ -221,7 +223,7 @@ func NewURLTest(option GroupCommonOption, urlTestOption URLTestOption, emptyFall
 			Providers:      providers,
 			UsePosition:    option.UsePosition,
 		}),
-		fastSingle:     singledo.NewSingle[C.Proxy](time.Second * 10),
+		fastSingle:     singledo.NewSingle[urlTestPick](time.Second * 10),
 		disableUDP:     option.DisableUDP,
 		testUrl:        option.URL,
 		expectedStatus: option.ExpectedStatus,
