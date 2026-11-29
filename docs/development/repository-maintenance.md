@@ -792,6 +792,16 @@ Windows 版本源改为 `apps/windows/release.json`（候选 0.1.4 build 1），
 
 已有 0.1.3 和 0.1.4 正式安装包及对应源码移至 `dist/release/v0.1.3/` 和 `dist/release/v0.1.4/`，七个保留文件逐一通过 SHA256 校验。0.1.4 发布与视觉证据保留在 `build/retained-evidence/0.1.4/`。本轮未生成新安装包、便携包或离线包，未修改 GitHub Release、Latest 或更新清单。维护记录为纯文档变更，跳过结构审查，使用仓库与链接检查；既有原生检查结果继续有效，不扩大安装或真实网络验收范围。
 
+## 2026-11-28 Mac 工作站本地清理
+
+本机 `main` 已快进至 `6840ab2`。删除已合并的 `feat/unified-windows-client`、`refactor/unified-client-baseline` 本地分支，以及已有归档标签的 `feat/desktop-update-channels`；后者的完整历史仍可从 `archive/windows-flclash-prototype-20261115`（`9290f22`）恢复。刷新 `origin` 时清除了四个已失效的本地远端跟踪引用，未删除远端分支。
+
+`build/fix-macos-proxy-port` 有四个未提交文件，`build/release-src-0.1.3` 有一份未提交维护记录，两处 worktree 及其分支均保留。本次记录位于短期分支 `chore/local-cleanup-20261128`。
+
+核对 Git 跟踪状态、生成入口、符号链接、签名材料及本机文件占用后，清理 25 个生成的统一客户端或源码验收临时工程，以及安装探针、Go/Swift/Flutter/Gradle/Python 缓存和四个失效的候选路径文件，共 44 项、约 8.47 GiB。14 份日志、探针结果及路径记录先复制并验证 SHA256，保存在 `build/retained-evidence/local-cleanup-20261128/`，同目录记录逐项清单和删除结果。临时工程及缓存可从受版本控制的源码和保留的工具链重新生成。
+
+保留工具链、模拟器、所有 `dist/` 发行文件及对应源码、签名目录、既有验收资料和含运行配置或凭据夹具的探针。清理前后共 841 项文件或工作区状态摘要一致，覆盖发行目录、仓库内历史签名目录和两处未提交改动。未停止用户进程、替换已安装应用或启动真实联网。仓库与文档链接检查、9 项维护保护测试及差异格式检查通过；本轮仅修改维护记录，未执行应用构建、签名或实网验收。
+
 ## 2026-11-28 · 0.2.0 三端统一
 
 0.2.0 使用 FlClash v0.9.5 的固定源码和内置 MASQUE 核心。Android 使用 ServiceState，两端桌面使用 FlClash 自带服务。首次启动先清理旧版应用数据，在用户同意后准备 WARP 配置。仪表盘展示本次、本月和累计用量。旧服务的系统网络恢复数据仍由原服务管理。
