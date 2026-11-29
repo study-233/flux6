@@ -20,7 +20,7 @@ class _LegacyCore extends RecordingCore {
 }
 
 void main() {
-  test('new, legacy and explicitly empty campus policies remain distinct', () {
+  test('new and legacy profiles get defaults; saved campus lists are kept', () {
     expect(WarpRouting.fromProfile(null).campus, [
       'edu.cn',
       '202.204.48.66/32',
@@ -30,7 +30,7 @@ void main() {
       WarpRouting.fromProfile({WarpRouting.key: previous.toJson()}).campus,
       previous.campus,
     );
-    expect(WarpRouting.fromProfile({}).campus, isEmpty);
+    expect(WarpRouting.fromProfile({}).campus, const WarpRouting().campus);
     const policy = WarpRouting(campus: [], mode: WarpBlockMode.off);
     final edited = withWarpRouting(
       {
@@ -49,6 +49,27 @@ void main() {
     expect(edited['rules'], ['DOMAIN,keep.example,DIRECT', 'MATCH,WARP']);
     expect(edited['rule-providers'], {'mine': {}});
   });
+
+  test(
+    'editing a legacy profile preserves hand-written direct rules',
+    () async {
+      const manual = 'DOMAIN-SUFFIX,edu.cn,DIRECT';
+      final legacy = {
+        'rules': [manual, 'MATCH,WARP'],
+      };
+      final initial = WarpRouting.fromProfile(legacy);
+      final core = RecordingCore();
+      const cleared = WarpRouting(campus: [], mode: WarpBlockMode.off);
+      final saved = withWarpRouting(
+        legacy,
+        cleared,
+        await initial.renderedPolicy(legacy).rules(core),
+        await cleared.rules(core),
+      );
+      expect(saved['rules'], [manual, 'MATCH,WARP']);
+      expect(WarpRouting.fromProfile(saved).campus, isEmpty);
+    },
+  );
 
   test(
     'turning off a built-in list after an upgrade removes its original entries',

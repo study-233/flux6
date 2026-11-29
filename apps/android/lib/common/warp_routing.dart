@@ -22,9 +22,8 @@ class WarpRouting {
   static const key = 'x-flux6-routing';
 
   factory WarpRouting.fromProfile(Map<String, Object?>? profile) {
-    if (profile == null) return const WarpRouting();
-    final saved = profile[key];
-    if (saved == null) return const WarpRouting(campus: []);
+    final saved = profile?[key];
+    if (saved == null) return const WarpRouting();
     final value = saved as Map;
     return WarpRouting(
       campus: List<String>.from(value['campus'] as List),
@@ -37,6 +36,8 @@ class WarpRouting {
   // by the previous version when replacing or turning off that list.
   WarpRouting renderedPolicy(Map<String, Object?>? source) {
     final settings = source?[key];
+    // The pre-editor template wrote the built-in blocklist but no campus rules.
+    if (settings == null) return const WarpRouting(campus: []);
     if (mode == WarpBlockMode.builtin &&
         settings is Map &&
         settings['builtinDomains'] is List) {

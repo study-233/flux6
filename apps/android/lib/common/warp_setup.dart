@@ -52,11 +52,7 @@ class WarpSetup extends Notifier<WarpSetupStatus> {
     required void Function(WarpPreparationStep) onStep,
   }) async {
     final newRules = await policy.rules(_core);
-    final oldRules =
-        await (existing == null
-                ? const WarpRouting(campus: [])
-                : previous.renderedPolicy(existing))
-            .rules(_core);
+    final oldRules = await previous.renderedPolicy(existing).rules(_core);
     late Map<String, Object?> source;
     if (existing != null && !regenerate) {
       source = existing;
