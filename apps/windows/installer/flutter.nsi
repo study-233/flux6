@@ -72,6 +72,7 @@ Section "Flux6"
   ClearErrors
   File /r "${BUNDLE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  CreateShortcut "$DESKTOP\Flux6.lnk" "$INSTDIR\freev6-desktop.exe"
   CreateShortcut "$SMPROGRAMS\Flux6.lnk" "$INSTDIR\freev6-desktop.exe"
   WriteRegStr HKLM "${KEY}" "DisplayName" "Flux6"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VERSION}"
@@ -95,6 +96,7 @@ Section "Uninstall"
     SetErrorLevel 20
     Abort "部分文件仍在使用，请退出 Flux6 后重试。"
   ${EndIf}
+  Delete "$DESKTOP\Flux6.lnk"
   Delete "$SMPROGRAMS\Flux6.lnk"
   Delete "$INSTDIR\uninstall.exe"
   DeleteRegKey HKLM "${KEY}"

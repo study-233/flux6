@@ -39,7 +39,7 @@ Future<void> main() async {
       await _writeTrayVariants(renderer, source, name, pngOutputDir);
       await _writeIco(
         renderer,
-        source,
+        await renderer.windowsStatusIcon(name),
         File('$icoOutputDir/$name.ico'),
         sizes: trayIcoSizes,
       );
@@ -131,6 +131,27 @@ class _Renderer {
       exit(result.exitCode);
     }
     return output.readAsBytes();
+  }
+
+  Future<File> windowsStatusIcon(String name) async {
+    final brand = File('../../assets/branding/icon.svg');
+    final badge = switch (name) {
+      'status_1' => null,
+      'status_2' => '#1C76E0',
+      'status_3' => '#008B8C',
+      'status_4' => '#EA580C',
+      _ => throw ArgumentError.value(name),
+    };
+    if (badge == null) return brand;
+    final source = await brand.readAsString();
+    final output = File('${tempDir.path}/windows-$name.svg');
+    return output.writeAsString(
+      source.replaceFirst(
+        '</svg>',
+        '<circle cx="403" cy="404" r="84" fill="$badge" '
+            'stroke="white" stroke-width="22"/></svg>',
+      ),
+    );
   }
 
   // librsvg only follows image references inside the SVG's own directory, so

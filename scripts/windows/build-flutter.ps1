@@ -31,7 +31,12 @@ try {
     Invoke-Checked $flutter $pub
     if (-not $SkipChecks) {
         Invoke-Checked $flutter @('analyze','--no-pub','--no-fatal-infos')
-        Invoke-Checked $flutter @('test','--no-pub','test/common/freev6_test.dart','test/common/release_reset_test.dart','test/common/warp_setup_test.dart','test/core/protocol_contract_test.dart')
+        Invoke-Checked $flutter @(
+            'test','--no-pub',
+            'test/common/freev6_test.dart','test/common/release_reset_test.dart','test/common/warp_setup_test.dart',
+            'test/core/protocol_contract_test.dart','test/common/migration_test.dart',
+            'test/models/config_test.dart','test/views/dashboard/layout_test.dart'
+        )
     }
     Invoke-Checked $flutter @('build','windows','--release','--no-pub','--dart-define=APP_ENV=stable',"--build-name=$version","--build-number=$($release.build)")
     $bundle = Join-Path $project 'build/windows/x64/runner/Release'

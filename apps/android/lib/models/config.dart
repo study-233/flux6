@@ -136,8 +136,7 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
         _defaultHotKeyAction(HotAction.delayTest, PhysicalKeyboardKey.keyD),
       ];
 
-const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.currentOutbound,
+const _desktopDashboardCards = [
   DashboardWidget.networkSpeed,
   DashboardWidget.outboundMode,
   DashboardWidget.vpnButton,
@@ -147,15 +146,28 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.serviceStatus,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionStats,
+];
+
+const List<DashboardWidget> defaultDashboardWidgets = [
+  DashboardWidget.currentOutbound,
+  ..._desktopDashboardCards,
   DashboardWidget.warpUsage,
   DashboardWidget.campusUsage,
   DashboardWidget.proxyGroups,
 ];
 
-/// A phone starts without the VPN switch and the diagnostic cards, which stay
-/// addable. The field default keeps the shared list because it must be const.
-final List<DashboardWidget> platformDefaultDashboardWidgets = system.isAndroid
-    ? const [
+const windowsDefaultDashboardWidgets = [
+  DashboardWidget.currentOutbound,
+  DashboardWidget.campusUsage,
+  DashboardWidget.warpUsage,
+  ..._desktopDashboardCards,
+  DashboardWidget.proxyGroups,
+];
+
+final List<DashboardWidget> platformDefaultDashboardWidgets =
+    switch (SupportPlatform.currentPlatform) {
+      SupportPlatform.Windows => windowsDefaultDashboardWidgets,
+      SupportPlatform.Android => const [
         DashboardWidget.currentOutbound,
         DashboardWidget.networkSpeed,
         DashboardWidget.warpUsage,
@@ -163,8 +175,16 @@ final List<DashboardWidget> platformDefaultDashboardWidgets = system.isAndroid
         DashboardWidget.outboundMode,
         DashboardWidget.profiles,
         DashboardWidget.proxyGroups,
-      ]
-    : defaultDashboardWidgets;
+      ],
+      _ => defaultDashboardWidgets,
+    };
+
+// Older settings files may omit the whole section or just its card list.
+List<DashboardWidget> _storedDashboardDefaults() =>
+    system.isWindows ? windowsDefaultDashboardWidgets : defaultDashboardWidgets;
+
+AppSettingProps _storedAppSettingDefaults() =>
+    AppSettingProps(dashboardWidgets: _storedDashboardDefaults());
 
 const _legacyDefaultDashboardWidgets = {
   'networkSpeed',
@@ -271,7 +291,10 @@ abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
     @Default(defaultDashboardWidgets)
-    @JsonKey(fromJson: dashboardWidgetsFromJson)
+    @JsonKey(
+      fromJson: dashboardWidgetsFromJson,
+      defaultValue: _storedDashboardDefaults,
+    )
     List<DashboardWidget> dashboardWidgets,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool showNotificationStopAction,
@@ -315,7 +338,7 @@ abstract class AppSettingProps with _$AppSettingProps {
 
   factory AppSettingProps.safeFromJson(Map<String, Object?>? json) {
     if (json == null) {
-      return defaultAppSettingProps;
+      return _storedAppSettingDefaults();
     }
     return decodeSalvaging('app settings', json, AppSettingProps.fromJson);
   }
@@ -537,7 +560,10 @@ abstract class Config with _$Config {
   const factory Config({
     int? currentProfileId,
     @Default([]) List<HotKeyAction> hotKeyActions,
-    @JsonKey(fromJson: AppSettingProps.safeFromJson)
+    @JsonKey(
+      fromJson: AppSettingProps.safeFromJson,
+      defaultValue: _storedAppSettingDefaults,
+    )
     @Default(defaultAppSettingProps)
     AppSettingProps appSettingProps,
     DAVProps? davProps,

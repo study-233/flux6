@@ -203,7 +203,7 @@ void main() {
           'trafficUsage',
         ],
       });
-      expect(restored.dashboardWidgets, defaultDashboardWidgets);
+      expect(restored.dashboardWidgets, platformDefaultDashboardWidgets);
     });
 
     test('an old dashboard emptied of cards keeps only the current '
@@ -1227,7 +1227,7 @@ void main() {
         'hideIp': true,
       });
 
-      expect(props.dashboardWidgets, defaultDashboardWidgets);
+      expect(props.dashboardWidgets, platformDefaultDashboardWidgets);
       expect(props.hideIp, true);
     });
 
@@ -1284,6 +1284,28 @@ void main() {
       expect(config.hotKeyActions, [
         const HotKeyAction(action: HotAction.mode, key: 1),
       ]);
+    });
+
+    test('a missing saved layout uses the Windows usage row on Windows', () {
+      final expected = Platform.isWindows
+          ? windowsDefaultDashboardWidgets
+          : defaultDashboardWidgets;
+      expect(AppSettingProps.fromJson({}).dashboardWidgets, expected);
+      for (final stored in [
+        <String, Object?>{},
+        {
+          'appSettingProps': {'locale': 'zh_CN'},
+        },
+      ]) {
+        expect(
+          Config.fromJson(stored).appSettingProps.dashboardWidgets,
+          expected,
+        );
+      }
+      expect(
+        Config.realFromJson(null).appSettingProps.dashboardWidgets,
+        platformDefaultDashboardWidgets,
+      );
     });
 
     test('realFromJson handles null', () {

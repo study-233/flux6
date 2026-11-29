@@ -94,7 +94,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 8;
+  static const upgradeVersion = 9;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -105,6 +105,7 @@ class Migration {
     6: _addUsageCard,
     7: _addCampusUsageCard,
     8: _restoreDesktopGrid,
+    9: _prioritizeWindowsUsageCards,
   };
 
   static Config _addUsageCard(Config config) {
@@ -149,6 +150,19 @@ class Migration {
         listEquals(config.appSettingProps.dashboardWidgets, previous)) {
       return config.copyWith.appSettingProps(
         dashboardWidgets: defaultDashboardWidgets,
+      );
+    }
+    return config;
+  }
+
+  static Config _prioritizeWindowsUsageCards(Config config) {
+    if (system.isWindows &&
+        listEquals(
+          config.appSettingProps.dashboardWidgets,
+          defaultDashboardWidgets,
+        )) {
+      return config.copyWith.appSettingProps(
+        dashboardWidgets: windowsDefaultDashboardWidgets,
       );
     }
     return config;
