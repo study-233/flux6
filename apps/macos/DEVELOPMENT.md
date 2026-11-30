@@ -1,4 +1,4 @@
-# macOS 开发与验证
+# 0.1.x macOS 宿主开发与验证
 
 [返回构建与安装](README.md)。命令均在仓库根目录运行。普通单元测试不需要安装系统服务；涉及 XPC、Keychain、launchd 或网络恢复的探针请按各节说明准备测试环境与夹具。
 
@@ -83,7 +83,7 @@ python3 scripts/macos/probe-runtime.py \
 
 WARP 凭据放在当前用户的文件式 Keychain 中，generic-password 的 service 为 `dev.freev6.desktop.warp`、account 为 `credentials-v1`。WARP、链式代理和备用配置各有独立条目，使用创建应用的默认代码访问控制。[Apple Keychain 访问控制](https://developer.apple.com/documentation/security/access-control-lists) · [代码签名与 Keychain 身份](https://developer.apple.com/library/archive/technotes/tn2206/)
 
-从 0.5.5 起，正式宿主在连接或配置检查时通过共享 `WarpRegistration` 自动补齐缺失凭据，访问失败与条目损坏不触发注册。保存失败保留本次注册结果，设置页可继续保存。后台自动连接对读取和写入均关闭授权 UI。默认本地构建使用 `prepare-local-signing.py` 保存的专用证书，两个不同构建可通过相同的指定要求继续访问钥匙串；`probe-keychain-upgrade.py` 使用临时钥匙串验证此行为及不同签名拒绝。旧 ad-hoc 条目迁移到该身份时仍可能需要一次授权。证书和私钥存储说明见 [构建说明](README.md#构建)。
+从 0.5.5 起，正式宿主在连接或配置检查时通过共享 `WarpRegistration` 自动补齐缺失凭据，访问失败与条目损坏不触发注册。保存失败保留本次注册结果，设置页可继续保存。后台自动连接对读取和写入均关闭授权 UI。默认本地构建使用 `prepare-local-signing.py` 保存的专用证书，两个不同构建可通过相同的指定要求继续访问钥匙串；`probe-keychain-upgrade.py` 使用临时钥匙串验证此行为及不同签名拒绝。旧 ad-hoc 条目迁移到该身份时仍可能需要一次授权。证书和私钥存储说明见 [0.1.x 构建说明](https://github.com/study-233/flux6/blob/v0.1.4/apps/macos/README.md#构建)。
 
 早期候选在 macOS 27.0.1 的隔离钥匙串实测中，Sparkle 安装到相同位置的 ad-hoc 新版需要重新授权才能读取三项旧数据。回退到原签名版本后可以读回原内容及修订号。WARP 用户可从仪表盘点“检查已保存凭据”；配置页会为已有链式代理或备用配置显示各自的密钥检查按钮。这些操作只读对应条目，用户可以在需要时主动触发系统授权。[升级与回退记录](../../docs/releases/macos-validation.md)
 

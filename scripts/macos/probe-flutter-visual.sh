@@ -47,7 +47,7 @@ import os,uuid,sys,subprocess,shutil
 from pathlib import Path
 r=Path(sys.argv[1]);target=r/'build/p5-visual'
 exe=Path((target/'app-path').read_text().strip())/'Contents/MacOS/Flux6 Flutter Integration'
-dest=r/'docs/compose/audits/2026-11-07-p5-p6/visual'
+dest=target/'visual'
 dest.mkdir(parents=True,exist_ok=True)
 for mode in ('default','long'):
     run=uuid.uuid4().hex

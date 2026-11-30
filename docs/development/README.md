@@ -2,27 +2,31 @@
 
 ## 0.2.0 开发入口
 
-三端正式 runner 位于 `apps/android`。Flutter 版本为 3.50.1，公共 Dart 和嵌套 Go 模块随三端一起验证。使用原平台构建命令 `bash scripts/android/build-apk.sh`、`bash scripts/macos/build-app.sh` 和 `./scripts/windows/build-flutter.ps1`。自动注册和用量回归使用合成凭据与独立数据目录。下面的旧版 Flutter 宿主及统一候选组装脚本供维护历史版本。
+三端从同一个 FlClash 工程 `apps/android` 构建，使用 Flutter 3.50.1。从仓库根目录调用对应平台的入口。
+
+| 平台 | 构建命令 | 产物 |
+| --- | --- | --- |
+| Android arm64 | `bash scripts/android/build-apk.sh` | `dist/android/<版本>-b<build>/` |
+| macOS arm64 | `bash scripts/macos/build-app.sh` | `dist/macos/Flux6.app` |
+| Windows x64 | `./scripts/windows/build-flutter.ps1` | `dist/windows/<版本>-unified/` |
+
+工具链、打包和平台检查见 [Android 构建与来源](../../apps/android/FREEV6.md)、[macOS 构建](../../apps/macos/README.md)和 [Windows 构建](../../apps/windows/README.md)。
 
 ## 平台与目录
 
-本仓库使用单仓库管理，平台目录表达平台差异，共享代码只维护一份。`main` 是唯一长期开发主线。
+| 目录 | 职责 |
+| --- | --- |
+| `apps/android/` | 公共 Flutter 应用、嵌套 Go 核心及 Android、macOS、Windows runner |
+| `apps/macos/`、`apps/windows/` | 平台版本与发行资源，以及 0.1.x 宿主源码 |
+| `apps/flux6/` | 0.1.x 迁移期的候选适配，见[历史源码说明](../../apps/flux6/README.md) |
+| `apps/ios/`、`apps/openwrt/` | 预留平台说明 |
+| `cmd/`、`internal/`、`mobileapi/`、`shared/` | Go 入口、业务与平台适配、移动接口、协议及跨语言夹具 |
+| `assets/branding/`、`third_party/` | 品牌资源、第三方许可与来源索引 |
+| `site/`、`scripts/site/` | 官网源码和[静态构建工具](../../site/README.md) |
+| `scripts/` | 构建、验证和维护入口 |
+| `build/`、`dist/` | 本地工具、构建缓存和发行产物 |
 
-| 目录 | 职责 | 当前状态 |
-| --- | --- | --- |
-| `apps/macos/` | Flutter 界面、Swift/AppKit 宿主、XPC 网络服务 | 继续开发 |
-| `apps/android/` | 基于 FlClash 的 Flutter、Android VPN 服务、嵌套 Go 核心 | 继续开发 |
-| `apps/windows/` | Windows 宿主与后端库，统一 Flutter UI 在 `apps/flux6/windows_client/` | [当前适配](../../apps/flux6/windows_client/README.md)，保留 Go helper |
-| `apps/ios/` | 平台说明、待确认事项 | 仅占位 |
-| `apps/openwrt/` | 路由器平台说明、待确认事项 | 仅占位 |
-| `cmd/`、`internal/`、`mobileapi/` | Go 程序、共享业务、移动端接口 | 共享维护 |
-| `shared/` | 协议与跨语言测试夹具 | 共享维护 |
-| `assets/branding/`、`third_party/` | 品牌资源、第三方许可与来源索引 | 共享维护 |
-| `site/`、`scripts/site/` | Flux6 官网源码及无依赖静态构建/预览工具 | [本地预览说明](../../site/README.md) |
-| `scripts/` | 各端构建、验证与维护脚本 | 从仓库根目录调用 |
-| `build/`、`dist/` | 工具缓存和临时构建、分发产物 | 不进 Git |
-
-正式版通过已有 Go 模块和协议共享业务，UI、权限、服务生命周期和系统网络适配由各平台负责。下一代客户端将从完整 FlClash 工程构建三个目标，共享 Flutter 应用、状态与业务流程。当前来源、验收范围和切换进度见[统一客户端迁移](unified-client.md)。iOS 和 OpenWrt 继续预留。
+三端的服务职责见[平台边界](../architecture/platforms.md)。
 
 ## AI 代理规范与技能
 
@@ -42,17 +46,9 @@
 
 运行 `python3 scripts/version.py` 查看各端版本。每个软件版本只创建一个 `v<版本>` 标签和一个 Release，集中提供该版本的各平台附件；平台内部 build 继续独立递增。
 
-macOS 与 Android 的首个公开正式版为 [0.1.0](../releases/first-public-release.md)。用户已确认安装验收和 Android 真机验证完成；本次 macOS 发行不进行 Apple 公证。用户已于 2026-11-10 明确授权发布。
+版本工具读取 `apps/macos/Resources/Info.plist`、`apps/android/pubspec.yaml` 和 `apps/windows/release.json`。macOS 与 Android 在签名机上打包，Windows 可在 x64 开发机或 Windows 发行工作流构建。发布记录见[变更日志](../../CHANGELOG.md)。
 
-| 平台 | 版本来源 | 后续标签规则 |
-| --- | --- | --- |
-| macOS | `apps/macos/Resources/Info.plist` 的版本与 build | `v<版本>` |
-| Android | `apps/android/pubspec.yaml` 的 `version: 版本+build` | `v<版本>` |
-| Windows | `apps/windows/src-tauri/tauri.conf.json`；Cargo 版本须一致 | `v<版本>` |
-
-macOS 和 Android 在本地构建，Windows Tauri 发行包由 GitHub Actions 构建。推送版本标签不会自动发布附件。历史平台标签保留用于追溯。Mac Flutter 子工程的 pubspec 版本独立于 Mac 发行版本。
-
-Android 构建读取版本源，输出到 `dist/android/<版本>-b<build>/`，包名包含版本及 build。源码包和 APK 分别生成校验文件。Mac 本地应用保持 `dist/macos/Flux6.app`；DMG/更新包由对应打包脚本生成。已发布版本的产物不可覆盖，新发行应先提升版本或 build。旧本地产物确认不再用于回归或回滚后删除，不再默认长期堆放在 `dist/archive/`；保留的安装包必须配对保存对应源码和校验文件。Git 只保存源码、锁文件和必要的验收结论。
+用同一提交生成安装包和对应源码，核验摘要后发布。保留的本地安装包应配对保存源码与校验记录。已发布附件不可覆盖，旧本地产物确认不再用于回归或回滚后可清理。
 
 ## 签名和缓存
 
@@ -85,21 +81,7 @@ go test -timeout=180s ./cmd/... ./internal/... ./mobileapi/...
 go vet ./cmd/... ./internal/... ./mobileapi/...
 ```
 
-Android 使用 Bash；现有工具缓存由 `scripts/android/env.sh` 发现，也支持 `FREEV6_FLUTTER_SDK`、`FREEV6_ANDROID_SDK`、`FREEV6_JAVA_HOME` 及 PATH 中的工具。固定版本和完整操作见 [Android 说明](../../apps/android/FREEV6.md)。
-
-```bash
-bash scripts/android/build-apk.sh
-python3 scripts/android/package-source.py
-```
-
-Mac 必须使用 Apple Silicon、完整 Xcode 27+（包含 macOS SDK），最低运行目标仍是 macOS 14；固定 Flutter 版本为 3.47.6。详见 [Mac 构建说明](../../apps/macos/README.md) 和 [业务与服务验证](../../apps/macos/DEVELOPMENT.md)。
-
-```bash
-bash scripts/macos/swift.sh test
-bash scripts/macos/build-app.sh
-```
-
-Windows 正式构建在 GitHub Actions 的 Windows x64 主机完成，也可在本地 Windows 复现，详见 [Windows 入口](../../apps/windows/README.md)。
+公共 Flutter 和嵌套 Go 核心的测试从 `apps/android` 及 `apps/android/core` 分别运行。锁文件、分析、受影响的 Flutter 套件、Go 与 Gradle 命令见[构建与验证](../../apps/android/FREEV6.md#构建与验证)。平台原生改动按对应 runner 验证。
 
 ## CI 与验收边界
 
@@ -108,13 +90,9 @@ Windows 正式构建在 GitHub Actions 的 Windows x64 主机完成，也可在�
 | 检查 | 远端执行条件 |
 | --- | --- |
 | 目录、文档链接、版本、第三方来源、源码包输入跟踪 | 每次执行 |
-| 7 项维护保护测试、图标、发布来源、Web 模块引用 | 每次执行 |
+| 维护保护测试、图标、发布来源、Web 模块引用、官网静态构建 | 每次执行 |
 | 共享 Go test/vet | `cmd/`、`internal/`、`mobileapi/`、根 Go 依赖或 CI 配置变化；手动运行时也执行 |
 
 只改文档、UI 或平台文件时不安装 Go 工具链、不跑 Go 编译；共享业务变更才增加 Go 验证。使用单一稳定的 `checks` 门禁，避免按路径跳过整个工作流使合并永远等待。
 
-Mac Swift/Flutter/App、Android 嵌套 Go/Flutter/Kotlin/APK/源码包、Windows Go/Rust/NSIS 按改动范围验证。日常 PR 运行轻量仓库检查。Windows 发行工作流另行构建 Tauri 安装包，并在 Windows runner 验证安装。Android 本地完整命令见 [构建说明](../../apps/android/FREEV6.md)，Mac 见 [开发说明](../../apps/macos/DEVELOPMENT.md)，Windows 见 [本地验证与发布](../../apps/windows/README.md)。
-
-远端 `checks` 通过仅表示轻量门禁通过；平台改动的 PR 应记录对应本地测试与构建结果。正式发布前仍要完成所涉及平台的打包、签名与安装验收。Actions 日志保留 30 天，已有 Android CI 附件按原 14 天周期到期；不再持续生成这些附件。未接入自有文档站前不保留 Vercel 发布 Hook。
-
-完整跨平台远端验证曾在整理 PR 中通过，详见 [远端整理记录](remote-maintenance.md)，当前日常策略以本节为准。2026-11-10 用户确认 Mac/Android 安装验收及 Android 真机验证完成，记录见 [首发准备](../releases/first-public-release.md)；历史 CI 与隔离测试的覆盖范围不因该确认而改变。Windows 原生安装及其他未明确覆盖的系统、升级和网络场景仍按各平台验收记录管理。当前仓库检查不启动实际网络代理、不替换正在运行的应用。
+Windows 发行工作流在 Windows x64 runner 构建 Flutter 客户端和 NSIS 安装包，检查旧版更新清单兼容性并验证安装和卸载。日常 PR 的 `checks` 覆盖范围见上表。平台发布另行记录打包、签名、安装和实机验收结果。[CI 配置](../../.github/workflows/ci.yml) · [Windows 发行工作流](../../.github/workflows/windows-release.yml)
