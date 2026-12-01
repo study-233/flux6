@@ -128,6 +128,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the last chosen card takes the spare column at its normal height',
+    (tester) async {
+      const firstThree = [
+        DashboardWidget.intranetIp,
+        DashboardWidget.memoryInfo,
+        DashboardWidget.campusUsage,
+      ];
+      void choose(List<DashboardWidget> cards) => container
+          .read(appSettingProvider.notifier)
+          .update((settings) => settings.copyWith(dashboardWidgets: cards));
+      choose(firstThree);
+      await pumpDashboard(tester, const Size(1220, 1100));
+      final campus = rectOf(tester, CampusUsageCard);
+      final single = rectOf(tester, IntranetIpCard);
+      final right = tester.getRect(find.byType(SpeedCard).last).right;
+      expect(
+        campus.width,
+        closeTo(rectOf(tester, CurrentOutboundCard).width, .01),
+      );
+      expect(campus.right, closeTo(right, .01));
+      expect(campus.top, single.top);
+      expect(campus.bottom, lessThan(1100 - 24));
+
+      choose([...firstThree, DashboardWidget.warpUsage]);
+      await tester.pump();
+      expect(rectOf(tester, CampusUsageCard).width, single.width);
+      expect(rectOf(tester, CampusUsageCard).height, campus.height);
+      expect(rectOf(tester, WarpUsageCard).right, closeTo(right, .01));
+      await teardown(tester);
+    },
+  );
+
   testWidgets('the desktop pairs the two usage cards, the controls '
       'under the exit', (tester) async {
     await pumpDashboard(tester, const Size(1220, 1100));

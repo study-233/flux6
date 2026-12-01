@@ -186,6 +186,10 @@ extension type CoreController._(CoreHandlerInterface _interface)
 
   Future<Map<String, dynamic>> readConfig(int id) async {
     final path = await appPath.getProfilePath(id.toString());
+    return readConfigAtPath(path);
+  }
+
+  Future<Map<String, dynamic>> readConfigAtPath(String path) async {
     final data = await _interface.readConfig(path);
     data['rules'] = data['rule'];
     data.remove('rule');

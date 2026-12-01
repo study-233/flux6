@@ -7,7 +7,6 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -154,8 +153,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       final savedProfile = await globalState.safeRun(
         () => profile.saveFile(
           _fileData!,
-          validate: (path, key) =>
-              ref.read(coreHandlerProvider).validateProfile(path, key),
+          validate: profilesAction.validatorFor(profile),
         ),
       );
       if (savedProfile == null) {

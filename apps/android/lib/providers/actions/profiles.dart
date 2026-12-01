@@ -2,6 +2,7 @@ part of '../action.dart';
 
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
+  bool _addingWarpExit = false;
   CoreController get _core => ref.read(coreHandlerProvider);
 
   @override
@@ -91,8 +92,12 @@ class ProfilesAction extends _$ProfilesAction {
         .read(clashProvidersActionProvider.notifier)
         .profilesReferencing(ProviderKind.proxy, profile.realLabel);
     return [
-      for (final user in users)
-        if (user.id != profile.id) user,
+      ...{
+        for (final user in users)
+          if (user.id != profile.id) user,
+        for (final user in ref.read(profilesProvider))
+          if (user.overrides.warpProfileId == profile.id) user,
+      },
     ];
   }
 
@@ -162,9 +167,7 @@ class ProfilesAction extends _$ProfilesAction {
         : null;
     try {
       ref.read(profilesProvider.notifier).put(profile);
-      final updated = await profile.update(
-        validate: (path, key) => _core.validateProfile(path, key),
-      );
+      final updated = await profile.update(validate: validatorFor(profile));
       // The download can take minutes; edits and deletes made meanwhile win.
       final latest = ref.read(profilesProvider).getProfile(profile.id);
       if (latest == null) {
@@ -391,6 +394,97 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
+  ValidateConfig validatorFor(Profile profile) =>
+      profile.overrides.warpProfileId == null
+      ? _core.validateProfile
+      : _validateWarpExit;
+
+  Future<String?> _validateWarpExit(String path, String key) async {
+    final issue = await _core.validateProfile(path, key);
+    if (issue != null) return issue;
+    final source = await _core.readConfigAtPath(path);
+    final nodes = (source['proxies'] as List? ?? []).where(isWarpExitNode);
+    final providers = (source['proxy-providers'] as Map? ?? {}).values.where(
+      isWarpExitProvider,
+    );
+    if (nodes.isEmpty && providers.isEmpty) {
+      return currentAppLocalizations.warpExitEmpty;
+    }
+    final issues = await _core.validateProxies([
+      for (final node in nodes) Map<String, dynamic>.from(node as Map),
+    ]);
+    return issues.isEmpty ? null : currentAppLocalizations.shareLinksInvalid;
+  }
+
+  Future<void> addWarpExit(String link, {String? label}) async {
+    if (_addingWarpExit) return;
+    _addingWarpExit = true;
+    try {
+      await globalState.loadingRun(tag: LoadingTag.proxies, () async {
+        final currentId = ref.read(currentProfileIdProvider);
+        final warp = ref.read(warpSetupProvider.notifier);
+        final existing = ref
+            .read(profilesProvider)
+            .where((p) => p.overrides.warpProfileId != null && p.url == link)
+            .firstOrNull;
+        final profile =
+            existing ??
+            Profile.normal(label: label, url: link.isShareLink ? '' : link);
+        var persisted = existing != null;
+        try {
+          final imported =
+              existing ??
+              (link.isShareLink
+                  ? await _fromShareLinks(profile, [
+                      link,
+                    ], validate: _validateWarpExit)
+                  : await _withAgeSecretKey(
+                      profile,
+                      (p) => p.update(validate: _validateWarpExit),
+                    ));
+          final warpId = await warp.ensureWarpProfile();
+          final latest = existing == null
+              ? imported
+              : ref.read(profilesProvider).getProfile(existing.id);
+          if (latest == null || existing != null && latest.url != link) return;
+          if (latest.overrides.warpProfileId != warpId) {
+            await ref
+                .read(profilesProvider.notifier)
+                .putAndWait(
+                  latest.copyWith(
+                    overrides: latest.overrides.copyWith(warpProfileId: warpId),
+                  ),
+                );
+          }
+          persisted = true;
+          final selected = ref.read(currentProfileIdProvider);
+          if (selected != currentId &&
+              !(currentId == null && selected == warpId)) {
+            return;
+          }
+          final setup = ref.read(setupActionProvider.notifier);
+          if (ref.read(patchClashConfigProvider).mode == Mode.direct) {
+            setup.changeMode(Mode.rule);
+          }
+          if (selected != imported.id) {
+            // CoreManager applies a newly selected profile.
+            ref.read(currentProfileIdProvider.notifier).value = imported.id;
+          } else if (!await setup.applyProfile(force: true)) {
+            throw MessageException(currentAppLocalizations.warpApplyFailed);
+          }
+        } finally {
+          if (!persisted) {
+            final path = await appPath.getProfilePath(profile.id.toString());
+            final file = File(path);
+            if (await file.exists()) await file.delete();
+          }
+        }
+      }, title: currentAppLocalizations.warpAddExit);
+    } finally {
+      _addingWarpExit = false;
+    }
+  }
+
   /// Ids are taken up front so the list keeps the order of [links]; the share
   /// links among them make up one profile, in the place of the first.
   Future<void> addProfilesFromLinks(List<String> links) async {
@@ -439,7 +533,11 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
-  Future<Profile> _fromShareLinks(Profile profile, List<String> links) async {
+  Future<Profile> _fromShareLinks(
+    Profile profile,
+    List<String> links, {
+    ValidateConfig? validate,
+  }) async {
     final appLocalizations = currentAppLocalizations;
     final decoded = await _core.decodeShareLinks(links);
     final taken = {...reservedCustomProxyNames};
@@ -466,7 +564,7 @@ class ProfilesAction extends _$ProfilesAction {
         .copyWith(label: profile.label.takeFirstValid([label]))
         .saveFile(
           utf8.encode(config),
-          validate: (path, _) => _core.validateConfig(path),
+          validate: validate ?? (path, _) => _core.validateConfig(path),
         );
   }
 

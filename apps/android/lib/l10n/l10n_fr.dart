@@ -4603,6 +4603,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistré. Échec de l’application. Enregistrez à nouveau.';
 
   @override
+  String get warpExitLabel => 'Sortie via WARP';
+
+  @override
+  String get warpAddExit => 'Ajouter une sortie via WARP';
+
+  @override
+  String get warpExitLink => 'Lien d’abonnement ou de proxy';
+
+  @override
+  String get warpExitEmpty => 'Aucun proxy utilisable dans ce lien';
+
+  @override
   String get warpProfile => 'Générer un profil WARP';
 
   @override
@@ -4610,4 +4622,52 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'Échec de l’inscription WARP';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'Entrée WARP';
+
+  @override
+  String get catalogSubs => 'Mon abonnement';
+
+  @override
+  String get catalogExit => 'Sortie de l’abonnement';
+
+  @override
+  String get catalogAll => 'Tous les nœuds';
+
+  @override
+  String get catalogFind => 'Rechercher un nœud, une région ou un groupe';
+
+  @override
+  String get catalogFindWarp => 'Rechercher un point d’entrée WARP';
+
+  @override
+  String get catalogAdd => 'Ajouter un abonnement';
+
+  @override
+  String get catalogChooseEntry => 'Choisir l’entrée WARP';
+
+  @override
+  String get catalogChooseExit => 'Choisir la sortie';
+
+  @override
+  String get catalogFirst => 'D’abord via WARP';
+
+  @override
+  String get catalogThen => 'Puis la sortie';
+
+  @override
+  String get catalogNode => 'Nom du nœud';
+
+  @override
+  String get catalogCurrent => 'En service';
+
+  @override
+  String get catalogResults => 'Résultats';
+
+  @override
+  String get catalogOriginal => 'Vue des groupes d’origine';
 }

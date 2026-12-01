@@ -4549,6 +4549,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сохранено. Применить не удалось. Сохраните ещё раз.';
 
   @override
+  String get warpExitLabel => 'Выход через WARP';
+
+  @override
+  String get warpAddExit => 'Добавить выход через WARP';
+
+  @override
+  String get warpExitLink => 'Ссылка на подписку или прокси';
+
+  @override
+  String get warpExitEmpty => 'В ссылке нет подходящих прокси';
+
+  @override
   String get warpProfile => 'Создать профиль WARP';
 
   @override
@@ -4556,4 +4568,52 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'Не удалось зарегистрировать WARP';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'Вход WARP';
+
+  @override
+  String get catalogSubs => 'Моя подписка';
+
+  @override
+  String get catalogExit => 'Выход подписки';
+
+  @override
+  String get catalogAll => 'Все узлы';
+
+  @override
+  String get catalogFind => 'Поиск узлов, регионов и групп';
+
+  @override
+  String get catalogFindWarp => 'Поиск точек входа WARP';
+
+  @override
+  String get catalogAdd => 'Добавить подписку';
+
+  @override
+  String get catalogChooseEntry => 'Выбор входа WARP';
+
+  @override
+  String get catalogChooseExit => 'Выбор выхода подписки';
+
+  @override
+  String get catalogFirst => 'Сначала WARP';
+
+  @override
+  String get catalogThen => 'Затем узел подписки';
+
+  @override
+  String get catalogNode => 'Имя узла';
+
+  @override
+  String get catalogCurrent => 'Активно';
+
+  @override
+  String get catalogResults => 'Результаты поиска';
+
+  @override
+  String get catalogOriginal => 'Исходный вид групп';
 }

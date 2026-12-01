@@ -43,6 +43,21 @@ class WarpSetup extends Notifier<WarpSetupStatus> {
     );
   }
 
+  Future<int> ensureWarpProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getInt('flux6.warp.profile');
+    if (id != null &&
+        ref.read(profilesProvider).getProfile(id) != null &&
+        await readWarpSource(id) != null) {
+      return id;
+    }
+    final result = await prepare(routing: const WarpRouting());
+    if (result != WarpSaveResult.saved && result != WarpSaveResult.applied) {
+      throw MessageException(currentAppLocalizations.warpSetupFailed);
+    }
+    return prefs.getInt('flux6.warp.profile')!;
+  }
+
   Future<Map<String, Object?>> _buildDocument({
     required Profile profile,
     required Map<String, Object?>? existing,
@@ -157,7 +172,9 @@ class WarpSetup extends Notifier<WarpSetupStatus> {
         }
         ref.read(currentProfileIdProvider.notifier).value = id;
       }
-      final active = ref.read(currentProfileIdProvider) == id;
+      final active =
+          ref.read(currentProfileIdProvider) == id ||
+          ref.read(currentProfileProvider)?.overrides.warpProfileId == id;
       if (active &&
           !await ref
               .read(setupActionProvider.notifier)

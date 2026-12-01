@@ -4415,6 +4415,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpApplyFailed => '저장됨. 적용에 실패했습니다. 다시 저장하세요.';
 
   @override
+  String get warpExitLabel => 'WARP 경유 출구';
+
+  @override
+  String get warpAddExit => 'WARP를 경유할 출구 추가';
+
+  @override
+  String get warpExitLink => '구독 또는 프록시 링크';
+
+  @override
+  String get warpExitEmpty => '이 링크에 사용할 수 있는 프록시가 없습니다';
+
+  @override
   String get warpProfile => 'WARP 프로필 생성';
 
   @override
@@ -4422,4 +4434,52 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'WARP 등록 실패';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'WARP 입구';
+
+  @override
+  String get catalogSubs => '내 구독';
+
+  @override
+  String get catalogExit => '구독 출구';
+
+  @override
+  String get catalogAll => '모든 노드';
+
+  @override
+  String get catalogFind => '노드, 지역 또는 그룹 검색';
+
+  @override
+  String get catalogFindWarp => 'WARP 엔드포인트 검색';
+
+  @override
+  String get catalogAdd => '구독 추가';
+
+  @override
+  String get catalogChooseEntry => 'WARP 입구 선택';
+
+  @override
+  String get catalogChooseExit => '구독 출구 선택';
+
+  @override
+  String get catalogFirst => '먼저 WARP';
+
+  @override
+  String get catalogThen => '다음은 구독 노드';
+
+  @override
+  String get catalogNode => '노드 이름';
+
+  @override
+  String get catalogCurrent => '사용 중';
+
+  @override
+  String get catalogResults => '검색 결과';
+
+  @override
+  String get catalogOriginal => '기존 그룹 보기';
 }

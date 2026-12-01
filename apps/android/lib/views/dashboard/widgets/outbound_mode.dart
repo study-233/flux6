@@ -3,8 +3,10 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/config/rules.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/profiles/warp_routing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 
@@ -21,6 +23,95 @@ void _changeMode(WidgetRef ref, Mode mode) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
+class _ModeButton extends ConsumerWidget {
+  const _ModeButton(
+    this.item, {
+    required this.selected,
+    required this.outer,
+    this.stacked = false,
+  });
+  final Mode item;
+  final bool selected;
+  final double outer;
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = context.appLocalizations;
+    final style = (stacked ? AppTextStyle.footnote : AppTextStyle.subheadline)
+        .of(context, emphasized: true);
+    Widget button([VoidCallback? open]) => ConnectedButton(
+      selected: selected,
+      first: item == Mode.values.first,
+      last: item == Mode.values.last,
+      outer: outer,
+      inner: stacked ? 12 : 10,
+      background: DashboardColors.of(context).tone,
+      semanticLabel: item.label,
+      onTap: open ?? () => _changeMode(ref, item),
+      builder: (color) {
+        final icon = GlyphIcon(_glyphOf(item), size: 18, color: color);
+        final label = Text(
+          item.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(color: color),
+        );
+        final row = Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 6,
+          children: [
+            if (!stacked) icon,
+            Flexible(child: label),
+            if (open != null)
+              GlyphIcon(AppGlyphs.chevronDown, size: 12, color: color),
+          ],
+        );
+        return stacked
+            ? SizedBox(
+                height: 52,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 2,
+                  children: [icon, row],
+                ),
+              )
+            : row;
+      },
+    );
+    if (!selected ||
+        item != Mode.rule ||
+        !DashboardDensityScope.desktopControlsOf(context)) {
+      return button();
+    }
+    return PopupAnchor(
+      placement: PopupPlacement.overAnchorStart,
+      targetBuilder: button,
+      popupBuilder: (_) => PopupMenu(
+        items: [
+          PopupMenuItem(
+            label: labels.warpRouting,
+            subtitle: '${labels.warpCampus} · ${labels.warpBlocking}',
+            glyph: AppGlyphs.split,
+            onPressed: () => showNestedSheet<void>(
+              context,
+              builder: (_) => const WarpRoutingPage(),
+            ),
+          ),
+          PopupMenuItem(
+            label: labels.addedRules,
+            glyph: AppGlyphs.rules,
+            onPressed: () => showNestedSheet<void>(
+              context,
+              builder: (_) => const AddedRulesView(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class OutboundModeCard extends ConsumerWidget {
   const OutboundModeCard({super.key});
 
@@ -31,8 +122,6 @@ class OutboundModeCard extends ConsumerWidget {
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
-    final tone = DashboardColors.of(context).tone;
-    final style = AppTextStyle.footnote.of(context, emphasized: true);
     return DashboardCard(
       semanticLabel: context.appLocalizations.outboundMode,
       child: Column(
@@ -44,37 +133,13 @@ class OutboundModeCard extends ConsumerWidget {
           const SizedBox(height: 12),
           ConnectedButtonGroup(
             children: [
-              for (final (index, item) in Mode.values.indexed)
+              for (final item in Mode.values)
                 Expanded(
-                  child: ConnectedButton(
+                  child: _ModeButton(
+                    item,
                     selected: item == mode,
-                    first: index == 0,
-                    last: index == Mode.values.length - 1,
                     outer: _outer,
-                    inner: 12,
-                    background: tone,
-                    semanticLabel: item.label,
-                    onTap: () => _changeMode(ref, item),
-                    builder: (foreground) => SizedBox(
-                      height: 52,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 2,
-                        children: [
-                          GlyphIcon(
-                            _glyphOf(item),
-                            size: 18,
-                            color: foreground,
-                          ),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style.copyWith(color: foreground),
-                          ),
-                        ],
-                      ),
-                    ),
+                    stacked: true,
                   ),
                 ),
             ],
@@ -100,7 +165,6 @@ class OutboundModeBar extends ConsumerWidget {
     );
     final appLocalizations = context.appLocalizations;
     final outer = dashboardCardRadius(density) - _inset;
-    final style = AppTextStyle.subheadline.of(context, emphasized: true);
     return DashboardCard(
       semanticLabel: appLocalizations.outboundMode,
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -131,36 +195,12 @@ class OutboundModeBar extends ConsumerWidget {
               child: ConnectedButtonGroup(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (index, item) in Mode.values.indexed)
+                  for (final item in Mode.values)
                     Expanded(
-                      child: ConnectedButton(
+                      child: _ModeButton(
+                        item,
                         selected: item == mode,
-                        first: index == 0,
-                        last: index == Mode.values.length - 1,
                         outer: outer,
-                        inner: 10,
-                        background: DashboardColors.of(context).tone,
-                        semanticLabel: item.label,
-                        onTap: () => _changeMode(ref, item),
-                        builder: (foreground) => Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 6,
-                          children: [
-                            GlyphIcon(
-                              _glyphOf(item),
-                              size: 18,
-                              color: foreground,
-                            ),
-                            Flexible(
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style.copyWith(color: foreground),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                 ],

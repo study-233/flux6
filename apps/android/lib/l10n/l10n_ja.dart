@@ -4335,6 +4335,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpApplyFailed => '保存済み。適用に失敗しました。もう一度保存してください';
 
   @override
+  String get warpExitLabel => 'WARP 経由の出口';
+
+  @override
+  String get warpAddExit => 'WARP 経由の出口を追加';
+
+  @override
+  String get warpExitLink => 'サブスクリプションまたはプロキシのリンク';
+
+  @override
+  String get warpExitEmpty => 'リンクに利用可能なプロキシがありません';
+
+  @override
   String get warpProfile => 'WARP 設定を作成';
 
   @override
@@ -4342,4 +4354,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'WARP の登録に失敗しました';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'WARP 入口';
+
+  @override
+  String get catalogSubs => '自分のサブスクリプション';
+
+  @override
+  String get catalogExit => 'サブスクリプション出口';
+
+  @override
+  String get catalogAll => 'すべてのノード';
+
+  @override
+  String get catalogFind => 'ノード・地域・グループを検索';
+
+  @override
+  String get catalogFindWarp => 'WARP 接続先を検索';
+
+  @override
+  String get catalogAdd => 'サブスクリプションを追加';
+
+  @override
+  String get catalogChooseEntry => 'WARP 入口を選択';
+
+  @override
+  String get catalogChooseExit => '出口を選択';
+
+  @override
+  String get catalogFirst => '最初に WARP';
+
+  @override
+  String get catalogThen => '次に出口ノード';
+
+  @override
+  String get catalogNode => 'ノード名';
+
+  @override
+  String get catalogCurrent => '使用中';
+
+  @override
+  String get catalogResults => '検索結果';
+
+  @override
+  String get catalogOriginal => '元のグループ表示';
 }

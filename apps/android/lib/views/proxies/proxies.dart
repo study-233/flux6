@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/warp_exit.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -8,14 +9,17 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../profiles/warp_exit.dart';
 import 'tab.dart';
+import 'route_catalog.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
-  const ProxiesView({super.key, this.picker = false});
+  const ProxiesView({super.key, this.picker = false, this.original = false});
 
   /// Leaves the bar only its search and delay test, for picking a proxy from a
   /// sheet.
   final bool picker;
+  final bool original;
 
   @override
   ConsumerState<ProxiesView> createState() => _ProxiesViewState();
@@ -152,6 +156,30 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
 
   @override
   Widget build(BuildContext context) {
+    final chained = ref.watch(
+      currentProfileProvider.select((p) => p?.overrides.warpProfileId != null),
+    );
+    if (chained && !widget.original) {
+      final name = ref.read(currentProfileProvider)?.currentGroupName;
+      return RouteCatalog(
+        source: widget.picker
+            ? (name == warpEntrySelector || name == warpAutomaticGroup
+                  ? RouteSource.warp
+                  : RouteSource.subscription)
+            : null,
+        initialGroup:
+            widget.picker &&
+                ![
+                  warpEntrySelector,
+                  warpAutomaticGroup,
+                  warpExitSelector,
+                  'GLOBAL',
+                ].contains(name)
+            ? name
+            : null,
+        originalView: (_) => const ProxiesView(original: true),
+      );
+    }
     final style = ref.watch(proxiesStyleSettingProvider);
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final picker = widget.picker;
@@ -162,6 +190,12 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       primaryAction: primaryAction,
       searchActions: [?primaryAction],
       iconActions: [
+        if (picker)
+          IconButtonData(
+            glyph: AppGlyphs.addCircle,
+            tooltip: context.appLocalizations.warpAddExit,
+            onPressed: isLoading ? null : () => showWarpExitForm(context, ref),
+          ),
         if (_isTab && !picker)
           IconButtonData(
             glyph: AppGlyphs.locate,

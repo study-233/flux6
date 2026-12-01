@@ -89,6 +89,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           final room = constraints.biggest / scale;
           final layout = DashboardDensity.of(room);
           return DashboardDensityScope(
+            platform: platform,
             density: layout,
             scale: scale,
             child: layout.isDesktop
@@ -116,7 +117,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 }
 
 /// Wide layouts keep the connection controls above the saved card grid.
-class _DesktopDashboard extends StatelessWidget {
+class _DesktopDashboard extends ConsumerWidget {
   const _DesktopDashboard({
     required this.platform,
     required this.columns,
@@ -134,7 +135,7 @@ class _DesktopDashboard extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final density = DashboardDensityScope.of(context);
     final compact = density.isCompact;
     final scale = DashboardDensityScope.scaleOf(context);
@@ -144,7 +145,11 @@ class _DesktopDashboard extends StatelessWidget {
       24,
       24 + MediaQuery.paddingOf(context).bottom,
     );
-    final topHeight = (compact ? 176 : 208) * scale;
+    final chained =
+        ref.watch(currentProfileProvider)?.overrides.warpProfileId != null &&
+        ref.watch(patchClashConfigProvider).mode != Mode.direct;
+    final speedHeight = (compact ? 176 : 208) * scale;
+    final topHeight = speedHeight + (chained ? 49 * scale : 0);
     final controlHeight = (compact ? 56 : 64) * scale;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -184,7 +189,7 @@ class _DesktopDashboard extends StatelessWidget {
         final pinned = columns == 2
             ? [
                 sized(topHeight, const CurrentOutboundCard()),
-                sized(topHeight, row(speeds)),
+                sized(speedHeight, row(speeds)),
                 sized(controlHeight, const OutboundModeBar()),
                 sized(controlHeight, row(switches)),
               ]
@@ -199,7 +204,9 @@ class _DesktopDashboard extends StatelessWidget {
                 ),
               ];
         final pinnedHeight =
-            (topHeight + controlHeight) * (columns == 2 ? 2 : 1);
+            topHeight +
+            controlHeight +
+            (columns == 2 ? speedHeight + controlHeight : 0);
         final body = SingleChildScrollView(
           controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
@@ -283,39 +290,68 @@ class _MobileDashboard extends ConsumerWidget {
         SliverLayoutBuilder(
           builder: (context, constraints) {
             final side = dashboardMobileSideOf(constraints.crossAxisExtent);
+            final desktop = platform != SupportPlatform.Android;
+            final pinned = desktop
+                ? const [
+                    DashboardWidget.currentOutbound,
+                    DashboardWidget.networkSpeed,
+                    DashboardWidget.outboundMode,
+                    DashboardWidget.networkTakeover,
+                  ]
+                : const <DashboardWidget>[];
             final widgets = [
               for (final widget in saved)
-                if (widget.platforms.contains(platform)) widget,
+                if (widget.platforms.contains(platform) &&
+                    (!desktop || widget.inDesktopGrid))
+                  widget,
             ];
+            Widget cards(List<DashboardWidget> items) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: [
+                for (final item in items)
+                  _OnScreen(
+                    child: RepaintBoundary(
+                      key: cardKeyOf(item),
+                      child: item.card,
+                    ),
+                  ),
+              ],
+            );
             if (editing) {
-              return DashboardEditor(
+              final editor = DashboardEditor(
                 platform: platform,
                 widgets: widgets,
                 cardKeyOf: cardKeyOf,
-                padding: EdgeInsets.fromLTRB(side, top, side, bottom),
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  desktop ? gap : top,
+                  side,
+                  bottom,
+                ),
                 gap: gap,
                 onDone: onDone,
+              );
+              if (!desktop) return editor;
+              return SliverMainAxisGroup(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(side, top, side, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: ExcludeFocus(
+                        child: IgnorePointer(child: cards(pinned)),
+                      ),
+                    ),
+                  ),
+                  editor,
+                ],
               );
             }
             return SliverPadding(
               padding: EdgeInsets.fromLTRB(side, top, side, bottom),
               // A lazy list estimates the cards it has not laid out from the
               // ones it has; cards this uneven move the scroll end as it goes.
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: gap,
-                  children: [
-                    for (final widget in widgets)
-                      _OnScreen(
-                        child: RepaintBoundary(
-                          key: cardKeyOf(widget),
-                          child: widget.card,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              sliver: SliverToBoxAdapter(child: cards([...pinned, ...widgets])),
             );
           },
         ),
