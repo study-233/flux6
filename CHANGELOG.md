@@ -1,5 +1,9 @@
 # Changelog
 
+## Flux6 [0.2.2] - 2026-12-01
+
+WARP 串联自有订阅、分组搜索、桌面仪表盘和 Windows 集成改动见[发行说明](docs/releases/v0.2.2.md)。
+
 ## Flux6 [0.2.1] - 2026-11-28
 
 三端仪表盘卡片编辑、北科大校园网用量、WARP 分流和 IPv6 检测见[发行说明](docs/releases/v0.2.1.md)。
