@@ -960,3 +960,9 @@ Windows 默认仪表盘将「北科大校园网用量」和「流量统计」放
 macOS 和 Android 构建号为 2026120101，两端签名证书均与 0.2.1 相同。macOS DMG 挂载及更新 ZIP 解包校验通过，包内签名核心通过本地 IPC 读取和验证了 28 个样本节点。Android ARM64 APK 验签通过，应用与服务的 Gradle 单元测试通过。Flutter 全量回归通过 5,386 项，默认跳过 2 项，其中桌面 IPC 集成用例已单独启用并通过。真实校园网、WARP 链路及 macOS VoiceOver 仍待设备验证。
 
 Windows x64 构建号为 5。原生运行器验证了安装、桌面快捷方式目标和卸载清理。本地核对了更新清单的安装包地址和 SHA-256、便携包内的核心摘要及发行源码对应的提交。[Windows 原生构建与安装验收](https://github.com/study-233/flux6/actions/runs/46628925986)
+
+## 2026-12-01 · Flux6 0.2.2 正式发布
+
+GitHub Latest 已切换到 0.2.2。公开标签指向验收提交 `95751a4`，七份公开附件的名称、大小及 SHA-256 均与验收包一致。草稿阶段从 GitHub 下载的 Windows 更新清单与本地文件逐字节相同，清单中的地址和摘要对应正式安装程序。[Flux6 0.2.2](https://github.com/study-233/flux6/releases/tag/v0.2.2)
+
+README 的 DONE 已说明订阅出口的添加入口、两跳节点的切换、卡片排列及校园网用量。官网使用此次公开附件的元数据生成下载链接，并提供中英文更新日志。macOS 0.2.x 客户端从 GitHub Release 获取 DMG，0.1.x 的 Sparkle 通道继续服务旧宿主。[README 更新](https://github.com/study-233/flux6/pull/45)

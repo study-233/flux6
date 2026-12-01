@@ -1,5 +1,17 @@
 # Flux6 releases
 
+## v0.2.2 (2026-12-01)
+
+**Features**
+
+- Import a subscription URL or a shared node link to route traffic through WARP first, then out through your own proxy.
+- The Proxies page lists WARP entry points and subscription exits separately. Search by node or group name, or click either hop on the desktop dashboard to switch it.
+- Desktop dashboard cards can expand into free space on the same row. On Windows, the default layout puts campus usage and traffic statistics first. The installer creates a desktop shortcut, and the system tray uses the Flux6 icon.
+
+**Bug Fixes**
+
+- Automatic selection now picks a route after the first latency test and switches less often between routes with similar latency.
+
 ## v0.2.1 (2026-11-28)
 
 **Features**
