@@ -10,6 +10,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:fl_clash/views/profiles/warp_routing.dart';
+import 'warp_exit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -133,6 +134,11 @@ class AddProfileMenu extends ConsumerWidget {
       targetBuilder: builder,
       popupBuilder: (_) => PopupMenu(
         items: [
+          PopupMenuItem(
+            glyph: AppGlyphs.addCircle,
+            label: appLocalizations.warpAddExit,
+            onPressed: () => showWarpExitForm(context, ref),
+          ),
           PopupMenuItem(
             glyph: AppGlyphs.cloudDownload,
             label: appLocalizations.warpProfile,

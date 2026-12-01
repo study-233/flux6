@@ -1,3 +1,4 @@
+import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -46,6 +47,8 @@ class ProxyCard extends ConsumerWidget {
   final GroupType groupType;
   final ProxyCardType type;
   final String? testUrl;
+  final VoidCallback? onCatalogPick;
+  final bool? catalogSelected;
 
   const ProxyCard({
     super.key,
@@ -54,6 +57,8 @@ class ProxyCard extends ConsumerWidget {
     required this.proxy,
     required this.groupType,
     required this.type,
+    this.onCatalogPick,
+    this.catalogSelected,
   });
 
   Measure get measure => globalState.measure;
@@ -83,6 +88,10 @@ class ProxyCard extends ConsumerWidget {
   }
 
   void _handleSelect(WidgetRef ref) {
+    if (onCatalogPick != null) {
+      onCatalogPick!();
+      return;
+    }
     selectGroupProxy(
       ref,
       groupName: groupName,
@@ -174,11 +183,13 @@ class ProxyCard extends ConsumerWidget {
           );
     return Consumer(
       builder: (context, ref, _) {
-        final inUse = ref.watch(
-          selectedProxyNameProvider(
-            groupName,
-          ).select((name) => name == proxy.name),
-        );
+        final inUse =
+            catalogSelected ??
+            ref.watch<bool>(
+              selectedProxyNameProvider(
+                groupName,
+              ).select((name) => name == proxy.name),
+            );
         final pinned =
             groupType.isComputedSelected &&
             ref.watch(
@@ -197,33 +208,92 @@ class ProxyCard extends ConsumerWidget {
             pinned: pinned,
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
-          child: Card(
-            radius: AppCorner.lg,
-            enterActionsOnRight: true,
-            key: key,
-            onPressed: () => _handleSelect(ref),
-            isSelected: inUse,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Expanded(child: proxyNameText),
-                    if (pinned)
-                      SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
-                    else if (inUse)
-                      const SelectionBadge(),
-                  ],
+          child: onCatalogPick != null
+              ? PressSurface(
+                  onPressed: onCatalogPick,
+                  selected: inUse,
+                  shape: AppShape.all(10),
+                  fill: inUse
+                      ? context.colorScheme.primary.withValues(alpha: .11)
+                      : const Color(0x00000000),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Tooltip(
+                            message: proxy.name,
+                            child: EmojiText(
+                              proxy.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyle.subheadline.of(
+                                context,
+                                emphasized: inUse,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 78,
+                          child: Text(
+                            proxy.type,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DashboardText.label(context),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 65,
+                          child: _DelayText(
+                            proxy: proxy,
+                            testUrl: testUrl,
+                            alignment: Alignment.centerRight,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          width: 17,
+                          child: inUse
+                              ? GlyphIcon(
+                                  AppGlyphs.check,
+                                  size: 16,
+                                  color: context.colorScheme.primary,
+                                )
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Card(
+                  radius: AppCorner.lg,
+                  enterActionsOnRight: true,
+                  key: key,
+                  onPressed: () => _handleSelect(ref),
+                  isSelected: inUse,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Expanded(child: proxyNameText),
+                          if (pinned)
+                            SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
+                          else if (inUse)
+                            const SelectionBadge(),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      details,
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                details,
-              ],
-            ),
-          ),
         );
       },
     );

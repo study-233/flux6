@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import statistics
 
-DEFAULT_OUT = Path(__file__).resolve().parents[2] / 'docs/compose/audits/2026-11-07-p5-p6/performance'
+DEFAULT_OUT = Path(__file__).resolve().parents[2] / 'build/flutter-perf/results'
 CELL_KEYS = ('width', 'nodes', 'online', 'stage')
 CELL_METRICS = ('launchReadyMs', 'mainp95', 'mainmax', 'mainOver50', 'cvp95',
                 'uip95', 'rasterp95', 'uiOverBudgetPct', 'rasterOverBudgetPct')

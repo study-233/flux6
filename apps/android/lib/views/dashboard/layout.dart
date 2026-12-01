@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'package:fl_clash/enum/enum.dart';
+
 const _minDesktopWidth = 640.0;
 const _minFourColumnWidth = 860.0;
 const _minStandardFourColumnWidth = 1040.0;
@@ -42,11 +44,13 @@ enum DashboardDensity {
 class DashboardDensityScope extends InheritedWidget {
   const DashboardDensityScope({
     super.key,
+    this.platform,
     required this.density,
     required this.scale,
     required super.child,
   });
 
+  final SupportPlatform? platform;
   final DashboardDensity density;
   final double scale;
 
@@ -56,9 +60,24 @@ class DashboardDensityScope extends InheritedWidget {
   static DashboardDensity of(BuildContext context) =>
       _of(context)?.density ?? DashboardDensity.mobile;
 
+  static bool desktopControlsOf(BuildContext context) {
+    final scope = _of(context);
+    return switch (scope?.platform) {
+      SupportPlatform.MacOS ||
+      SupportPlatform.Windows ||
+      SupportPlatform.Linux => true,
+      SupportPlatform.Android => false,
+      null =>
+        scope?.density.isDesktop == true &&
+            SupportPlatform.currentPlatform != SupportPlatform.Android,
+    };
+  }
+
   static double scaleOf(BuildContext context) => _of(context)?.scale ?? 1;
 
   @override
   bool updateShouldNotify(DashboardDensityScope oldWidget) =>
-      density != oldWidget.density || scale != oldWidget.scale;
+      platform != oldWidget.platform ||
+      density != oldWidget.density ||
+      scale != oldWidget.scale;
 }

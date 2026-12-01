@@ -6,6 +6,8 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/profiles/warp_routing.dart';
+import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
+import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,12 +47,40 @@ void main() {
           container: container,
           child: TestApp(
             locale: size.width < 500 ? const Locale('zh') : const Locale('en'),
-            child: const WarpRoutingPage(),
+            child: size.width < 500
+                ? const WarpRoutingPage()
+                : const Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: 560,
+                      height: 64,
+                      child: DashboardDensityScope(
+                        platform: SupportPlatform.MacOS,
+                        density: DashboardDensity.compact,
+                        scale: 1,
+                        child: OutboundModeBar(),
+                      ),
+                    ),
+                  ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       final l = currentAppLocalizations;
+      if (size.width >= 500) {
+        await tester.tap(find.text(Mode.rule.label));
+        await tester.pumpAndSettle();
+        final menu = find.byType(PopupMenu);
+        expect(menu, findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: menu,
+            matching: find.text(l.warpRouting, findRichText: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(WarpRoutingPage), findsOneWidget);
+      }
       expect(find.text(l.warpCampus), findsOneWidget);
       expect(find.text(l.warpIpv6Check), findsOneWidget);
       expect(find.byType(ListFooter), findsNothing);

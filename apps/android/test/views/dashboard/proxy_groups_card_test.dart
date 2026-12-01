@@ -337,7 +337,10 @@ void main() {
       await pumpCard(tester);
       await tester.tap(name('Auto').first);
       await tester.pumpAndSettle();
-      expect(barButtons(), unorderedEquals(desktop));
+      expect(
+        barButtons(),
+        unorderedEquals([...desktop, currentAppLocalizations.warpAddExit]),
+      );
       await tester.tap(inSheet(find.byTooltip('Search')));
       await tester.pumpAndSettle();
       expect(barButtons(), unorderedEquals(searching));
@@ -353,7 +356,7 @@ void main() {
       );
       await tester.tap(find.byType(ProxyGroupsSummaryCard));
       await tester.pumpAndSettle();
-      expect(barButtons(), mobile);
+      expect(barButtons(), [...mobile, currentAppLocalizations.warpAddExit]);
       expect(inSheet(find.byType(SearchField)), findsOneWidget);
     });
   }

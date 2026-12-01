@@ -593,7 +593,8 @@ class SetupAction extends _$SetupAction {
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = !isCustom && !hasScript
+    final warpId = setupState.overrides.warpProfileId;
+    final profileBase = !isCustom && !hasScript && warpId == null
         ? await _core.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
@@ -609,6 +610,9 @@ class SetupAction extends _$SetupAction {
     final rules = isCustom ? setupState.rules : <Rule>[];
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
+    }
+    if (warpId != null) {
+      rawConfig = await buildWarpExitConfig(warpId, rawConfig);
     }
     final directory = await appPath.profilesPath;
     final hasCustomExit =

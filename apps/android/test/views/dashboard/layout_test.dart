@@ -95,6 +95,72 @@ void main() {
       .position
       .maxScrollExtent;
 
+  testWidgets(
+    'Windows opens with campus and local usage in the first editable row',
+    (tester) async {
+      container
+          .read(appSettingProvider.notifier)
+          .update(
+            (settings) => settings.copyWith(
+              dashboardWidgets: windowsDefaultDashboardWidgets,
+            ),
+          );
+      for (final size in const [Size(1100, 720), Size(800, 800)]) {
+        await pumpDashboard(tester, size, platform: SupportPlatform.Windows);
+        final campus = rectOf(tester, CampusUsageCard);
+        final local = rectOf(tester, WarpUsageCard);
+        final controls = tester.getRect(find.byType(NetworkTakeoverTile).first);
+        expect(
+          campus.left,
+          closeTo(rectOf(tester, CurrentOutboundCard).left, 0.01),
+        );
+        final gap = cardSpacingOf(
+          tester.element(find.byType(CampusUsageCard)),
+          container.read(viewModeProvider),
+        );
+        expect(campus.top, closeTo(controls.bottom + gap, 0.01));
+        expect(local.top, campus.top);
+        expect(local.left, greaterThan(campus.right));
+        expect(campus.bottom, lessThanOrEqualTo(size.height));
+        expect(tester.takeException(), isNull);
+      }
+      await teardown(tester);
+    },
+  );
+
+  testWidgets(
+    'the last chosen card takes the spare column at its normal height',
+    (tester) async {
+      const firstThree = [
+        DashboardWidget.intranetIp,
+        DashboardWidget.memoryInfo,
+        DashboardWidget.campusUsage,
+      ];
+      void choose(List<DashboardWidget> cards) => container
+          .read(appSettingProvider.notifier)
+          .update((settings) => settings.copyWith(dashboardWidgets: cards));
+      choose(firstThree);
+      await pumpDashboard(tester, const Size(1220, 1100));
+      final campus = rectOf(tester, CampusUsageCard);
+      final single = rectOf(tester, IntranetIpCard);
+      final right = tester.getRect(find.byType(SpeedCard).last).right;
+      expect(
+        campus.width,
+        closeTo(rectOf(tester, CurrentOutboundCard).width, .01),
+      );
+      expect(campus.right, closeTo(right, .01));
+      expect(campus.top, single.top);
+      expect(campus.bottom, lessThan(1100 - 24));
+
+      choose([...firstThree, DashboardWidget.warpUsage]);
+      await tester.pump();
+      expect(rectOf(tester, CampusUsageCard).width, single.width);
+      expect(rectOf(tester, CampusUsageCard).height, campus.height);
+      expect(rectOf(tester, WarpUsageCard).right, closeTo(right, .01));
+      await teardown(tester);
+    },
+  );
+
   testWidgets('the desktop pairs the two usage cards, the controls '
       'under the exit', (tester) async {
     await pumpDashboard(tester, const Size(1220, 1100));

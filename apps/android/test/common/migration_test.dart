@@ -434,6 +434,42 @@ void main() {
         expect(await upgrade([outbound, speed]), [outbound, speed]);
       });
 
+      test(
+        'only the stock Windows dashboard adopts the new first row',
+        () async {
+          final windows =
+              SupportPlatform.currentPlatform == SupportPlatform.Windows;
+          final expected = windows
+              ? windowsDefaultDashboardWidgets
+              : defaultDashboardWidgets;
+          Future<List<DashboardWidget>> upgrade(
+            List<DashboardWidget> cards,
+          ) async {
+            final store = _FakeMigrationStore(
+              configMap: _createConfigMap()
+                ..['appSettingProps'] = {
+                  'dashboardWidgets': [for (final card in cards) card.name],
+                },
+              version: Migration.currentVersion,
+              upgradeVersion: 8,
+            );
+            return (await Migration(
+              store: store,
+            ).run()).appSettingProps.dashboardWidgets;
+          }
+
+          expect(await upgrade(defaultDashboardWidgets), expected);
+          final hidden = defaultDashboardWidgets
+              .where((c) => c != DashboardWidget.campusUsage)
+              .toList();
+          expect(await upgrade(hidden), hidden);
+          final reordered = [...defaultDashboardWidgets]
+            ..remove(DashboardWidget.profiles)
+            ..add(DashboardWidget.profiles);
+          expect(await upgrade(reordered), reordered);
+        },
+      );
+
       test('a new install only records it', () async {
         final store = _FakeMigrationStore(
           configMap: null,

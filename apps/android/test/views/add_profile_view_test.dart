@@ -18,6 +18,10 @@ import 'package:prism_ui/prism_ui.dart';
 class _RecordingProfilesAction extends ProfilesAction {
   final batches = <List<String>>[];
   final singles = <String>[];
+  final warpExits = <String>[];
+  @override
+  Future<void> addWarpExit(String link, {String? label}) async =>
+      warpExits.add(link);
   final ageSecretKeys = <String>[];
 
   @override
@@ -129,6 +133,21 @@ void main() {
       ['https://example.com/a', 'https://example.com/b'],
     ]);
     expect(tester.takeException(), null);
+  });
+
+  testWidgets('one link is enough to add an exit through WARP', (tester) async {
+    final action = _RecordingProfilesAction();
+    final container = _containerFor(tester, profilesAction: action);
+    final l = currentAppLocalizations;
+    await _openMenu(tester, container);
+    await tester.tap(find.text(l.warpAddExit));
+    await tester.pumpAndSettle();
+    const url = 'https://example.com/my-subscription';
+    await tester.enterText(_field(l.warpExitLink), url);
+    await tester.tap(find.text(l.submit));
+    await tester.pumpAndSettle();
+    expect(action.warpExits, [url]);
+    expect(action.singles, isEmpty);
   });
 
   testWidgets('the link import takes a proxy share link', (tester) async {

@@ -1,12 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
@@ -14,6 +17,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
@@ -21,6 +25,16 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _StoredProfiles extends TestProfiles {
+  @override
+  Future<void> putAndWait(Profile profile) async => put(profile);
+}
+
+class _ReadyWarp extends WarpSetup {
+  @override
+  Future<int> ensureWarpProfile() async => 42;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +45,12 @@ void main() {
 
   setUpAll(() async {
     loadAppLocalizations(const Locale('en'));
+    globalState.packageInfo = PackageInfo(
+      appName: 'Flux6',
+      packageName: 'test.flux6',
+      version: '0',
+      buildNumber: '0',
+    );
     home = Directory.systemTemp.createTempSync('flclash-profiles-action-');
     await useAppPaths(home);
   });
@@ -44,7 +64,8 @@ void main() {
     when(() => core.validateConfig(any())).thenAnswer((_) async => null);
     container = ProviderContainer(
       overrides: [
-        profilesProvider.overrideWith(TestProfiles.new),
+        profilesProvider.overrideWith(_StoredProfiles.new),
+        warpSetupProvider.overrideWith(_ReadyWarp.new),
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       ],
     );
@@ -76,6 +97,70 @@ void main() {
     final config = loadYaml(await (await profile.file).readAsString()) as Map;
     return [for (final proxy in config['proxies'] as List) proxy as Map];
   }
+
+  group('WARP exit imports', () {
+    setUp(() {
+      when(() => core.readConfig(any())).thenAnswer(
+        (call) async => Map<String, dynamic>.from(
+          loadPlainYaml(
+                await File(
+                  call.positionalArguments.first as String,
+                ).readAsString(),
+              )
+              as Map,
+        ),
+      );
+      when(() => core.validateProxies(any())).thenAnswer((_) async => {});
+    });
+    test('a single share link is saved, selected and bound to WARP', () async {
+      const link = 'trojan://test@node.example:443#Tokyo';
+      decodesTo(link, [
+        {'type': 'trojan', 'name': 'Tokyo', 'server': 'node.example'},
+      ]);
+      await container.read(profilesActionProvider.notifier).addWarpExit(link);
+      final profile = container.read(profilesProvider).single;
+      expect(profile.type, ProfileType.file);
+      expect(profile.realLabel, 'Tokyo');
+      expect(
+        Profile.fromJson(
+          jsonDecode(jsonEncode(profile)),
+        ).overrides.warpProfileId,
+        42,
+      );
+      expect(container.read(currentProfileIdProvider), profile.id);
+    });
+
+    test(
+      'a subscription keeps its URL and a rejected refresh keeps the last working nodes',
+      () async {
+        final previous = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previous);
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        var body =
+            'proxies: [{name: Tokyo, type: socks5, server: proxy.test, port: 1080}]';
+        server.listen((req) {
+          req.response.write(body);
+          req.response.close();
+        });
+        final url = 'http://127.0.0.1:${server.port}/sub';
+        final action = container.read(profilesActionProvider.notifier);
+        await action.addWarpExit(url);
+        final profile = container.read(profilesProvider).single;
+        expect(profile.type, ProfileType.url);
+        expect(profile.url, url);
+        expect(profile.overrides.warpProfileId, 42);
+        expect(container.read(currentProfileIdProvider), profile.id);
+        body = 'proxies: [{name: local, type: direct}]';
+        await expectLater(
+          action.updateProfile(profile),
+          throwsA(isA<MessageException>()),
+        );
+        expect((await savedProxies(profile)).single['name'], 'Tokyo');
+      },
+    );
+  });
 
   group('addProfileFromLink with a share link', () {
     test('saves a file profile named after the proxy it holds', () async {

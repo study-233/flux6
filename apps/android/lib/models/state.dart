@@ -252,6 +252,7 @@ abstract class MigrationData with _$MigrationData {
 @freezed
 abstract class SetupState with _$SetupState {
   const factory SetupState({
+    DateTime? warpLastUpdate,
     required int? profileId,
     required int? profileLastUpdateDate,
     required ProfileType profileType,

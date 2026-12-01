@@ -3678,7 +3678,7 @@ final class ProfileMatchTargetProvider
 }
 
 String _$profileMatchTargetHash() =>
-    r'b42cc6c842bb53ac2928a0b2c4abf7943c5e3c54';
+    r'002abb1bc668da916611e1eb9e661df5086d5bbc';
 
 final class ProfileMatchTargetFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<String?>, int> {
@@ -3768,7 +3768,7 @@ final class ProfileOverridesProvider
   }
 }
 
-String _$profileOverridesHash() => r'2df5e22d0d782b85bf22a0206b6066c26e77bd18';
+String _$profileOverridesHash() => r'918b6811c64ef3189fa626fb1b2abde07afc8f30';
 
 /// What the user set over the profile: a custom profile's own settings over
 /// the app's TUN overrides, or the app's overrides for any other profile.
@@ -3848,7 +3848,7 @@ final class SetupStateProvider
   }
 }
 
-String _$setupStateHash() => r'bc219fedd46b16fdbd0a1c9a7838b11af18cbbb2';
+String _$setupStateHash() => r'7039532bb4a4611c891c5196918908373b84dc8f';
 
 final class SetupStateFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupState>, int?> {

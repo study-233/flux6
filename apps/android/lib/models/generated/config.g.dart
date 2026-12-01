@@ -19,7 +19,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
 ) => _AppSettingProps(
   locale: json['locale'] as String?,
   dashboardWidgets: json['dashboardWidgets'] == null
-      ? defaultDashboardWidgets
+      ? _storedDashboardDefaults()
       : dashboardWidgetsFromJson(json['dashboardWidgets'] as List?),
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   showNotificationStopAction:
@@ -429,7 +429,7 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
           .toList() ??
       const [],
   appSettingProps: json['appSettingProps'] == null
-      ? defaultAppSettingProps
+      ? _storedAppSettingDefaults()
       : AppSettingProps.safeFromJson(
           json['appSettingProps'] as Map<String, Object?>?,
         ),

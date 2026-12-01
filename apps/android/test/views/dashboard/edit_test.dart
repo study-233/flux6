@@ -383,54 +383,50 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('a narrow desktop window edits its cards in the card column, '
-      'held and dragged with a mouse too', (tester) async {
-    seed(const [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.networkTakeover,
-      DashboardWidget.profiles,
-    ]);
-    await pumpEditor(
-      tester,
-      platform: SupportPlatform.MacOS,
-      size: const Size(620, 1400),
-    );
-
-    expect(find.byType(DashboardEditor), findsOneWidget);
-    expect(find.byTooltip('Add VPN'), findsNothing);
-    final current = find.byType(CurrentOutboundCard);
-    expect(tester.getSize(current).width, 560);
-    expect(tester.getCenter(current).dx, closeTo(310, 0.01));
-
-    final card = find.byType(ProfilesCard);
-    final rise =
-        top(tester, card) - top(tester, find.byType(NetworkTakeoverCard)) - 10;
-    final gesture = await tester.startGesture(
-      tester.getCenter(card),
-      kind: PointerDeviceKind.mouse,
-    );
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-    for (var step = 0; step < 4; step++) {
-      await gesture.moveBy(Offset(0, -rise / 4));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await gesture.up();
-    await settle(tester);
-
-    expect(saved(), const [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.profiles,
-      DashboardWidget.networkTakeover,
-    ]);
-
-    await tester.tap(find.byTooltip('Remove Traffic takeover'));
-    await settle(tester);
-
-    expect(saved(), isNot(contains(DashboardWidget.networkTakeover)));
-    expect(find.byTooltip('Add Traffic takeover'), findsOneWidget);
-
-    await teardown(tester);
-  });
+  testWidgets(
+    'a narrow desktop keeps its controls fixed even for older saved layouts',
+    (tester) async {
+      seed(const [DashboardWidget.currentOutbound, DashboardWidget.profiles]);
+      await pumpEditor(
+        tester,
+        platform: SupportPlatform.MacOS,
+        size: const Size(620, 1800),
+      );
+      final fixed = [
+        find.byType(CurrentOutboundCard),
+        find.byType(NetworkSpeedCard),
+        find.byType(OutboundModeCard),
+        find.byType(NetworkTakeoverCard),
+      ];
+      for (final card in fixed) {
+        expect(card, findsOneWidget);
+        expect(
+          find.ancestor(
+            of: card,
+            matching: find.byType(ReorderableDragStartListener),
+          ),
+          findsNothing,
+        );
+      }
+      expect(find.byTooltip('Remove Traffic takeover'), findsNothing);
+      expect(find.byTooltip('Add Traffic takeover'), findsNothing);
+      expect(tester.getSize(fixed.first).width, 560);
+      expect(
+        top(tester, fixed.last),
+        lessThan(top(tester, find.byType(ProfilesCard))),
+      );
+      final label = DashboardWidget.profiles.label(
+        tester.element(find.byType(ProfilesCard)),
+      );
+      await tester.tap(find.byTooltip('Remove $label'));
+      await settle(tester);
+      expect(saved(), [DashboardWidget.currentOutbound]);
+      for (final card in fixed) {
+        expect(card, findsOneWidget);
+      }
+      await teardown(tester);
+    },
+  );
 
   testWidgets('turning a phone preserves edit mode and the saved selection', (
     tester,

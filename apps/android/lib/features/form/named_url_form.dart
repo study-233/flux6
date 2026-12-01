@@ -16,6 +16,7 @@ Future<NamedUrl?> showNamedUrlForm(
   required String title,
   String label = '',
   String url = '',
+  String? urlLabel,
   FormFieldValidator<String>? labelValidator,
   FormFieldValidator<String>? urlValidator,
 }) async {
@@ -25,6 +26,7 @@ Future<NamedUrl?> showNamedUrlForm(
       title: title,
       label: label,
       url: url,
+      urlLabel: urlLabel,
       labelValidator: labelValidator,
       urlValidator: urlValidator,
     ),

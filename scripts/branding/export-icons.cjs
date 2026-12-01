@@ -69,6 +69,7 @@ async function main() {
     const icon = ico(await Promise.all([16,24,32,48,64,128,256].map(async size => ({size,data:await png(size)}))));
     await write('assets/branding/icon.ico', icon);
     await write('apps/android/assets/images/icon.ico', icon);
+    await write('apps/android/windows/runner/resources/app_icon.ico', icon);
     await write('apps/android/assets/images/icon.png', image);
     await write(`${res}/drawable/freev6_icon.png`, image);
     for(const size of [32,128]) await write(`cmd/freev6-helper/winres/icon${size}.png`, await png(size));

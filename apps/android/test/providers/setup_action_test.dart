@@ -2107,6 +2107,76 @@ void main() {
       );
     });
 
+    test(
+      'a refreshed subscription builds its exits behind the managed WARP profile',
+      () async {
+        final warp = Profile.normal();
+        await (await warp.file).writeAsString(
+          jsonEncode({
+            'proxies': [
+              {'name': 'hop', 'type': 'masque'},
+            ],
+            'proxy-groups': [
+              {
+                'name': '♻️ 自动选择',
+                'type': 'url-test',
+                'proxies': ['hop'],
+              },
+              {
+                'name': '🚀 节点选择',
+                'type': 'select',
+                'proxies': ['♻️ 自动选择'],
+              },
+            ],
+            'rules': ['DOMAIN,campus.example,DIRECT', 'MATCH,🚀 节点选择'],
+          }),
+        );
+        final core = _MockCoreHandlerInterface();
+        var exit = 'Tokyo';
+        when(() => core.readConfig(any())).thenAnswer(
+          (_) async => {
+            'proxies': [
+              {
+                'name': exit,
+                'type': 'socks5',
+                'server': 'proxy.example',
+                'port': 1080,
+              },
+            ],
+            'rule': ['MATCH,DIRECT'],
+          },
+        );
+        final scoped = ProviderContainer(
+          overrides: [
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          ],
+        );
+        addTearDown(scoped.dispose);
+        final state = nullProfileSetupState.copyWith(
+          profileId: 555,
+          profileType: ProfileType.url,
+          overrides: ProfileOverrides(warpProfileId: warp.id),
+        );
+        for (final name in ['Tokyo', 'Osaka']) {
+          exit = name;
+          final profile = await scoped
+              .read(setupActionProvider.notifier)
+              .getProfile(
+                setupState: state,
+                patchConfig: const PatchClashConfig(),
+              );
+          expect(profile.base, isNull);
+          final yaml = loadYaml(profile.yaml);
+          expect(yaml['rules'], [
+            'DOMAIN,campus.example,DIRECT',
+            'MATCH,🚀 节点选择',
+          ]);
+          expect(yaml['proxies'].last['dialer-proxy'], 'WARP 入口');
+          expect(yaml['proxy-groups'].last['proxies'], [name]);
+        }
+      },
+    );
+
     test('a provider a custom profile names carries its options', () async {
       final profile = Profile.custom(label: 'p');
       final core = _MockCoreHandlerInterface();

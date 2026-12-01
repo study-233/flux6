@@ -14,7 +14,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT = ROOT / 'docs/compose/audits/2026-11-07-p5-p6/performance'
+DEFAULT_OUT = ROOT / 'build/flutter-perf/results'
 
 def read(cmd):
     return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()

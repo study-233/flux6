@@ -491,7 +491,9 @@ class _CardLayout {
     final detail = (density.isCompact ? 152 : 176) * scale;
     final cells = <DashboardWidget, ({int x, int y, int w, int h})>{};
     final heights = <double>[];
+    var widenedLastCard = false;
     void pack(bool full) {
+      widenedLastCard = false;
       cells.clear();
       heights.clear();
       final occupiedUntil = List.filled(columns, 0);
@@ -500,13 +502,20 @@ class _CardLayout {
         final feed = card == DashboardWidget.connectionStats;
         final groups = card == DashboardWidget.proxyGroups;
         final wide = (full && (feed || groups)) || (columns == 2 && feed);
-        final w = wide ? 2 : 1;
+        var w = wide ? 2 : 1;
         final h = full && feed ? 2 : 1;
         while (true) {
           final x = cursor % columns;
           final y = cursor ~/ columns;
           if (x + w <= columns &&
               occupiedUntil.getRange(x, x + w).every((end) => end <= y)) {
+            if (card == cards.last) {
+              // An earlier two-row table can still occupy the next column.
+              while (x + w < columns && occupiedUntil[x + w] <= y) {
+                w++;
+                widenedLastCard = true;
+              }
+            }
             cells[card] = (x: x, y: y, w: w, h: h);
             occupiedUntil.fillRange(x, x + w, y + h);
             while (heights.length < y + h) {
@@ -542,7 +551,7 @@ class _CardLayout {
               e.key == DashboardWidget.proxyGroups) &&
           e.value.y + e.value.h == heights.length,
     );
-    if (columns == 4 && available > height && lastHasFeed) {
+    if (!widenedLastCard && columns == 4 && available > height && lastHasFeed) {
       final sharesRowWithMetric = cells.entries.any(
         (entry) =>
             entry.value.y == heights.length - 1 &&

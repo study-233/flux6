@@ -98,6 +98,10 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
     super.dispose();
   }
 
+  bool _editable(DashboardWidget card) =>
+      card.platforms.contains(widget.platform) &&
+      (widget.platform == SupportPlatform.Android || card.inDesktopGrid);
+
   void _save() {
     final shown = _shown;
     ref
@@ -107,7 +111,7 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
             dashboardWidgets: mergeDashboardCards(
               state.dashboardWidgets,
               shown,
-              (card) => card.platforms.contains(widget.platform),
+              _editable,
             ),
           ),
         );
@@ -146,8 +150,7 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
     final shown = _shown;
     final addable = [
       for (final card in DashboardWidget.values)
-        if (card.platforms.contains(widget.platform) && !shown.contains(card))
-          card,
+        if (_editable(card) && !shown.contains(card)) card,
     ];
     final scale = DashboardDensityScope.scaleOf(context);
     final sway = context.disableAnimations ? null : _sway;

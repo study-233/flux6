@@ -68,6 +68,13 @@ Future<String?> profileMatchTarget(Ref ref, int profileId) async {
   if (type == null || type == ProfileType.custom) {
     return null;
   }
+  final warpId = ref.watch(
+    profileProvider(profileId).select((p) => p?.overrides.warpProfileId),
+  );
+  if (warpId != null) {
+    ref.watch(profileProvider(warpId).select((p) => p?.lastUpdateDate));
+    return ref.read(coreHandlerProvider).getProfileMatchTarget(warpId);
+  }
   final scripted = await ref.watch(scriptOutboundsProvider(profileId).future);
   if (scripted != null) {
     return matchTargetOf(scripted.rules);
@@ -92,6 +99,7 @@ ProfileOverrides profileOverrides(Ref ref, int? profileId) {
       : ref.watch(
           patchClashConfigProvider.select(
             (state) => ProfileOverrides(
+              warpProfileId: profile?.overrides.warpProfileId,
               dns: state.dns,
               dnsOverrideKeys: state.dnsOverrideKeys.intersection(
                 DnsOverrideKey.normalProfileKeys,
@@ -110,6 +118,10 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
   final profileType = profile?.type ?? ProfileType.file;
   final overrides = ref.watch(profileOverridesProvider(profileId));
+  final warpId = overrides.warpProfileId;
+  final warpLastUpdate = warpId == null
+      ? null
+      : ref.watch(profileProvider(warpId).select((p) => p?.lastUpdateDate));
   final allProfileProviders = ref.watch(profileProvidersProvider);
   final mitmModules =
       rsFeature &&
@@ -144,6 +156,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     }
   }
   return SetupState(
+    warpLastUpdate: warpLastUpdate,
     mitmModules: mitmModules == null
         ? const []
         : await mitmModuleSources(await mitmModules),

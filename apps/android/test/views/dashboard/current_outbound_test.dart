@@ -13,6 +13,8 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
+import 'package:fl_clash/views/proxies/proxies.dart';
+import '../../helpers/test_profiles.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/current_outbound.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -200,6 +202,75 @@ void main() {
       final card = tester.widget<DashboardCard>(find.byType(DashboardCard));
       expect(card.side, BorderSide.none);
     });
+  });
+
+  testWidgets('the desktop exit picks a node in the matching profile group', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles([_profile])),
+        profileMatchTargetProvider(
+          _profile.id,
+        ).overrideWith((ref) async => 'Media'),
+        outboundIpProbeProvider.overrideWith(_Ips.new),
+        ipQualityProvider.overrideWith((_, _) async => _residential),
+        coreStatusProvider.overrideWithValue(CoreStatus.connected),
+      ],
+    );
+    globalState.container = container;
+    addTearDown(container.dispose);
+    container.read(currentProfileIdProvider.notifier).value = _profile.id;
+    container.read(groupsProvider.notifier).value = [
+      const Group(
+        type: GroupType.Selector,
+        name: 'Media',
+        hidden: false,
+        now: 'JP-01',
+        all: [
+          Proxy(name: 'JP-01', type: 'ss'),
+          Proxy(name: 'US-01', type: 'ss'),
+        ],
+      ),
+    ];
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(child: _card()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('JP-01'));
+    await tester.pumpAndSettle();
+    final picker = find.byType(ProxiesView);
+    expect(picker, findsOneWidget);
+    expect(find.byTooltip(currentAppLocalizations.warpAddExit), findsOneWidget);
+    expect(container.read(currentProfileProvider)?.currentGroupName, 'Media');
+    await tester.tap(
+      find
+          .descendant(
+            of: picker,
+            matching: find.text('Media', findRichText: true),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(
+            of: picker,
+            matching: find.text('US-01', findRichText: true),
+          )
+          .first,
+    );
+    await tester.pump();
+    expect(
+      container.read(currentProfileProvider)?.selectedMap['Media'],
+      'US-01',
+    );
+    debouncer.cancel((FunctionTag.changeProxy, 'Media'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
   });
 
   group('the exit address', () {

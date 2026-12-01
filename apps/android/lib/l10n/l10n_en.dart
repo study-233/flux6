@@ -4551,6 +4551,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warpApplyFailed => 'Saved. Couldn’t apply. Save again to retry.';
 
   @override
+  String get warpExitLabel => 'Exit via WARP';
+
+  @override
+  String get warpAddExit => 'Add an exit via WARP';
+
+  @override
+  String get warpExitLink => 'Subscription or proxy link';
+
+  @override
+  String get warpExitEmpty => 'No usable proxy nodes in this link';
+
+  @override
   String get warpProfile => 'Generate WARP profile';
 
   @override
@@ -4558,4 +4570,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'WARP registration failed';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'WARP entry';
+
+  @override
+  String get catalogSubs => 'My subscription';
+
+  @override
+  String get catalogExit => 'Subscription exit';
+
+  @override
+  String get catalogAll => 'All nodes';
+
+  @override
+  String get catalogFind => 'Search nodes, regions or groups';
+
+  @override
+  String get catalogFindWarp => 'Search WARP endpoints';
+
+  @override
+  String get catalogAdd => 'Add subscription';
+
+  @override
+  String get catalogChooseEntry => 'Choose WARP entry';
+
+  @override
+  String get catalogChooseExit => 'Choose subscription exit';
+
+  @override
+  String get catalogFirst => 'Via WARP first';
+
+  @override
+  String get catalogThen => 'Then subscription exit';
+
+  @override
+  String get catalogNode => 'Node name';
+
+  @override
+  String get catalogCurrent => 'In use';
+
+  @override
+  String get catalogResults => 'Search results';
+
+  @override
+  String get catalogOriginal => 'Original group view';
 }

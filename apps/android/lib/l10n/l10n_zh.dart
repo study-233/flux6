@@ -4281,6 +4281,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpApplyFailed => '已保存，应用失败，请再次保存';
 
   @override
+  String get warpExitLabel => '出口 · 经 WARP';
+
+  @override
+  String get warpAddExit => '添加 WARP 出口';
+
+  @override
+  String get warpExitLink => '订阅或节点链接';
+
+  @override
+  String get warpExitEmpty => '链接中没有可用的代理节点';
+
+  @override
   String get warpProfile => '生成 WARP 配置';
 
   @override
@@ -4288,4 +4300,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get warpRegisterFailed => 'WARP 注册失败';
+
+  @override
+  String get catalogWarpBrand => 'WARP';
+
+  @override
+  String get catalogWarp => 'WARP 入口';
+
+  @override
+  String get catalogSubs => '我的订阅';
+
+  @override
+  String get catalogExit => '订阅出口';
+
+  @override
+  String get catalogAll => '全部节点';
+
+  @override
+  String get catalogFind => '搜索节点、地区或策略组';
+
+  @override
+  String get catalogFindWarp => '搜索 WARP 接入点';
+
+  @override
+  String get catalogAdd => '添加订阅';
+
+  @override
+  String get catalogChooseEntry => '选择 WARP 入口';
+
+  @override
+  String get catalogChooseExit => '选择订阅出口';
+
+  @override
+  String get catalogFirst => '先经 WARP';
+
+  @override
+  String get catalogThen => '再到订阅节点';
+
+  @override
+  String get catalogNode => '节点名称';
+
+  @override
+  String get catalogCurrent => '当前使用';
+
+  @override
+  String get catalogResults => '搜索结果';
+
+  @override
+  String get catalogOriginal => '原分组视图';
 }

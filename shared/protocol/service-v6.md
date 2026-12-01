@@ -1,6 +1,6 @@
 # macOS 网络服务协议 v6
 
-当前客户端与服务使用协议版本 6，系统配置策略版本 2；Go worker 的 JSON-RPC v1 独立维护。版本不匹配时停止业务调用并重新登记兼容的服务，不能回退到旧协议解释成功。这里集中保存当前资源交接、配置检查、运行会话和控制契约，旧版本说明由 Git 历史保留。
+当前客户端与服务使用协议版本 6，系统配置策略版本 3；Go worker 的 JSON-RPC v1 独立维护。版本不匹配时停止业务调用并重新登记兼容的服务，不能回退到旧协议解释成功。这里集中保存当前资源交接、配置检查、运行会话和控制契约，旧版本说明由 Git 历史保留。
 
 ## 传输与身份
 
@@ -67,7 +67,7 @@ App 从 worker 准备配置，完成服务身份握手、缺失资源 FD 交接�
 
 ## 系统配置策略
 
-服务组装系统字段，业务 DTO 无法覆盖。当前策略版本 2，使用本机 7890 mixed 入站、loopback 绑定、IPv6、fake-IP DNS、受控 TUN 和私有 Unix controller，关闭 LAN、外部 Web UI、TCP/TLS controller 与 Geo 自动更新。具体 DNS、路由和监听参数以 `ServiceConfigurationAssembler` 为准；网络启动与恢复按运行事务验证，不以配置生成推断系统 DNS 可用。
+服务组装系统字段，业务 DTO 无法覆盖。当前策略版本 3，使用本机 17890 mixed 入站、loopback 绑定、IPv6、fake-IP DNS、受控 TUN 和私有 Unix controller，关闭 LAN、外部 Web UI、TCP/TLS controller 与 Geo 自动更新。具体 DNS、路由和监听参数以 `ServiceConfigurationAssembler` 为准；网络启动与恢复按运行事务验证，不以配置生成推断系统 DNS 可用。
 
 Unix controller 位于服务拥有的私有会话目录，路径长度必须小于 104 UTF-8 字节。固定核心的 Unix listener 不以配置中的 secret 作为认证边界；私有父目录的所有权、0700 权限、ACL 检查和受限 XPC 方法共同约束访问，客户端不能转发任意 controller 路由。
 

@@ -1,6 +1,8 @@
+import '../../proxies/route_catalog.dart';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/warp_exit.dart';
 import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
@@ -18,8 +20,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
+import '../../profiles/warp_exit.dart';
 import 'card.dart';
-import 'package:prism_ui/prism_ui.dart';
+import 'proxy_groups.dart' show showProxiesSheet;
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -85,6 +88,10 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
     final qualityLoading =
         qualityState != null && quality == null && qualityState.isLoading;
     final loading = ipInfo == null ? !failed : qualityLoading;
+    final chain =
+        DashboardDensityScope.desktopControlsOf(context) &&
+        ref.watch(currentProfileProvider)?.overrides.warpProfileId != null &&
+        ref.watch(patchClashConfigProvider).mode != Mode.direct;
     final metrics = _OutboundMetrics.of(density);
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
@@ -110,108 +117,122 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
               ),
         child: child!,
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ClipPath(
-              clipper: ShapeBorderClipper(
-                shape: AppShape.all(dashboardCardRadius(density)),
-                textDirection: Directionality.of(context),
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  PositionedDirectional(
-                    end: metrics.decorationEnd,
-                    top: metrics.decorationTop,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: isStart ? 1 : 0),
-                      duration: context.motionDuration(_morphDuration),
-                      curve: Curves.easeOutBack,
-                      builder: (_, progress, _) => Transform.rotate(
-                        angle: _decorationTurn * progress,
-                        child: Transform.scale(
-                          scale: 1 + _decorationGrowth * progress,
-                          child: ShapeBadge(
-                            shape: MaterialShapes.cookie12Sided,
-                            color: Color.lerp(
-                              colors.tone,
-                              Color.alphaBlend(
-                                colorScheme.primary.withValues(alpha: 0.1),
-                                colors.card,
+      child: Builder(
+        builder: (context) {
+          final body = Stack(
+            children: [
+              Positioned.fill(
+                child: ClipPath(
+                  clipper: ShapeBorderClipper(
+                    shape: AppShape.all(dashboardCardRadius(density)),
+                    textDirection: Directionality.of(context),
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      PositionedDirectional(
+                        end: metrics.decorationEnd,
+                        top: metrics.decorationTop,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(end: isStart ? 1 : 0),
+                          duration: context.motionDuration(_morphDuration),
+                          curve: Curves.easeOutBack,
+                          builder: (_, progress, _) => Transform.rotate(
+                            angle: _decorationTurn * progress,
+                            child: Transform.scale(
+                              scale: 1 + _decorationGrowth * progress,
+                              child: ShapeBadge(
+                                shape: MaterialShapes.cookie12Sided,
+                                color: Color.lerp(
+                                  colors.tone,
+                                  Color.alphaBlend(
+                                    colorScheme.primary.withValues(alpha: 0.1),
+                                    colors.card,
+                                  ),
+                                  progress.clamp(0, 1),
+                                )!,
+                                size: metrics.decorationSize,
                               ),
-                              progress.clamp(0, 1),
-                            )!,
-                            size: metrics.decorationSize,
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: metrics.padding,
-            child: Row(
-              spacing: metrics.gap,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DashboardCardHeader(
-                        glyph: AppGlyphs.status,
-                        title: appLocalizations.status,
-                        leading: [
-                          DashboardChip(
-                            label: chipLabel,
-                            tone: chipTone,
-                            dot: isStart,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: metrics.ipTop),
-                      _ExitRow(
-                        info: ipInfo,
-                        failed: failed,
-                        loading: loading,
-                        checking: phase == ProbePhase.probing || qualityLoading,
-                        onRefresh: () => _refresh(ipInfo?.ip),
-                        quality: quality,
-                        active: isStart,
-                        metrics: metrics,
-                        large: !density.isDesktop,
-                      ),
-                      if (density.isDesktop)
-                        const Spacer()
-                      else
-                        const SizedBox(height: 16),
-                      _Cells(
-                        quality: quality,
-                        loading: loading,
-                        active: isStart && !suspended,
-                        gap: metrics.cellGap,
                       ),
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: metrics.buttonSlot,
-                  child: Center(
-                    child: _StartToggle(
-                      size: metrics.buttonSize,
-                      enabled: hasProfile,
-                      running: isStart,
-                      suspended: suspended,
+              ),
+              Padding(
+                padding: metrics.padding,
+                child: Row(
+                  spacing: metrics.gap,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DashboardCardHeader(
+                            glyph: AppGlyphs.status,
+                            title: appLocalizations.status,
+                            leading: [
+                              DashboardChip(
+                                label: chipLabel,
+                                tone: chipTone,
+                                dot: isStart,
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: metrics.ipTop),
+                          _ExitRow(
+                            info: ipInfo,
+                            failed: failed,
+                            loading: loading,
+                            checking:
+                                phase == ProbePhase.probing || qualityLoading,
+                            onRefresh: () => _refresh(ipInfo?.ip),
+                            quality: quality,
+                            active: isStart,
+                            metrics: metrics,
+                            large: !density.isDesktop,
+                          ),
+                          if (density.isDesktop)
+                            const Spacer()
+                          else
+                            const SizedBox(height: 16),
+                          _Cells(
+                            quality: quality,
+                            loading: loading,
+                            active: isStart && !suspended,
+                            gap: metrics.cellGap,
+                            showPicker: !chain,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    SizedBox(
+                      width: metrics.buttonSlot,
+                      child: Center(
+                        child: _StartToggle(
+                          size: metrics.buttonSize,
+                          enabled: hasProfile,
+                          running: isStart,
+                          suspended: suspended,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+          if (!chain) return body;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (density.isDesktop) Expanded(child: body) else body,
+              const _RoutePath(),
+            ],
+          );
+        },
       ),
     );
   }
@@ -591,8 +612,10 @@ class _Cells extends StatelessWidget {
     required this.loading,
     required this.active,
     required this.gap,
+    required this.showPicker,
   });
 
+  final bool showPicker;
   final IpQuality? quality;
   final bool loading;
   final bool active;
@@ -606,7 +629,10 @@ class _Cells extends StatelessWidget {
       IpQuality(asn: final asn?) => 'AS$asn',
       _ => null,
     };
-    return Row(
+    final hasPicker =
+        showPicker && DashboardDensityScope.desktopControlsOf(context);
+    final compactColumn = !DashboardDensityScope.of(context).isDesktop;
+    final fields = Row(
       spacing: gap,
       children: [
         _Cell(
@@ -623,7 +649,207 @@ class _Cells extends StatelessWidget {
                 : const _Placeholder(),
           ),
         ),
+        if (hasPicker && !compactColumn)
+          const Flexible(child: _OutboundPicker()),
       ],
+    );
+    if (hasPicker && compactColumn) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [fields, const _OutboundPicker()],
+      );
+    }
+    return fields;
+  }
+}
+
+class _RoutePath extends ConsumerWidget {
+  const _RoutePath();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = context.appLocalizations;
+    final color = context.colorScheme;
+    final exitRoot =
+        ref.watch(patchClashConfigProvider.select((c) => c.mode == Mode.global))
+        ? 'GLOBAL'
+        : warpExitSelector;
+    Widget hop(RouteSource source, String group, String label) {
+      final first = source == RouteSource.warp;
+      final selected = ref
+          .watch(realSelectedProxyStateProvider(group))
+          .proxyName;
+      final node = selected == group || selected.isEmpty ? '—' : selected;
+      final textStyle = AppTextStyle.callout.of(context, emphasized: true);
+      void openPicker() => showNestedSheet<void>(
+        context,
+        builder: (_) => RouteCatalog(source: source),
+      );
+      final description = '$label · $node';
+      return Expanded(
+        child: Semantics(
+          button: true,
+          excludeSemantics: true,
+          label: description,
+          onTap: openPicker,
+          child: PressSurface(
+            key: ValueKey(first ? 'entry-field' : 'exit-field'),
+            fill: const Color(0x00000000),
+            shape: AppShape.all(10),
+            onPressed: openPicker,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              child: Row(
+                children: [
+                  if (first)
+                    Text(labels.catalogWarpBrand, style: textStyle)
+                  else
+                    GlyphIcon(
+                      AppGlyphs.proxies,
+                      size: 16,
+                      color: color.onSurfaceVariant,
+                    ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Tooltip(
+                      message: description,
+                      excludeFromSemantics: true,
+                      child: EmojiText(
+                        node,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  GlyphIcon(
+                    AppGlyphs.chevronDown,
+                    size: 11,
+                    color: color.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
+      child: Column(
+        children: [
+          Container(
+            height: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: color.onSurface.withValues(alpha: .09),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              hop(RouteSource.warp, warpEntrySelector, labels.catalogFirst),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '→',
+                  style: AppTextStyle.headline
+                      .of(context)
+                      .copyWith(color: color.onSurfaceVariant),
+                ),
+              ),
+              hop(RouteSource.subscription, exitRoot, labels.catalogThen),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutboundPicker extends ConsumerWidget {
+  const _OutboundPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = context.appLocalizations;
+    final viaWarp = ref.watch(
+      currentProfileProvider.select((p) => p?.overrides.warpProfileId != null),
+    );
+    final mode = ref.watch(
+      patchClashConfigProvider.select((config) => config.mode),
+    );
+    final exitLabel = viaWarp && mode != Mode.direct
+        ? labels.warpExitLabel
+        : labels.outboundExit;
+    final hasGroups = ref.watch(
+      groupsProvider.select((groups) => groups.isNotEmpty),
+    );
+    String? target;
+    if (mode == Mode.global) {
+      target = GroupName.GLOBAL.name;
+    } else if (hasGroups && mode == Mode.rule) {
+      final profile = ref.watch(
+        currentProfileProvider.select((p) => (id: p?.id, type: p?.type)),
+      );
+      if (profile.id case final id?) {
+        target = profile.type == ProfileType.custom
+            ? matchTargetOf(
+                ref.watch(profileRulesProvider(id)).value ?? const [],
+              )
+            : ref.watch(profileMatchTargetProvider(id)).value;
+      }
+    }
+    final name = target;
+    final group = name == null
+        ? null
+        : ref.watch(groupsProvider.select((groups) => groups.getGroup(name)));
+    final canPick =
+        mode != Mode.direct &&
+        hasGroups &&
+        (name == null ||
+            group != null && (mode != Mode.rule || group.hidden == false));
+    final selected = group == null
+        ? null
+        : ref.watch(selectedProxyNameProvider(group.name));
+    final value = mode == Mode.direct
+        ? mode.label
+        : selected?.isNotEmpty == true
+        ? selected!
+        : name ?? (hasGroups ? labels.proxyGroup : labels.add);
+    void open() {
+      if (canPick) {
+        showProxiesSheet(context, groupName: group?.name);
+      } else {
+        showWarpExitForm(context, ref);
+      }
+    }
+
+    return Semantics(
+      button: true,
+      label: canPick ? '$exitLabel, $value' : labels.warpAddExit,
+      onTap: open,
+      excludeSemantics: true,
+      child: PressSurface(
+        fill: Colors.transparent,
+        shape: AppShape.all(8),
+        onPressed: open,
+        child: _Cell(
+          label: exitLabel,
+          value: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Flexible(child: _CellText(value)),
+              GlyphIcon(
+                canPick ? AppGlyphs.chevronForward : AppGlyphs.addCircle,
+                size: 12,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

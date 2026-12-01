@@ -7992,6 +7992,30 @@ abstract class AppLocalizations {
   /// **'Saved. Couldn’t apply. Save again to retry.'**
   String get warpApplyFailed;
 
+  /// No description provided for @warpExitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit via WARP'**
+  String get warpExitLabel;
+
+  /// No description provided for @warpAddExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an exit via WARP'**
+  String get warpAddExit;
+
+  /// No description provided for @warpExitLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription or proxy link'**
+  String get warpExitLink;
+
+  /// No description provided for @warpExitEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable proxy nodes in this link'**
+  String get warpExitEmpty;
+
   /// No description provided for @warpProfile.
   ///
   /// In en, this message translates to:
@@ -8009,6 +8033,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WARP registration failed'**
   String get warpRegisterFailed;
+
+  /// No description provided for @catalogWarpBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP'**
+  String get catalogWarpBrand;
+
+  /// No description provided for @catalogWarp.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP entry'**
+  String get catalogWarp;
+
+  /// No description provided for @catalogSubs.
+  ///
+  /// In en, this message translates to:
+  /// **'My subscription'**
+  String get catalogSubs;
+
+  /// No description provided for @catalogExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription exit'**
+  String get catalogExit;
+
+  /// No description provided for @catalogAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All nodes'**
+  String get catalogAll;
+
+  /// No description provided for @catalogFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Search nodes, regions or groups'**
+  String get catalogFind;
+
+  /// No description provided for @catalogFindWarp.
+  ///
+  /// In en, this message translates to:
+  /// **'Search WARP endpoints'**
+  String get catalogFindWarp;
+
+  /// No description provided for @catalogAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription'**
+  String get catalogAdd;
+
+  /// No description provided for @catalogChooseEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose WARP entry'**
+  String get catalogChooseEntry;
+
+  /// No description provided for @catalogChooseExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose subscription exit'**
+  String get catalogChooseExit;
+
+  /// No description provided for @catalogFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Via WARP first'**
+  String get catalogFirst;
+
+  /// No description provided for @catalogThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Then subscription exit'**
+  String get catalogThen;
+
+  /// No description provided for @catalogNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node name'**
+  String get catalogNode;
+
+  /// No description provided for @catalogCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get catalogCurrent;
+
+  /// No description provided for @catalogResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Search results'**
+  String get catalogResults;
+
+  /// No description provided for @catalogOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original group view'**
+  String get catalogOriginal;
 }
 
 class _AppLocalizationsDelegate
