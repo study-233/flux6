@@ -3,8 +3,8 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -43,12 +43,13 @@ type usageReport struct {
 }
 
 type usageLedger struct {
-	mu       sync.Mutex
-	path     string
-	previous usageCounters
-	months   map[string]usageCounters
-	pending  map[string]usageCounters
-	timer    *time.Timer
+	mu          sync.Mutex
+	path        string
+	previous    usageCounters
+	months      map[string]usageCounters
+	pending     map[string]usageCounters
+	timer       *time.Timer
+	snapshotDue bool
 }
 
 var trafficUsage usageLedger
@@ -62,6 +63,7 @@ func (l *usageLedger) init(home string) {
 	}
 	l.path = path
 	l.months = nil
+	l.snapshotDue = false
 	l.pending = make(map[string]usageCounters)
 	l.previous = readUsageCounters()
 }
@@ -85,24 +87,17 @@ func (l *usageLedger) load() error {
 	if l.path == "" {
 		return errors.New("traffic history is not initialized")
 	}
-	months := make(map[string]usageCounters)
-	data, err := os.ReadFile(l.path)
-	if err == nil {
-		if err := json.Unmarshal(data, &months); err != nil {
-			return err
-		}
-		if months == nil {
-			return errors.New("invalid traffic history")
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+	months, repaired, err := loadUsageHistory(l.path)
+	if err != nil {
 		return err
 	}
 	l.months = months
+	l.snapshotDue = repaired
 	return nil
 }
 
 func (l *usageLedger) flush() error {
-	if len(l.pending) == 0 {
+	if len(l.pending) == 0 && !l.snapshotDue {
 		return nil
 	}
 	if err := l.load(); err != nil {
@@ -112,23 +107,23 @@ func (l *usageLedger) flush() error {
 	for month, c := range l.pending {
 		next[month] = next[month].add(c)
 	}
-	file, err := os.CreateTemp(filepath.Dir(l.path), ".traffic-*.tmp")
+	data, err := json.Marshal(next)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(file.Name())
-	err = json.NewEncoder(file).Encode(next)
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
+	if len(l.pending) != 0 {
+		if err := writeUsageFile(l.path, data); err != nil {
+			return err
+		}
+		l.months = next
+		clear(l.pending)
 	}
-	if err != nil {
-		return err
+	// The primary already includes these deltas even if the snapshot needs a retry.
+	l.snapshotDue = true
+	if err := writeUsageFile(l.path+usageSnapshotSuffix, data); err != nil {
+		return fmt.Errorf("save traffic snapshot: %w", err)
 	}
-	if err = os.Rename(file.Name(), l.path); err != nil {
-		return err
-	}
-	l.months = next
-	clear(l.pending)
+	l.snapshotDue = false
 	return nil
 }
 
