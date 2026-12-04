@@ -966,3 +966,11 @@ Windows x64 构建号为 5。原生运行器验证了安装、桌面快捷方式
 GitHub Latest 已切换到 0.2.2。公开标签指向验收提交 `95751a4`，七份公开附件的名称、大小及 SHA-256 均与验收包一致。草稿阶段从 GitHub 下载的 Windows 更新清单与本地文件逐字节相同，清单中的地址和摘要对应正式安装程序。[Flux6 0.2.2](https://github.com/study-233/flux6/releases/tag/v0.2.2)
 
 README 的 DONE 已说明订阅出口的添加入口、两跳节点的切换、卡片排列及校园网用量。官网使用此次公开附件的元数据生成下载链接，并提供中英文更新日志。macOS 0.2.x 客户端从 GitHub Release 获取 DMG，0.1.x 的 Sparkle 通道继续服务旧宿主。[README 更新](https://github.com/study-233/flux6/pull/45)
+
+## 2026-12-04 · 流量历史损坏恢复
+
+Windows 的 `save traffic usage: invalid character '\x00' looking for beginning of value` 已用合成文件复现。旧核心在关闭临时文件后立即替换流量历史，缺少显式刷盘。系统故障可能使缓存中的数据丢失，现场日志只能证明 JSON 解码遇到了空字节。[Windows 文件缓存](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching)
+
+共享核心在替换流量历史前同步文件，并在保存后更新同目录的 `traffic-usage.json.last-good`。读取损坏历史时，核心先逐字节备份到 `traffic-usage.json.corrupt-<SHA256>.bak`，再按月份、统计模式和上下行方向恢复完整数值。与快照重叠的计数取较大值。全零且没有快照时会重新开始统计，备份失败则保留原件和内存里的增量供重试。
+
+嵌套 Go 核心全量测试及 vet 通过。macOS arm64 核心通过隔离 IPC 验证首次读取和重启后的本月、累计及仅代理读数。Windows x64 核心和测试程序、Android arm64 Go 移动包均已交叉编译。Windows 实机运行、断电场景和安装包验收仍待验证。
