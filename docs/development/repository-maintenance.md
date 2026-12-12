@@ -1012,3 +1012,11 @@ Flutter 首轮全量测试中，模拟下载失败时缓存的 HTTP 客户端使
 根 Go 模块、嵌套核心及选点包的测试与 vet、选点竞态检测、Android arm64 移动包与 Windows x64 核心和测试程序交叉编译均通过。Android 应用和服务共 102 项单元测试、Rust 服务 42 项测试、Windows x64 MSVC 目标检查与 Clippy 通过。仓库、文档链接、维护测试、图标、发布来源、Web 模块及官网静态构建通过。
 
 [0.2.3 发行说明](../releases/v0.2.3.md)已备好。macOS 与 Android 构建号为 2026121201，Windows 为 6。发布前需用同一提交构建并验收安装包和源码，生成[签名更新清单](../releases/in-app-updates.md)并保留 Windows 的 `version.json`。本次没有签名打包、实机安装升级或真实网络验收，官网仍指向 0.2.2。
+
+## 2026-12-12 · Flux6 0.2.3 正式发布
+
+[发行 PR #48](https://github.com/study-233/flux6/pull/48) 合入主线后，`0e1c682` 与三端打包提交 `961bc6c` 的源码树一致。Windows 首轮在解压 Flutter SDK 时因运行器缺少 unzip 中断。工作流增加了缺失时安装该工具的步骤，随后从同一修复提交重新构建三端。macOS 与 Windows 生成的源码归档均指向该提交，4,770 个条目除文本换行外一致。
+
+macOS 和 Android 构建号为 2026121201，签名证书与 0.2.2 相同。DMG 只读挂载、更新 ZIP 解包和签名验证通过，包内核心经离线 IPC 校验了 28 个样本节点。Android APK 已验证签名、包名、版本与 arm64 架构。[Windows x64 构建 6](https://github.com/study-233/flux6/actions/runs/48939421666) 已在临时原生运行器验证安装、快捷方式、版本、核心摘要、更新清单及卸载。便携 ZIP 中的核心摘要也通过了本地复核。
+
+[Flux6 0.2.3](https://github.com/study-233/flux6/releases/tag/v0.2.3) 已设为 GitHub Latest，标签指向 `961bc6c`。公开的 8 份附件均已核对大小与 SHA-256。三端签名更新清单覆盖 APK、DMG 和 EXE，已用客户端公钥独立验签。两份公开更新清单与本地文件逐字节相同，Windows 的 `version.json` 指向本版安装程序。0.2.x 的 macOS 客户端使用 DMG，旧版 Sparkle 通道保持不变。未做 Apple 公证、真实设备覆盖升级、Windows 异常掉线或真实网络验收。
