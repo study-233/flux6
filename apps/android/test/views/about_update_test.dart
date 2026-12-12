@@ -58,9 +58,9 @@ void main() {
             .read(viewSizeProvider.notifier)
             .update((_) => Size(width, 844));
         final adapter = _UpdateAdapter();
-        final original = request.dio.httpClientAdapter;
-        request.dio.httpClientAdapter = adapter;
-        addTearDown(() => request.dio.httpClientAdapter = original);
+        final original = request.releaseDio.httpClientAdapter;
+        request.releaseDio.httpClientAdapter = adapter;
+        addTearDown(() => request.releaseDio.httpClientAdapter = original);
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,

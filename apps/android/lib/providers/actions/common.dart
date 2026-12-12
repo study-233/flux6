@@ -5,6 +5,7 @@ class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
   CancelToken? _updateCancelToken;
+  bool _checkingInstaller = false;
 
   @override
   void build() {}
@@ -172,13 +173,7 @@ class CommonAction extends _$CommonAction {
           _openReleasePage(tag);
         } else {
           final name = updateAssetName(tag, asset);
-          unawaited(
-            _downloadUpdate(
-              tag,
-              name,
-              releaseAssetDigest(data['assets'], name),
-            ),
-          );
+          unawaited(_downloadUpdate(tag, name));
         }
       } else if (!isUser && res == false) {
         ref
@@ -216,11 +211,7 @@ class CommonAction extends _$CommonAction {
     await _downloadUpdate(tag, updateAssetName(tag, asset));
   }
 
-  Future<void> _downloadUpdate(
-    String tag,
-    String name, [
-    String? digest,
-  ]) async {
+  Future<void> _downloadUpdate(String tag, String name) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
     final cancelToken = CancelToken();
@@ -232,11 +223,10 @@ class CommonAction extends _$CommonAction {
       await clearUpdateDownloads();
       await Directory(directory).create(recursive: true);
       var shown = 0;
-      final path = await request.downloadVerifiedRelease(
+      final (:path, :digest) = await request.downloadVerifiedRelease(
         tag: tag,
         name: name,
         directory: directory,
-        assetDigest: digest,
         cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
           // Every chunk would otherwise rebuild the status on its own frame.
@@ -255,7 +245,7 @@ class CommonAction extends _$CommonAction {
         null => path,
       };
       if (cancelToken.cancelError case final cancelled?) throw cancelled;
-      download.value = UpdateReady(tag, ready);
+      download.value = UpdateReady(tag, ready, digest: digest);
       dialogs.showBanner(
         currentAppLocalizations.updateReadyTip,
         level: BannerLevel.success,
@@ -299,7 +289,33 @@ class CommonAction extends _$CommonAction {
 
   Future<void> installUpdate() async {
     final download = ref.read(updateDownloadStateProvider);
-    if (download is! UpdateReady) return;
+    if (download is! UpdateReady || _checkingInstaller) return;
+    // macOS has already mounted the verified DMG read-only and staged the app.
+    if (macosAppUpdate case final macos?) {
+      await _installMacosUpdate(macos, download);
+      return;
+    }
+    _checkingInstaller = true;
+    try {
+      final intact = await download.installerIsIntact();
+      if (!ref.mounted ||
+          !identical(download, ref.read(updateDownloadStateProvider))) {
+        return;
+      }
+      if (!intact) {
+        await discardUpdate();
+        await _showUpdateFailure(
+          download.tag,
+          userFacingErrorMessage(
+            ReleaseNotVerifiedException(download.path),
+            currentAppLocalizations,
+          ),
+        );
+        return;
+      }
+    } finally {
+      _checkingInstaller = false;
+    }
     if (system.isAndroid) {
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
@@ -310,10 +326,6 @@ class CommonAction extends _$CommonAction {
           currentAppLocalizations.updateInstallFailed,
         );
       }
-      return;
-    }
-    if (macosAppUpdate case final macos?) {
-      await _installMacosUpdate(macos, download);
       return;
     }
     final started = windows?.runas(download.path, '');

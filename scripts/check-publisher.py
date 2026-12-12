@@ -22,6 +22,10 @@ if (root / "apps/macos").is_dir():
         channel = json.loads((root / "apps/macos/Resources/update-channel.json").read_text())
         if channel["format"] != 1 or len(base64.b64decode(channel["publicKey"], validate=True)) != 32:
             errors.append("macOS update channel requires a valid Ed25519 public key")
+        if (root / "apps/android").is_dir():
+            expected["apps/android/lib/common/release_manifest.dart"] = (
+                f"const updatePublicKey = '{channel['publicKey']}';"
+            )
         if channel["feeds"] != {
             arch: f"https://raw.githubusercontent.com/{repository}/macos-updates/appcast-{arch}.xml"
             for arch in ("arm64", "x86_64")

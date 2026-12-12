@@ -8,6 +8,21 @@
 | Android arm64 | 2026120101 | 使用正式 APK 覆盖安装，系统会核验签名。 |
 | Windows x64 | 5 | 安装版使用 EXE，便携版使用 ZIP。0.1.3 客户端可从 Latest 的 `version.json` 读取安装包地址及 SHA-256。 |
 
+## 统一客户端的签名更新清单（开发版）
+
+本改动随下一版客户端生效。现有 0.2.2 仍按原流程更新。后续正式版和预发布版都要随安装包发布 `Flux6-<版本>-update.json`。一个标签共用一份清单，保留旧版 Windows 所需的 `version.json`。不要改写已发布附件。
+
+在签名机的 `apps/android` 目录执行。先将本次交付的 APK、DMG、Windows 安装版 EXE 放入同一个发行目录。下例只传实际交付的安装包，排除便携 ZIP 和源码包。`FLUX6_UPDATE_KEY_FILE` 指向仓库外妥善保存的原有 Sparkle Ed25519 私钥文件，内容为 Base64 编码的 32 字节种子。私钥通过标准输入读取，禁止将密钥值写入命令参数、日志或代码。
+
+```bash
+flutter pub get --enforce-lockfile
+dart tool/sign_release.dart "$TAG" "$APK" "$DMG" "$SETUP_EXE" < "$FLUX6_UPDATE_KEY_FILE"
+```
+
+[签名工具](../../apps/android/tool/sign_release.dart)核对公钥、标签和平台文件名，在第一个安装包旁新建清单，拒绝覆盖已有文件。将清单与已核验的安装包放入同一个 Release 草稿，核对附件后再发布。清单的签名覆盖格式标识、完整 Git 标签、安装包名称及 SHA-256。客户端固定使用项目公钥，缺少清单或验签失败时不会自动安装，也不会改用 GitHub 返回的摘要继续安装。
+
+三端检查下载过程中每次 HTTPS 跳转的主机。Android 的下载改由应用执行，交给系统 PackageInstaller 安装，下载期间请保持应用运行。Windows 和 Android 在安装前重新核对文件。macOS 校验 DMG 后只读挂载，继续核对应用标识并使用原有替换流程。
+
 ## 0.1.x 历史通道
 
 macOS 与 Android 从 Flux6 0.1.1 开始支持应用内更新。0.1.x 期间三端 Latest 为 [Flux6 0.1.3](v0.1.3.md)，Windows 单独发布 [0.1.4](v0.1.4.md)，通过对应发布页手动下载安装。
@@ -38,7 +53,7 @@ build 13在用户接受首次使用协议后默认每次启动检查一次，无
 
 打包时必须传入与 App 一致的 `FREEV6_CODESIGN_IDENTITY`、`FREEV6_CODESIGN_KEYCHAIN`；本机证书另设 `FREEV6_LOCAL_SIGNING=1`，保留主程序的框架约束。把更新 ZIP 解包后作为 `build-dmg.py --from-app` 的输入，以确保 DMG 与更新 ZIP 内是同一签名 App。
 
-## Android 通道与安装
+## Android 0.1.x 通道与安装
 
 客户端通过 `https://api.github.com/repos/study-233/flux6/releases/latest` 查询正式版本；API 限流或失败时仅接受同一仓库的 HTTPS 最新版本跳转。检查与下载均使用强制验证 TLS 证书的客户端。上游来源链接继续指向 FlClash，更新地址单独定义。
 
@@ -46,7 +61,7 @@ build 13在用户接受首次使用协议后默认每次启动检查一次，无
 
 下载完成后由用户确认安装。Android 的 PackageInstaller 将更新限定到已安装的 `dev.freev6.mobile`，并校验 APK 签名。自动检查可在通用设置关闭，手动检查始终可用。
 
-## Windows Tauri x64
+## Windows 0.1.x Tauri x64
 
 Windows 客户端启动后读取本仓库 Latest Release 的 `version.json`，发现更高版本时弹窗。用户可以选择“稍后”或“跳过此版本”。点击“立即更新”后，helper 负责下载和校验 SHA256，Tauri 宿主在启动 NSIS 安装器前再次校验。首次安装及旧 0.5.x 开发版迁移需手动运行安装包。
 

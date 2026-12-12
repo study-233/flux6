@@ -8103,7 +8103,7 @@ abstract class AppLocalizations {
   /// No description provided for @warpExitEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No usable proxy nodes in this link'**
+  /// **'No compatible WARP exit. Supported types include SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan and AnyTLS.'**
   String get warpExitEmpty;
 
   /// No description provided for @warpProfile.

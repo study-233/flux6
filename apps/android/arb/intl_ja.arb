@@ -1345,7 +1345,7 @@
   "warpExitLabel": "WARP 経由の出口",
   "warpAddExit": "WARP 経由の出口を追加",
   "warpExitLink": "サブスクリプションまたはプロキシのリンク",
-  "warpExitEmpty": "リンクに利用可能なプロキシがありません",
+  "warpExitEmpty": "対応する WARP 出口がありません。SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan、AnyTLS に対応しています。",
   "warpProfile": "WARP 設定を作成",
   "warpStoreFailed": "WARP の認証情報にアクセスできません",
   "warpRegisterFailed": "WARP の登録に失敗しました",

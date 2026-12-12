@@ -4657,7 +4657,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get warpExitLink => 'Enlace de suscripción o de proxy';
 
   @override
-  String get warpExitEmpty => 'El enlace no contiene ningún proxy disponible';
+  String get warpExitEmpty =>
+      'No hay salidas WARP compatibles. Se admiten SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan y AnyTLS.';
 
   @override
   String get warpProfile => 'Generar perfil WARP';

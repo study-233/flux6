@@ -4470,7 +4470,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpExitLink => '구독 또는 프록시 링크';
 
   @override
-  String get warpExitEmpty => '이 링크에 사용할 수 있는 프록시가 없습니다';
+  String get warpExitEmpty =>
+      '호환되는 WARP 출구가 없습니다. SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan, AnyTLS를 지원합니다.';
 
   @override
   String get warpProfile => 'WARP 프로필 생성';

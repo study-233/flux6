@@ -4389,7 +4389,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpExitLink => 'サブスクリプションまたはプロキシのリンク';
 
   @override
-  String get warpExitEmpty => 'リンクに利用可能なプロキシがありません';
+  String get warpExitEmpty =>
+      '対応する WARP 出口がありません。SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan、AnyTLS に対応しています。';
 
   @override
   String get warpProfile => 'WARP 設定を作成';

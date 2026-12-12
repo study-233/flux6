@@ -4335,7 +4335,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpExitLink => '订阅或节点链接';
 
   @override
-  String get warpExitEmpty => '链接中没有可用的代理节点';
+  String get warpExitEmpty =>
+      '没有兼容的 WARP 出口节点。支持 SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan 和 AnyTLS。';
 
   @override
   String get warpProfile => '生成 WARP 配置';

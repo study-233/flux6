@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
@@ -33,6 +34,9 @@ void main() {
         overrides: [
           currentProfileIdProvider.overrideWithBuild((_, _) => null),
           profilesProvider.overrideWith(() => TestProfiles([original])),
+          coreHandlerProvider.overrideWithValue(
+            CoreController.scoped(_MockCoreHandlerInterface()),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -44,7 +48,7 @@ void main() {
 
       await expectLater(
         container.read(profilesActionProvider.notifier).updateProfile(edited),
-        throwsA(anything),
+        throwsA(isA<DioException>()),
       );
 
       final profile = container.read(profilesProvider).getProfile(original.id);

@@ -7,11 +7,11 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_manifest.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/state.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:path/path.dart' show join;
 
 class Request {
@@ -25,6 +25,10 @@ class Request {
   /// off, because what it fetches is installed, on Windows as administrator.
   @visibleForTesting
   late final Dio releaseDio;
+
+  @visibleForTesting
+  String verificationKey = updatePublicKey;
+
   String? userAgent;
 
   ProviderReader? _read;
@@ -46,13 +50,21 @@ class Request {
         return client;
       },
     );
-    releaseDio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    releaseDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        return HttpClient()
-          ..badCertificateCallback = ((_, _, _) => false)
-          ..findProxy = _findProxy;
-      },
+    releaseDio = Dio(
+      BaseOptions(
+        headers: {'User-Agent': browserUa},
+        connectTimeout: downloadTimeoutDuration,
+        receiveTimeout: downloadTimeoutDuration,
+      ),
+    );
+    releaseDio.httpClientAdapter = ReleaseAdapter(
+      IOHttpClientAdapter(
+        createHttpClient: () {
+          return HttpClient()
+            ..badCertificateCallback = ((_, _, _) => false)
+            ..findProxy = _findProxy;
+        },
+      ),
     );
   }
 
@@ -130,7 +142,7 @@ class Request {
   Future<Map<String, dynamic>> newestOfAllReleases() async {
     try {
       for (var page = 1; page <= _releasePages; page++) {
-        final response = await dio.get<List<dynamic>>(
+        final response = await releaseDio.get<List<dynamic>>(
           'https://api.github.com/repos/$repository/releases',
           queryParameters: {'per_page': _releasesPerPage, 'page': page},
           options: Options(responseType: ResponseType.json),
@@ -144,7 +156,7 @@ class Request {
         for (final tag in _candidates(releases.keys)) {
           if (releases[tag] case {
             'assets': final List<dynamic> assets,
-          } when _namesChecksums(assets, tag)) {
+          } when _namesManifest(assets, tag)) {
             return releases[tag]!;
           }
         }
@@ -159,12 +171,12 @@ class Request {
         logLevel: LogLevel.warning,
       );
     }
-    final response = await dio.get<String>(
+    final response = await releaseDio.get<String>(
       'https://github.com/$repository/releases.atom',
       options: Options(responseType: ResponseType.plain),
     );
     for (final tag in _candidates(releaseTagsOfFeed(response.data ?? ''))) {
-      if (await _hasChecksums(tag)) return {'tag_name': tag};
+      if (await _hasManifest(tag)) return {'tag_name': tag};
     }
     throw FormatException('No ${appReleaseLine.name} release in the feed');
   }
@@ -172,16 +184,16 @@ class Request {
   Iterable<String> _candidates(Iterable<String> tags) =>
       releaseTagsNewestFirst(tags, appReleaseLine).where(namesReleaseFiles);
 
-  bool _namesChecksums(List<dynamic> assets, String tag) {
-    final name = updateChecksumsName(tag);
+  bool _namesManifest(List<dynamic> assets, String tag) {
+    final name = updateManifestName(tag);
     return assets.any((asset) => asset is Map && asset['name'] == name);
   }
 
   /// The feed lists bare tags too, such as one whose release is still building.
-  Future<bool> _hasChecksums(String tag) async {
+  Future<bool> _hasManifest(String tag) async {
     try {
-      await dio.headUri<void>(
-        releaseAssetUri(tag, updateChecksumsName(tag)),
+      await releaseDio.headUri<void>(
+        releaseAssetUri(tag, updateManifestName(tag)),
         options: Options(
           followRedirects: false,
           validateStatus: (status) => status != null && status < 400,
@@ -197,7 +209,7 @@ class Request {
   /// The release page redirect still answers once the hourly API quota is spent.
   Future<Map<String, dynamic>> latestRelease() async {
     try {
-      final response = await dio.get<Map<String, dynamic>>(
+      final response = await releaseDio.get<Map<String, dynamic>>(
         'https://api.github.com/repos/$repository/releases/latest',
         options: Options(responseType: ResponseType.json),
       );
@@ -208,7 +220,7 @@ class Request {
         logLevel: LogLevel.warning,
       );
     }
-    final response = await dio.get<void>(
+    final response = await releaseDio.get<void>(
       'https://github.com/$repository/releases/latest',
       options: Options(
         followRedirects: false,
@@ -216,76 +228,63 @@ class Request {
       ),
     );
     final location = response.headers.value(HttpHeaders.locationHeader);
-    final segments = Uri.tryParse(location ?? '')?.pathSegments ?? const [];
-    final tagIndex = segments.indexOf('tag') + 1;
-    if (tagIndex == 0 || tagIndex >= segments.length) {
-      throw FormatException('No release tag in the redirect', location);
+    final target = response.requestOptions.uri.resolve(location ?? '');
+    final tag = target.pathSegments.lastOrNull;
+    if (tag == null ||
+        !namesReleaseFiles(tag) ||
+        target != Uri.https('github.com', '/$repository/releases/tag/$tag')) {
+      throw const FormatException('Invalid release redirect');
     }
-    return {'tag_name': segments[tagIndex]};
+    return {'tag_name': tag};
   }
 
-  Future<String> downloadVerifiedRelease({
+  Future<({String path, String digest})> downloadVerifiedRelease({
     required String tag,
     required String name,
     required String directory,
-    String? assetDigest,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
   }) async {
-    var expected = assetDigest;
-    if (expected == null) {
-      final checksums = updateChecksumsName(tag);
-      final sums = await _releaseFile(
-        checksums,
-        () => releaseDio.getUri<String>(
-          releaseAssetUri(tag, checksums),
-          options: Options(responseType: ResponseType.plain),
-          cancelToken: cancelToken,
-        ),
-      );
-      expected = releaseChecksum(sums.data ?? '', name);
-    }
-    if (expected == null) {
-      throw ReleaseFileMissingException(name);
-    }
+    final manifest = updateManifestName(tag);
+    final signed = await _releaseFile(
+      manifest,
+      () => releaseDio.getUri<ResponseBody>(
+        releaseAssetUri(tag, manifest),
+        options: Options(responseType: ResponseType.stream),
+        cancelToken: cancelToken,
+      ),
+    );
+    final expected = await verifiedReleaseDigest(
+      signed.data!.stream,
+      tag: tag,
+      name: name,
+      publicKey: kDebugMode ? verificationKey : updatePublicKey,
+    );
     final path = join(directory, name);
-    final uri = releaseAssetUri(tag, name);
-    await _releaseFile(name, () async {
-      if (app case final android?) {
-        await android.downloadFile(
-          uri,
-          path,
-          title: name,
-          onReceiveProgress: onReceiveProgress ?? (_, _) {},
-          cancelToken: cancelToken ?? CancelToken(),
-        );
-      } else {
-        await releaseDio.downloadUri(
-          uri,
-          path,
-          onReceiveProgress: onReceiveProgress,
-          cancelToken: cancelToken,
-        );
-      }
-    });
+    // Android DownloadManager follows redirects internally. Use the same
+    // checked transport on all platforms, then hand the APK to PackageInstaller.
+    await _releaseFile(
+      name,
+      () => releaseDio.downloadUri(
+        releaseAssetUri(tag, name),
+        path,
+        onReceiveProgress: onReceiveProgress,
+        cancelToken: cancelToken,
+      ),
+    );
     if (await fileSha256(path) != expected) {
+      await File(path).delete();
       throw ReleaseNotVerifiedException(name);
     }
-    return path;
+    return (path: path, digest: expected);
   }
 }
 
-// DownloadManager reports an HTTP failure by its status code.
 Future<T> _releaseFile<T>(String name, Future<T> Function() fetch) async {
   try {
     return await fetch();
   } on DioException catch (error) {
     if (error.response?.statusCode == HttpStatus.notFound) {
-      throw ReleaseFileMissingException(name);
-    }
-    rethrow;
-  } on SystemDownloadException catch (error) {
-    if (error.reason == HttpStatus.notFound) {
       throw ReleaseFileMissingException(name);
     }
     rethrow;

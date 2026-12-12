@@ -967,6 +967,14 @@ GitHub Latest 已切换到 0.2.2。公开标签指向验收提交 `95751a4`，�
 
 README 的 DONE 已说明订阅出口的添加入口、两跳节点的切换、卡片排列及校园网用量。官网使用此次公开附件的元数据生成下载链接，并提供中英文更新日志。macOS 0.2.x 客户端从 GitHub Release 获取 DMG，0.1.x 的 Sparkle 通道继续服务旧宿主。[README 更新](https://github.com/study-233/flux6/pull/45)
 
+## 2026-12-02 · 主工作区编译缓存清理
+
+按[开发指南](README.md#签名和缓存)预览并清理 `compile` 组。5 个目录共占 15.40 GiB，包括 Go 编译缓存、macOS 构建和模块缓存，以及公共 Flutter 工程的 `build` 和 `.dart_tool`。清理后再次预览为 0 项。按目录占用扣除本地归档，估算净减少 14.98 GiB。
+
+仪表盘验收脚本、截图、日志、Gradle 测试报告及发行调试符号已归档到 `build/retained-evidence/local-cleanup-20261202/build-evidence.tar.gz`。归档保留仓库相对路径，329 个普通文件的 SHA-256 和 34 个符号链接的目标均与原件一致。同目录的 `contents.json` 和 `compile.json` 分别记录文件摘要与清理清单。保留 17 个历史工作树、工具链，以及含运行配置或凭据夹具的探针。
+
+清理前后，本地 0.2.2 的 7 个发行附件均与[发布清单](../../site/release.json)的大小和 SHA-256 相符。本次只验证本地清理与发行文件完整性，未重新构建客户端或进行实机验收。
+
 ## 2026-12-04 · 流量历史损坏恢复
 
 Windows 的 `save traffic usage: invalid character '\x00' looking for beginning of value` 已用合成文件复现。旧核心在关闭临时文件后立即替换流量历史，缺少显式刷盘。系统故障可能使缓存中的数据丢失，现场日志只能证明 JSON 解码遇到了空字节。[Windows 文件缓存](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching)
@@ -984,3 +992,13 @@ Windows 的 `save traffic usage: invalid character '\x00' looking for beginning 
 嵌套 Go 核心和选点包的测试、vet、选点并发检测通过。Windows x64 核心和测试程序、Android arm64 移动包交叉编译通过。Flutter 3.50.1 离线锁定依赖、静态分析和 503 项相关测试通过，其中包含 macOS 隔离桌面 IPC 测试。校园网详情页用圆环表示已用比例，柱状图支持点击和横向拖动选日，用量提醒移到工具栏。用合成数据检查了窄屏、大字体、紧凑卡片、明暗主题、7 天和 30 天趋势、缺测、首条采样及提醒表单。未运行真实校园网或 WARP 链路，也未进行签名、安装、断电或移动设备后台验收。
 
 Flutter 全量套件通过 5,389 项，默认跳过 2 项（桌面 IPC 已单独启用，另一个用例依赖着色器支持），1 项失败。`test/providers/action_test.dart` 中的远程更新失败用例在读取缓存目录时缺少 Flutter 绑定或 path_provider 插件。在未修改的 `da1fa8a` 源码上单独运行该文件也复现了绑定初始化失败。本次未改动配置更新逻辑或该测试。
+
+## 2026-12-12 · 跟进 FreeV6 0.5.7 的高优先级改动
+
+基于 Flux6 `da1fa8a` 对照[原作者上游变更](https://github.com/evansrrr/free-v6/compare/e5b5b64...dbf58df)，在 0.2.x 的 Flutter 应用和现有 Windows 服务中分别接入。未合并上游历史，未换用 f6-core，也未修改旧版宿主。
+
+- [更新清单](../releases/in-app-updates.md)使用已有 Flux6 Ed25519 公钥校验标签和安装包摘要，下载只跟随允许的 HTTPS 跳转。Android 改为应用内下载。Windows 和 Android 在安装前复核文件，macOS 校验后只读挂载 DMG。签名工具仅用临时测试密钥验证。
+- Windows 服务在启动核心前、确认退出后和异常退出回收时，按 Flux6 默认网卡 GUID、别名、断开状态和路由属性清理残留项。清理失败保留会话以便重试。无法确认归属时跳过，不改用户网卡 DNS。
+- [WARP 出口](../../apps/android/FREEV6.md)过滤不兼容的节点和失效分组，普通导入保留原有协议范围。主线也能复现普通订阅刷新失败测试意外初始化桌面路径插件的问题，现用模拟核心隔离并校验实际下载异常。
+
+Flutter 3.50.1 锁定依赖与分析通过，全套 5395 项通过、2 项按环境跳过。单独指定本次生成的 Rust 动态库目录后，macOS 离线 IPC 测试通过，另一项依赖当前测试后端不支持的着色器。Rust 服务 42 项测试、格式检查、Windows x64 MSVC 目标 cargo check 与 Clippy、仓库与发布来源检查、9 项维护测试通过。未用正式私钥签名，未发布或安装应用。实际 Windows 残留路由清理、三端升级和真实网络连接尚未实机验证。

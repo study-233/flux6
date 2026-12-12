@@ -375,6 +375,10 @@ fn reap_exited_core(session_id: &str) {
             match core.child.try_wait() {
                 Ok(Some(status)) => {
                     log_message(format!("Core exited on its own: {status}"));
+                    if let Err(error) = recover_tun() {
+                        log_message(format!("TUN cleanup pending: {error}"));
+                        return;
+                    }
                     *managed = None;
                     return;
                 }
@@ -389,11 +393,28 @@ fn reap_exited_core(session_id: &str) {
     }
 }
 
+fn recover_tun() -> io::Result<()> {
+    #[cfg(all(windows, feature = "windows-service", not(test)))]
+    super::tun_recovery::cleanup()?;
+    Ok(())
+}
+
 fn release_managed_core(managed: &mut Option<ManagedCore>) -> Result<(), Error> {
-    let Some(core) = managed.as_mut() else {
-        return Ok(());
-    };
-    core.terminate()?;
+    release_with_cleanup(managed, recover_tun)
+}
+
+fn release_with_cleanup(
+    managed: &mut Option<ManagedCore>,
+    cleanup: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
+    if let Some(core) = managed.as_mut() {
+        if core.child.try_wait()?.is_none() {
+            core.terminate()?;
+        }
+    }
+    // The owner lock must cover recovery and the next launch. Keep the
+    // session on failure so a matching stop can retry the cleanup.
+    cleanup()?;
     *managed = None;
     Ok(())
 }
@@ -1141,6 +1162,18 @@ mod tests {
         )
         .unwrap();
         assert_eq!(body["code"], "coreVerificationFailed");
+    }
+
+    #[test]
+    fn cleanup_failure_keeps_the_stopped_session_for_retry() {
+        let mut managed = Some(ManagedCore::adopt("owned".into(), spawn_running_core()).unwrap());
+        let failure = release_with_cleanup(&mut managed, || Err(Error::other("cleanup failed")));
+        assert!(failure.is_err());
+        let core = managed.as_mut().unwrap();
+        assert_eq!(core.session_id, "owned");
+        assert!(core.child.try_wait().unwrap().is_some());
+        release_with_cleanup(&mut managed, || Ok(())).unwrap();
+        assert!(managed.is_none());
     }
 
     #[test]

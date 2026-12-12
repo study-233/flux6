@@ -1345,7 +1345,7 @@
   "warpExitLabel": "出口 · 经 WARP",
   "warpAddExit": "添加 WARP 出口",
   "warpExitLink": "订阅或节点链接",
-  "warpExitEmpty": "链接中没有可用的代理节点",
+  "warpExitEmpty": "没有兼容的 WARP 出口节点。支持 SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan 和 AnyTLS。",
   "warpProfile": "生成 WARP 配置",
   "warpStoreFailed": "无法读写 WARP 凭据",
   "warpRegisterFailed": "WARP 注册失败",

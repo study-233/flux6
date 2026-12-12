@@ -9,9 +9,12 @@ import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_manifest.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/signed_release.dart';
 
 class _StalledHttpClient extends Fake implements HttpClient {
   @override
@@ -160,7 +163,7 @@ void main() {
 
   group('latestRelease', () {
     Request requestAnswering(Map<String, ResponseBody Function()> byHost) {
-      return Request()..dio.httpClientAdapter = _HostAdapter(byHost);
+      return Request()..releaseDio.httpClientAdapter = _HostAdapter(byHost);
     }
 
     test('reads the release from the API', () async {
@@ -190,13 +193,32 @@ void main() {
             302,
             headers: {
               HttpHeaders.locationHeader: [
-                'https://github.com/owner/repo/releases/tag/v1.2.4',
+                'https://github.com/$repository/releases/tag/v1.2.4',
               ],
             },
           ),
         });
 
         expect(await request.latestRelease(), {'tag_name': 'v1.2.4'});
+      },
+    );
+
+    test(
+      'rejects the latest tag redirect for a different repository',
+      () async {
+        final request = requestAnswering({
+          'api.github.com': () => ResponseBody.fromString('{}', 403),
+          'github.com': () => ResponseBody.fromString(
+            '',
+            302,
+            headers: {
+              HttpHeaders.locationHeader: [
+                'https://github.com/other/project/releases/tag/v9.0.0',
+              ],
+            },
+          ),
+        });
+        await expectLater(request.latestRelease(), throwsFormatException);
       },
     );
 
@@ -222,7 +244,7 @@ void main() {
     }
 
     Request requestAnswering(Map<String, ResponseBody Function()> byUrl) {
-      return Request()..dio.httpClientAdapter = _UrlAdapter(byUrl);
+      return Request()..releaseDio.httpClientAdapter = _UrlAdapter(byUrl);
     }
 
     Map<String, Object> listed(
@@ -236,7 +258,7 @@ void main() {
         'draft': draft,
         'body': ?body,
         'assets': [
-          if (uploaded) {'name': updateChecksumsName(tag)},
+          if (uploaded) {'name': updateManifestName(tag)},
           {'name': 'Flux6-${releaseVersionOfTag(tag)}-android-arm64.apk'},
         ],
       };
@@ -288,7 +310,7 @@ void main() {
 
     test('pre looks past a full page with no dev release on it', () async {
       final request = Request()
-        ..dio.httpClientAdapter = _PageAdapter({
+        ..releaseDio.httpClientAdapter = _PageAdapter({
           '1': () =>
               json([for (var i = 1; i <= 100; i++) listed('v1.3.0-rs.$i')]),
           '2': () => json([listed('v1.3.0-pre.2')]),
@@ -315,7 +337,7 @@ void main() {
     });
 
     String published(String tag) {
-      final uri = releaseAssetUri(tag, updateChecksumsName(tag));
+      final uri = releaseAssetUri(tag, updateManifestName(tag));
       return '${uri.host}${uri.path}';
     }
 
@@ -435,6 +457,47 @@ void main() {
     ]);
   });
 
+  group('release redirects', () {
+    ResponseBody redirect(String location) => ResponseBody.fromString(
+      '',
+      302,
+      headers: {
+        'location': [location],
+      },
+    );
+
+    Future<void> visit(String destination) async {
+      final request = Request();
+      request.releaseDio.httpClientAdapter = ReleaseAdapter(
+        _HostAdapter({
+          'github.com': () => redirect(destination),
+          'release-assets.githubusercontent.com': () =>
+              ResponseBody.fromString('asset', 200),
+        }),
+      );
+      final result = await request.releaseDio.get<String>(
+        'https://github.com/$repository/releases/download/v1/test',
+      );
+      expect(result.data, 'asset');
+    }
+
+    test('allows the GitHub asset host', () async {
+      await visit('https://release-assets.githubusercontent.com/file?sig=123');
+    });
+    test('rejects unsafe targets before connecting and bounds loops', () async {
+      for (final target in [
+        'http://release-assets.githubusercontent.com/file',
+        'https://github.com.other.example/asset',
+        'https://user@release-assets.githubusercontent.com/file',
+        'https://release-assets.githubusercontent.com:444/file',
+        '//other.example/file',
+        '/loop',
+      ]) {
+        await expectLater(visit(target), throwsA(isA<DioException>()));
+      }
+    });
+  });
+
   group('downloadVerifiedRelease', () {
     final name = releaseAssetName(
       version: '1.2.3',
@@ -444,19 +507,25 @@ void main() {
     );
     final package = utf8.encode('package');
     final digest = sha256.convert(package).toString();
+    late TestPublisher publisher;
+    late String signed;
     late Directory directory;
 
     setUp(() async {
       directory = await Directory.systemTemp.createTemp('release');
+      publisher = await TestPublisher.create();
+      signed = await publisher.sign('v1.2.3', '$digest  $name\n');
     });
 
     tearDown(() => directory.delete(recursive: true));
 
     const release = '/$repository/releases/download/v1.2.3';
-    final sumsPath = '$release/${updateChecksumsName('v1.2.3')}';
+    final sumsPath = '$release/${updateManifestName('v1.2.3')}';
 
     Request requestAt(Map<String, ResponseBody Function()> byPath) {
-      return Request()..releaseDio.httpClientAdapter = _PathAdapter(byPath);
+      return Request()
+        ..verificationKey = publisher.publicKey
+        ..releaseDio.httpClientAdapter = _PathAdapter(byPath);
     }
 
     Request requestServing(String sums, List<int> asset) {
@@ -466,7 +535,7 @@ void main() {
       });
     }
 
-    Future<String> download(Request request) {
+    Future<({String path, String digest})> download(Request request) {
       return request.downloadVerifiedRelease(
         tag: 'v1.2.3',
         name: name,
@@ -475,15 +544,25 @@ void main() {
     }
 
     test('keeps a file matching the published digest', () async {
-      final request = requestServing('$digest  $name\n', package);
+      final request = requestServing(signed, package);
 
-      final path = await download(request);
-
-      expect(await File(path).readAsBytes(), package);
+      final verified = await download(request);
+      final ready = UpdateReady(
+        'v1.2.3',
+        verified.path,
+        digest: verified.digest,
+      );
+      final file = File(verified.path);
+      expect(await file.readAsBytes(), package);
+      expect(await ready.installerIsIntact(), isTrue);
+      await file.writeAsString('replaced after download');
+      expect(await ready.installerIsIntact(), isFalse);
+      await file.delete();
+      expect(await ready.installerIsIntact(), isFalse);
     });
 
     test('refuses a file that does not match', () async {
-      final request = requestServing('$digest  $name\n', utf8.encode('x'));
+      final request = requestServing(signed, utf8.encode('x'));
 
       await expectLater(
         download(request),
@@ -491,8 +570,41 @@ void main() {
       );
     });
 
+    test(
+      'rejects modified, unsigned, oversized, wrong-key and replayed manifests before fetching the installer',
+      () async {
+        final other = await TestPublisher.create();
+        for (final bad in [
+          signed.replaceFirst(digest, '0' * 64),
+          '$digest  $name\n',
+          'x' * 32769,
+          await other.sign('v1.2.3', '$digest  $name\n'),
+          await publisher.sign('v1.2.4', '$digest  $name\n'),
+          '{}',
+        ]) {
+          var fetched = false;
+          final request = requestAt({
+            sumsPath: () => ResponseBody.fromString(bad, 200),
+            '$release/$name': () {
+              fetched = true;
+              return ResponseBody.fromBytes(package, 200);
+            },
+          });
+          await expectLater(
+            download(request),
+            throwsA(isA<ReleaseNotVerifiedException>()),
+          );
+          expect(fetched, isFalse);
+          expect(directory.listSync(), isEmpty);
+        }
+      },
+    );
+
     test('reports an asset the listing does not name as missing', () async {
-      final request = requestServing('$digest  other.apk\n', package);
+      final request = requestServing(
+        await publisher.sign('v1.2.3', '$digest  other.apk\n'),
+        package,
+      );
 
       await expectLater(
         download(request),
@@ -501,7 +613,7 @@ void main() {
       expect(directory.listSync(), isEmpty);
     });
 
-    test('reports a checksum file the release lacks as missing', () async {
+    test('reports a signed manifest the release lacks as missing', () async {
       final request = requestAt({});
 
       await expectLater(
@@ -512,7 +624,7 @@ void main() {
 
     test('reports an asset the release lacks as missing', () async {
       final request = requestAt({
-        sumsPath: () => ResponseBody.fromString('$digest  $name\n', 200),
+        sumsPath: () => ResponseBody.fromString(signed, 200),
       });
 
       await expectLater(
