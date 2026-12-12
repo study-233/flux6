@@ -1,5 +1,9 @@
 # Changelog
 
+## Flux6 [0.2.3] - 待发布
+
+校园网用量趋势与提醒、流量历史恢复、WARP 选点和出口兼容性、更新验签及 Windows 路由清理见[发行说明](docs/releases/v0.2.3.md)。
+
 ## Flux6 [0.2.2] - 2026-12-01
 
 WARP 串联自有订阅、分组搜索、桌面仪表盘和 Windows 集成改动见[发行说明](docs/releases/v0.2.2.md)。
