@@ -1,5 +1,19 @@
 # Flux6 releases
 
+## v0.2.3 (2026-12-12)
+
+**Features**
+
+- Open USTB network usage to see daily and monthly changes and readings from the past 7 or 30 days. Set an IPv4 allowance and alerts for high usage or a low balance.
+- In-app updates verify the publisher’s signature and the installer checksum. Android now downloads the installer inside the app.
+
+**Bug Fixes**
+
+- If usage history is damaged, Flux6 backs up the file and combines recoverable counts with the latest snapshot.
+- After three consecutive connection failures within a minute, automatic WARP selection favors another healthy entry point for new connections. Manual selections stay in place.
+- WARP exit imports now filter out incompatible nodes and keep the last working configuration if a refresh fails.
+- Windows clears routes left behind by a disconnected Flux6 adapter to help restore connectivity after an unexpected exit.
+
 ## v0.2.2 (2026-12-01)
 
 **Features**
