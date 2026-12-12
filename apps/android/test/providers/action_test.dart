@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart' show DioException;
 import 'package:fl_clash/common/app_localizations.dart';
@@ -21,6 +22,16 @@ import 'package:riverpod/riverpod.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+// Fail before Dio can cache the binding's HTTP client for later loopback tests.
+Future<void> _expectDownloadFailure(Future<void> Function() update) =>
+    expectLater(
+      HttpOverrides.runZoned(
+        update,
+        createHttpClient: (_) => throw const SocketException('offline'),
+      ),
+      throwsA(isA<DioException>()),
+    );
 
 void main() {
   group('ProfilesAction', () {
@@ -46,9 +57,10 @@ void main() {
         original,
       );
 
-      await expectLater(
-        container.read(profilesActionProvider.notifier).updateProfile(edited),
-        throwsA(isA<DioException>()),
+      await _expectDownloadFailure(
+        () => container
+            .read(profilesActionProvider.notifier)
+            .updateProfile(edited),
       );
 
       final profile = container.read(profilesProvider).getProfile(original.id);
@@ -201,9 +213,10 @@ void main() {
         final container = scriptsContainer(profile, setupAction);
         final remote = script(1, url: 'bad-url');
 
-        await expectLater(
-          container.read(scriptsActionProvider.notifier).updateScript(remote),
-          throwsA(anything),
+        await _expectDownloadFailure(
+          () => container
+              .read(scriptsActionProvider.notifier)
+              .updateScript(remote),
         );
 
         expect(container.read(isUpdatingProvider(remote.updatingKey)), isFalse);
