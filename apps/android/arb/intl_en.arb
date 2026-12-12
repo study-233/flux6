@@ -1523,7 +1523,7 @@
   "warpExitLabel": "Exit via WARP",
   "warpAddExit": "Add an exit via WARP",
   "warpExitLink": "Subscription or proxy link",
-  "warpExitEmpty": "No usable proxy nodes in this link",
+  "warpExitEmpty": "No compatible WARP exit. Supported types include SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan and AnyTLS.",
   "warpProfile": "Generate WARP profile",
   "warpStoreFailed": "Could not access WARP credentials",
   "warpRegisterFailed": "WARP registration failed",

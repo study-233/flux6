@@ -18,6 +18,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:prism_ui/common_button.dart';
 
 import '../helpers/app_paths.dart';
+import '../helpers/signed_release.dart';
 import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
 
@@ -33,7 +34,7 @@ class _ReleaseAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (options.uri.path.endsWith('/${updateChecksumsName('v0.8.96')}')) {
+    if (options.uri.path.endsWith('/${updateManifestName('v0.8.96')}')) {
       return ResponseBody.fromString(sums, 200);
     }
     return asset();
@@ -179,6 +180,8 @@ void main() {
     final package = utf8.encode('package');
     final digest = sha256.convert(package).toString();
     late Directory home;
+    late String signed;
+    late String missing;
     late SelfUpdateAsset? Function() resolveAsset;
     late HttpClientAdapter adapter;
     late Future<bool> Function(Uri) launch;
@@ -189,6 +192,15 @@ void main() {
       await useAppPaths(home);
       resolveAsset = resolveSelfUpdateAsset;
       adapter = request.releaseDio.httpClientAdapter;
+      final originalKey = request.verificationKey;
+      addTearDown(() => request.verificationKey = originalKey);
+      final publisher = await TestPublisher.create();
+      request.verificationKey = publisher.publicKey;
+      signed = await publisher.sign('v0.8.96', '$digest  $asset\n');
+      missing = await publisher.sign(
+        'v0.8.96',
+        '$digest  Flux6-0.8.96-android-armv7.apk\n',
+      );
       launch = launchReleasePage;
       launched = [];
       launchReleasePage = (uri) async {
@@ -237,7 +249,7 @@ void main() {
 
     testWidgets('reports a file that fails its check', (tester) async {
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
+        sums: signed,
         asset: () => ResponseBody.fromBytes(utf8.encode('tampered'), 200),
       );
 
@@ -263,7 +275,7 @@ void main() {
       tester,
     ) async {
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  Flux6-0.8.96-android-armv7.apk\n',
+        sums: missing,
         asset: () => ResponseBody.fromBytes(package, 200),
       );
 
@@ -295,7 +307,7 @@ void main() {
       tester,
     ) async {
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
+        sums: signed,
         asset: () => ResponseBody.fromBytes(package, 200),
       );
 
@@ -324,7 +336,7 @@ void main() {
       final body = StreamController<Uint8List>();
       addTearDown(body.close);
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
+        sums: signed,
         asset: () => ResponseBody(body.stream, 200),
       );
 

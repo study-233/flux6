@@ -136,10 +136,7 @@ void main() {
     expect(isRsReleaseVersion('0.9.4-pre.rs'), isFalse);
   });
 
-  test('the checksum file is named by version', () {
-    expect(
-      releaseChecksumsName('0.9.4-pre.2'),
-      'Flux6-0.9.4-pre.2-SHA256SUMS',
-    );
+  test('the signed manifest is named by version', () {
+    expect(releaseManifestName('0.9.4-pre.2'), 'Flux6-0.9.4-pre.2-update.json');
   });
 }

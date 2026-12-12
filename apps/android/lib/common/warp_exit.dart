@@ -6,12 +6,45 @@ import 'package:flutter/foundation.dart';
 const warpEntrySelector = 'WARP 入口';
 const warpAutomaticGroup = '♻️ 自动选择';
 const warpExitSelector = '🚀 节点选择';
-const _localTypes = {'direct', 'dns', 'reject', 'pass', 'rematch'};
+// WARP exits must be able to dial through the MASQUE entry. Keep this
+// policy local to chained profiles, including future provider refreshes.
+const _warpExitTypes = {
+  'ss',
+  'ssr',
+  'socks5',
+  'http',
+  'vmess',
+  'vless',
+  'trojan',
+  'anytls',
+};
+// The bundled mihomo provider accepts an exclusion list, not an allowlist.
+const _excludedProviderTypes = {
+  'direct',
+  'dns',
+  'reject',
+  'pass',
+  'rematch',
+  'hysteria',
+  'hysteria2',
+  'tuic',
+  'wireguard',
+  'masque',
+  'shadowquic',
+  'snell',
+  'gost-relay',
+  'ssh',
+  'mieru',
+  'sudoku',
+  'trusttunnel',
+  'openvpn',
+  'tailscale',
+  'zerotier',
+  'easytier',
+};
 
 bool isWarpExitNode(Object? node) =>
-    node is Map &&
-    node['type'] is String &&
-    !_localTypes.contains(node['type']);
+    node is Map && _warpExitTypes.contains(node['type']);
 
 bool isWarpExitProvider(Object? provider) =>
     provider is Map &&
@@ -95,9 +128,11 @@ Map<String, dynamic> composeWarpExit(
     providerNames[original] = name;
     providers[name] = {
       ...raw,
+      if (raw['payload'] case final List payload)
+        'payload': payload.where(isWarpExitNode).toList(),
       'proxy': warpEntrySelector,
       'exclude-type': {
-        ..._localTypes,
+        ..._excludedProviderTypes,
         if (raw['exclude-type'] case final String types) ...types.split('|'),
       }.where((t) => t.isNotEmpty).join('|'),
       'override': _providerOverride(raw['override'] as Map?, name, names),

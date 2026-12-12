@@ -1330,7 +1330,7 @@
   "warpExitLabel": "Salida vía WARP",
   "warpAddExit": "Añadir una salida vía WARP",
   "warpExitLink": "Enlace de suscripción o de proxy",
-  "warpExitEmpty": "El enlace no contiene ningún proxy disponible",
+  "warpExitEmpty": "No hay salidas WARP compatibles. Se admiten SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan y AnyTLS.",
   "warpProfile": "Generar perfil WARP",
   "warpStoreFailed": "No se pudo acceder a las credenciales WARP",
   "warpRegisterFailed": "Error al registrar WARP",

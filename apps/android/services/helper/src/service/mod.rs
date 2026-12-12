@@ -5,5 +5,7 @@ pub mod linux;
 pub mod owner;
 #[cfg(all(feature = "windows-service", target_os = "windows"))]
 pub mod peer;
+#[cfg(any(all(feature = "windows-service", windows), test))]
+mod tun_recovery;
 #[cfg(all(feature = "windows-service", target_os = "windows"))]
 pub mod windows;

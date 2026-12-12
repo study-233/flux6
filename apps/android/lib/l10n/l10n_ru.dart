@@ -4558,7 +4558,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get warpExitLink => 'Ссылка на подписку или прокси';
 
   @override
-  String get warpExitEmpty => 'В ссылке нет подходящих прокси';
+  String get warpExitEmpty =>
+      'Нет совместимых выходных узлов WARP. Поддерживаются SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan и AnyTLS.';
 
   @override
   String get warpProfile => 'Создать профиль WARP';

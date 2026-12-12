@@ -974,3 +974,13 @@ Windows 的 `save traffic usage: invalid character '\x00' looking for beginning 
 共享核心在替换流量历史前同步文件，并在保存后更新同目录的 `traffic-usage.json.last-good`。读取损坏历史时，核心先逐字节备份到 `traffic-usage.json.corrupt-<SHA256>.bak`，再按月份、统计模式和上下行方向恢复完整数值。与快照重叠的计数取较大值。全零且没有快照时会重新开始统计，备份失败则保留原件和内存里的增量供重试。
 
 嵌套 Go 核心全量测试及 vet 通过。macOS arm64 核心通过隔离 IPC 验证首次读取和重启后的本月、累计及仅代理读数。Windows x64 核心和测试程序、Android arm64 Go 移动包均已交叉编译。Windows 实机运行、断电场景和安装包验收仍待验证。
+
+## 2026-12-12 · 跟进 FreeV6 0.5.7 的高优先级改动
+
+基于 Flux6 `da1fa8a` 对照[原作者上游变更](https://github.com/evansrrr/free-v6/compare/e5b5b64...dbf58df)，在 0.2.x 的 Flutter 应用和现有 Windows 服务中分别接入。未合并上游历史，未换用 f6-core，也未修改旧版宿主。
+
+- [更新清单](../releases/in-app-updates.md)使用已有 Flux6 Ed25519 公钥校验标签和安装包摘要，下载只跟随允许的 HTTPS 跳转。Android 改为应用内下载。Windows 和 Android 在安装前复核文件，macOS 校验后只读挂载 DMG。签名工具仅用临时测试密钥验证。
+- Windows 服务在启动核心前、确认退出后和异常退出回收时，按 Flux6 默认网卡 GUID、别名、断开状态和路由属性清理残留项。清理失败保留会话以便重试。无法确认归属时跳过，不改用户网卡 DNS。
+- [WARP 出口](../../apps/android/FREEV6.md)过滤不兼容的节点和失效分组，普通导入保留原有协议范围。主线也能复现普通订阅刷新失败测试意外初始化桌面路径插件的问题，现用模拟核心隔离并校验实际下载异常。
+
+Flutter 3.50.1 锁定依赖与分析通过，全套 5395 项通过、2 项按环境跳过。单独指定本次生成的 Rust 动态库目录后，macOS 离线 IPC 测试通过，另一项依赖当前测试后端不支持的着色器。Rust 服务 42 项测试、格式检查、Windows x64 MSVC 目标 cargo check 与 Clippy、仓库与发布来源检查、9 项维护测试通过。未用正式私钥签名，未发布或安装应用。实际 Windows 残留路由清理、三端升级和真实网络连接尚未实机验证。

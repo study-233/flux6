@@ -1330,7 +1330,7 @@
   "warpExitLabel": "Выход через WARP",
   "warpAddExit": "Добавить выход через WARP",
   "warpExitLink": "Ссылка на подписку или прокси",
-  "warpExitEmpty": "В ссылке нет подходящих прокси",
+  "warpExitEmpty": "Нет совместимых выходных узлов WARP. Поддерживаются SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan и AnyTLS.",
   "warpProfile": "Создать профиль WARP",
   "warpStoreFailed": "Нет доступа к данным WARP",
   "warpRegisterFailed": "Не удалось зарегистрировать WARP",
