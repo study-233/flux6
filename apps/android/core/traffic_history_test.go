@@ -187,3 +187,17 @@ func TestUsageArchiveFailureKeepsDamagedFile(t *testing.T) {
 	}
 	checkArchivedHistory(t, path, raw)
 }
+
+func TestUsageRecoveryCheckpointsEvenWithoutActiveSession(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "traffic-usage.json")
+	writeHistoryFixture(t, path, []byte("\x00{"+novemberCounters+"}"))
+	for range 2 {
+		ledger := &usageLedger{path: path}
+		got, err := ledger.report("2026-11", false)
+		if err != nil || got.Month != (Traffic{11, 13}) {
+			t.Fatalf("read after damage: %+v, %v", got, err)
+		}
+		// A read-only launch exits before the timer or a normal session flush.
+		writeHistoryFixture(t, path, make([]byte, 64))
+	}
+}

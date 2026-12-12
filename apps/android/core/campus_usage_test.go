@@ -61,7 +61,8 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 				return
 			}
 			encoded, err := json.Marshal(got)
-			if err != nil || string(encoded) != `{"ipv4MB":123.45,"ipv6MB":0,"balanceFen":532}` {
+			if err != nil || len(got.AccountKey) != 64 || strings.Contains(string(encoded), "sample") ||
+				string(encoded) != `{"accountKey":"`+got.AccountKey+`","ipv4MB":123.45,"ipv6MB":0,"balanceFen":532}` {
 				t.Fatalf("unexpected usage %s, %v", encoded, err)
 			}
 		})

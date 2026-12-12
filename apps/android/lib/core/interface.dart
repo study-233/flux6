@@ -8,7 +8,13 @@ import 'desktop/model.dart';
 import 'method.dart';
 import 'spill.dart';
 
-typedef CampusUsage = ({num ipv4MB, num ipv6MB, int? balanceFen});
+typedef CampusUsage = ({
+  num ipv4MB,
+  num ipv6MB,
+  int? balanceFen,
+  String? accountKey,
+  DateTime updatedAt,
+});
 
 /// A method answers its result or throws: a [CoreMethodException] for what the
 /// Core reports or a Core out of reach, a [TimeoutException] for no answer.
@@ -312,6 +318,8 @@ abstract class CoreHandlerInterface {
         ipv4MB: map['ipv4MB'] as num,
         ipv6MB: map['ipv6MB'] as num,
         balanceFen: map['balanceFen'] as int?,
+        accountKey: map['accountKey'] as String?,
+        updatedAt: DateTime.now(),
       );
     });
   }

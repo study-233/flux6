@@ -57,6 +57,52 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ustbUnavailable => '포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.';
 
   @override
+  String get ustbAlerts => '사용량 알림';
+
+  @override
+  String get ustbQuota => 'IPv4 한도(MB)';
+
+  @override
+  String get ustbThreshold => 'IPv4 경고 기준(MB)';
+
+  @override
+  String get ustbMinimum => '잔액 하한(위안)';
+
+  @override
+  String get ustbAlertTip => '해당 알림을 끄려면 입력란을 비워 두세요.';
+
+  @override
+  String get ustbInvalid =>
+      '용량은 양의 정수로, 잔액은 0 이상으로 입력하세요. 경고 기준은 한도를 초과할 수 없습니다.';
+
+  @override
+  String get ustbWarning => 'IPv4 경고 기준 도달';
+
+  @override
+  String get ustbExceeded => 'IPv4 한도 도달';
+
+  @override
+  String get ustbLow => '교내망 잔액 부족';
+
+  @override
+  String get ustbToday => '오늘';
+
+  @override
+  String get ustbSeven => '7일';
+
+  @override
+  String get ustbThirty => '30일';
+
+  @override
+  String get ustbRemaining => '남은 IPv4';
+
+  @override
+  String get ustbDay => '일간';
+
+  @override
+  String get ustbMonth => '월간';
+
+  @override
   String get trafficUsage => '트래픽 사용량';
 
   @override

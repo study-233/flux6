@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/common/callback"
@@ -28,6 +29,8 @@ type urlTestPick struct {
 
 type URLTest struct {
 	*GroupBase
+	pickMu         sync.Mutex
+	recovery       warpRecovery
 	selected       string
 	testUrl        string
 	expectedStatus string
@@ -57,6 +60,9 @@ func (u *URLTest) Set(name string) error {
 }
 
 func (u *URLTest) ForceSet(name string) {
+	u.pickMu.Lock()
+	defer u.pickMu.Unlock()
+	u.recovery = warpRecovery{}
 	u.selected = name
 	u.fastSingle.Reset()
 }
@@ -65,20 +71,17 @@ func (u *URLTest) ForceSet(name string) {
 func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Conn, err error) {
 	proxy := u.fast(true)
 	c, err = proxy.DialContext(ctx, metadata)
-	if err == nil {
-		c.AppendToChains(u)
-	} else {
-		u.onDialFailed(proxy.Type(), err, u.healthCheck)
+	if err != nil {
+		u.dialResult(proxy, err, false)
+		return c, err
 	}
-
+	c.AppendToChains(u)
 	if N.NeedHandshake(c) {
 		c = callback.NewFirstWriteCallBackConn(c, func(err error) {
-			if err == nil {
-				u.onDialSuccess()
-			} else {
-				u.onDialFailed(proxy.Type(), err, u.healthCheck)
-			}
+			u.dialResult(proxy, err, true)
 		})
+	} else {
+		u.dialResult(proxy, nil, false)
 	}
 
 	return c, err
@@ -90,9 +93,8 @@ func (u *URLTest) ListenPacketContext(ctx context.Context, metadata *C.Metadata)
 	pc, err := proxy.ListenPacketContext(ctx, metadata)
 	if err == nil {
 		pc.AppendToChains(u)
-	} else {
-		u.onDialFailed(proxy.Type(), err, u.healthCheck)
 	}
+	u.dialResult(proxy, err, false)
 
 	return pc, err
 }
@@ -115,10 +117,12 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 		return pick.unmeasured || pick.proxy.LastDelayForTestUrl(u.testUrl) == math.MaxUint16
 	})
 	pick, _, shared := u.fastSingle.Do(func() (urlTestPick, error) {
+		u.pickMu.Lock()
+		defer u.pickMu.Unlock()
 		proxies := u.GetProxies(touch)
 		if u.selected != "" {
 			for _, proxy := range proxies {
-				if !proxy.AliveForTestUrl(u.testUrl) {
+				if !u.warpMember(proxy) && !proxy.AliveForTestUrl(u.testUrl) {
 					continue
 				}
 				if proxy.Name() == u.selected {
@@ -128,12 +132,19 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 			}
 		}
 
+		now := time.Now()
 		fast := proxies[0]
 		minDelay := math.MaxUint16 + 1
 		var current C.Proxy
 		var currentDelay int
 		for _, proxy := range proxies {
-			if !proxy.AliveForTestUrl(u.testUrl) {
+			if u.fastNode != nil && proxy.Name() == u.fastNode.Name() && u.warpMember(proxy) {
+				// When no alternative is eligible, keep the last route until a probe succeeds.
+				if minDelay > math.MaxUint16 {
+					fast = proxy
+				}
+			}
+			if now.Before(u.recovery.until[proxy.Name()]) || !proxy.AliveForTestUrl(u.testUrl) {
 				continue
 			}
 
@@ -149,6 +160,9 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 		// An unmeasured member can hold its place only until a measured one is available.
 		if current != nil && (currentDelay == minDelay || currentDelay != math.MaxUint16 && currentDelay <= minDelay+int(u.tolerance)) {
 			fast = current
+		}
+		if u.fastNode != fast {
+			u.recovery.failures = 0
 		}
 		u.fastNode = fast
 		return urlTestPick{proxy: fast, unmeasured: minDelay >= math.MaxUint16}, nil
@@ -179,13 +193,16 @@ func (u *URLTest) MarshalJSON() ([]byte, error) {
 	for _, proxy := range u.GetProxies(false) {
 		all = append(all, proxy.Name())
 	}
+	u.pickMu.Lock()
+	fixed := u.selected
+	u.pickMu.Unlock()
 	return json.Marshal(map[string]any{
 		"type":           u.Type().String(),
 		"now":            u.Now(),
 		"all":            all,
 		"testUrl":        u.testUrl,
 		"expectedStatus": u.expectedStatus,
-		"fixed":          u.selected,
+		"fixed":          fixed,
 		"hidden":         u.Hidden(),
 		"icon":           u.Icon(),
 		"emptyFallback":  u.EmptyFallback().Name(),

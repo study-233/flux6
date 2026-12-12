@@ -974,3 +974,13 @@ Windows 的 `save traffic usage: invalid character '\x00' looking for beginning 
 共享核心在替换流量历史前同步文件，并在保存后更新同目录的 `traffic-usage.json.last-good`。读取损坏历史时，核心先逐字节备份到 `traffic-usage.json.corrupt-<SHA256>.bak`，再按月份、统计模式和上下行方向恢复完整数值。与快照重叠的计数取较大值。全零且没有快照时会重新开始统计，备份失败则保留原件和内存里的增量供重试。
 
 嵌套 Go 核心全量测试及 vet 通过。macOS arm64 核心通过隔离 IPC 验证首次读取和重启后的本月、累计及仅代理读数。Windows x64 核心和测试程序、Android arm64 Go 移动包均已交叉编译。Windows 实机运行、断电场景和安装包验收仍待验证。
+
+## 2026-12-12 · WARP 自动恢复、流量历史与北科大用量
+
+基于 `da1fa8a`（含 [#47](https://github.com/study-233/flux6/pull/47)）。在固定版本 Clash.Meta 的 [URLTest](../../apps/android/core/Clash.Meta/adapter/outboundgroup/urltest.go) 增加[自动恢复补丁](../../apps/android/core/Clash.Meta/adapter/outboundgroup/warp_recovery.go)。内置自动选择组的当前 MASQUE 入口在一分钟内连续三次建连失败后，下一次选点优先避开该入口一分钟。没有可用候选时限制健康检查频率。手动指定的入口保持不变。流量历史在只读启动时也会将恢复出的计数写回快照，覆盖未启动会话即退出后主文件再次损坏的情况。
+
+三端共用的 `freev6.campusUsage` 响应增加账号摘要，Flutter 按本机加盐标识隔离当前账号的采样。北科大卡片支持前台刷新、每日和每月增量、7 天和 30 天门户读数、套餐额度和卡片提醒。周期、缺测和计数回退的处理见[客户端说明](../../apps/android/FREEV6.md)。七种语言的 ARB 已用工程的 `flutter gen-l10n` 重新生成。
+
+嵌套 Go 核心和选点包的测试、vet、选点并发检测通过。Windows x64 核心和测试程序、Android arm64 移动包交叉编译通过。Flutter 3.50.1 离线锁定依赖、静态分析和 503 项相关测试通过，其中包含 macOS 隔离桌面 IPC 测试。校园网详情页用圆环表示已用比例，柱状图支持点击和横向拖动选日，用量提醒移到工具栏。用合成数据检查了窄屏、大字体、紧凑卡片、明暗主题、7 天和 30 天趋势、缺测、首条采样及提醒表单。未运行真实校园网或 WARP 链路，也未进行签名、安装、断电或移动设备后台验收。
+
+Flutter 全量套件通过 5,389 项，默认跳过 2 项（桌面 IPC 已单独启用，另一个用例依赖着色器支持），1 项失败。`test/providers/action_test.dart` 中的远程更新失败用例在读取缓存目录时缺少 Flutter 绑定或 path_provider 插件。在未修改的 `da1fa8a` 源码上单独运行该文件也复现了绑定初始化失败。本次未改动配置更新逻辑或该测试。

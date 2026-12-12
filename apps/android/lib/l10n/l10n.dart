@@ -204,6 +204,96 @@ abstract class AppLocalizations {
   /// **'Campus portal unavailable. Connect to the USTB network and retry.'**
   String get ustbUnavailable;
 
+  /// No description provided for @ustbAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage alerts'**
+  String get ustbAlerts;
+
+  /// No description provided for @ustbQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 allowance (MB)'**
+  String get ustbQuota;
+
+  /// No description provided for @ustbThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 warning (MB)'**
+  String get ustbThreshold;
+
+  /// No description provided for @ustbMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Low balance (¥)'**
+  String get ustbMinimum;
+
+  /// No description provided for @ustbAlertTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a field blank to turn off its alert.'**
+  String get ustbAlertTip;
+
+  /// No description provided for @ustbInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter positive whole MB values and a nonnegative balance. The warning cannot exceed the allowance.'**
+  String get ustbInvalid;
+
+  /// No description provided for @ustbWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 warning level reached'**
+  String get ustbWarning;
+
+  /// No description provided for @ustbExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 allowance reached'**
+  String get ustbExceeded;
+
+  /// No description provided for @ustbLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low campus balance'**
+  String get ustbLow;
+
+  /// No description provided for @ustbToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get ustbToday;
+
+  /// No description provided for @ustbSeven.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get ustbSeven;
+
+  /// No description provided for @ustbThirty.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get ustbThirty;
+
+  /// No description provided for @ustbRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 left'**
+  String get ustbRemaining;
+
+  /// No description provided for @ustbDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get ustbDay;
+
+  /// No description provided for @ustbMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get ustbMonth;
+
   /// No description provided for @trafficUsage.
   ///
   /// In en, this message translates to:

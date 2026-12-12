@@ -59,6 +59,53 @@ class AppLocalizationsEs extends AppLocalizations {
       'Portal no disponible. Conéctate a la red USTB y vuelve a intentarlo.';
 
   @override
+  String get ustbAlerts => 'Avisos de consumo';
+
+  @override
+  String get ustbQuota => 'Cuota IPv4 (MB)';
+
+  @override
+  String get ustbThreshold => 'Aviso de IPv4 (MB)';
+
+  @override
+  String get ustbMinimum => 'Saldo mínimo (¥)';
+
+  @override
+  String get ustbAlertTip =>
+      'Deja el campo en blanco para desactivar su alerta.';
+
+  @override
+  String get ustbInvalid =>
+      'Introduce MB enteros positivos y un saldo no negativo. El aviso no puede superar la cuota.';
+
+  @override
+  String get ustbWarning => 'Umbral de IPv4 alcanzado';
+
+  @override
+  String get ustbExceeded => 'Cuota de IPv4 agotada';
+
+  @override
+  String get ustbLow => 'Saldo bajo';
+
+  @override
+  String get ustbToday => 'Hoy';
+
+  @override
+  String get ustbSeven => '7 días';
+
+  @override
+  String get ustbThirty => '30 días';
+
+  @override
+  String get ustbRemaining => 'IPv4 restante';
+
+  @override
+  String get ustbDay => 'Día';
+
+  @override
+  String get ustbMonth => 'Mes';
+
+  @override
   String get trafficUsage => 'Uso de tráfico';
 
   @override
