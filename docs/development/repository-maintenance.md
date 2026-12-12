@@ -966,3 +966,11 @@ Windows x64 构建号为 5。原生运行器验证了安装、桌面快捷方式
 GitHub Latest 已切换到 0.2.2。公开标签指向验收提交 `95751a4`，七份公开附件的名称、大小及 SHA-256 均与验收包一致。草稿阶段从 GitHub 下载的 Windows 更新清单与本地文件逐字节相同，清单中的地址和摘要对应正式安装程序。[Flux6 0.2.2](https://github.com/study-233/flux6/releases/tag/v0.2.2)
 
 README 的 DONE 已说明订阅出口的添加入口、两跳节点的切换、卡片排列及校园网用量。官网使用此次公开附件的元数据生成下载链接，并提供中英文更新日志。macOS 0.2.x 客户端从 GitHub Release 获取 DMG，0.1.x 的 Sparkle 通道继续服务旧宿主。[README 更新](https://github.com/study-233/flux6/pull/45)
+
+## 2026-12-02 · 主工作区编译缓存清理
+
+按[开发指南](README.md#签名和缓存)预览并清理 `compile` 组。5 个目录共占 15.40 GiB，包括 Go 编译缓存、macOS 构建和模块缓存，以及公共 Flutter 工程的 `build` 和 `.dart_tool`。清理后再次预览为 0 项。按目录占用扣除本地归档，估算净减少 14.98 GiB。
+
+仪表盘验收脚本、截图、日志、Gradle 测试报告及发行调试符号已归档到 `build/retained-evidence/local-cleanup-20261202/build-evidence.tar.gz`。归档保留仓库相对路径，329 个普通文件的 SHA-256 和 34 个符号链接的目标均与原件一致。同目录的 `contents.json` 和 `compile.json` 分别记录文件摘要与清理清单。保留 17 个历史工作树、工具链，以及含运行配置或凭据夹具的探针。
+
+清理前后，本地 0.2.2 的 7 个发行附件均与[发布清单](../../site/release.json)的大小和 SHA-256 相符。本次只验证本地清理与发行文件完整性，未重新构建客户端或进行实机验收。
