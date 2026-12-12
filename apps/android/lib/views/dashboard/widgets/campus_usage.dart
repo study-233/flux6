@@ -1,47 +1,102 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/providers/campus_usage.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../style.dart';
+import 'campus_details.dart';
 import 'card.dart';
 
-class CampusUsageCard extends ConsumerWidget {
+class CampusUsageCard extends ConsumerStatefulWidget {
   const CampusUsageCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CampusUsageCard> createState() => _CampusUsageCardState();
+}
+
+class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
+    with WidgetsBindingObserver, ActivePollingMixin<CampusUsageCard> {
+  @override
+  Duration get pollInterval => const Duration(minutes: 5);
+
+  @override
+  bool get pollOnStart => false;
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    if (!ref.read(initProvider)) return;
+    final state = ref.read(campusUsageProvider);
+    if (!state.isLoading && state.asData?.value != null) {
+      ref.invalidate(campusUsageProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final labels = context.appLocalizations;
     final ready = ref.watch(initProvider);
     final state = ready ? ref.watch(campusUsageProvider) : null;
     final loading = state == null || state.isLoading;
     final usage = loading ? null : state.asData?.value;
     final numbers = NumberFormat('#,##0.00', labels.localeName);
-    final v4Color = context.colorScheme.primary;
+    if (ready) ref.watch(campusHistoryProvider);
+    final limits = ref.watch(campusLimitsProvider).asData?.value;
+    final warning = usage != null && limits?.warnUsage(usage) == true;
+    final low = usage != null && limits?.warnBalance(usage) == true;
+    final v4Color = warning
+        ? context.colorScheme.warning
+        : context.colorScheme.primary;
     final v6Color = DashboardColors.of(context).series2;
     final balance = usage?.balanceFen;
     return DashboardCard(
+      semanticLabel: labels.ustbUsage,
+      onTap: !ready
+          ? null
+          : () => showSheet<void>(
+              context: context,
+              props: SheetProps(detents: [snapSheetDetents.last]),
+              builder: (_) => const CampusDetails(),
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: 6,
         children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.wifi,
-            title: labels.ustbUsage,
-            trailing: [
-              if (!loading)
-                DashboardIconButton(
-                  glyph: AppGlyphs.refresh,
-                  tooltip: labels.ustbRefresh,
-                  onPressed: () => ref.invalidate(campusUsageProvider),
-                ),
-            ],
+          WidthBuilder(
+            builder: (context, width) => DashboardCardHeader(
+              glyph: width < 236 && (warning || low) ? null : AppGlyphs.wifi,
+              title: labels.ustbUsage,
+              chevron: width >= 236,
+              trailing: [
+                if (warning || low)
+                  Tooltip(
+                    message: [
+                      if (warning)
+                        limits!.overQuota(usage)
+                            ? labels.ustbExceeded
+                            : labels.ustbWarning,
+                      if (low) labels.ustbLow,
+                    ].join(' · '),
+                    child: GlyphIcon(
+                      AppGlyphs.warning,
+                      size: 16,
+                      color: context.colorScheme.warning,
+                    ),
+                  ),
+                if (!loading)
+                  DashboardIconButton(
+                    glyph: AppGlyphs.refresh,
+                    tooltip: labels.ustbRefresh,
+                    onPressed: () => ref.invalidate(campusUsageProvider),
+                  ),
+              ],
+            ),
           ),
           if (usage == null)
             Text(
@@ -75,21 +130,44 @@ class CampusUsageCard extends ConsumerWidget {
                   ),
                 ),
               ),
-            if (balance != null)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(labels.ustbBalance, style: DashboardText.label(context)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(child: _Timestamp(usage)),
+                if (balance != null)
                   Flexible(
                     child: Text(
                       '¥${numbers.format(balance / 100)}',
-                      style: DashboardText.unit(context, AppTextStyle.footnote),
+                      style: DashboardText.unit(context, AppTextStyle.footnote)
+                          .copyWith(
+                            color: low ? context.colorScheme.warning : null,
+                          ),
                     ),
                   ),
-                ],
-              ),
+              ],
+            ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _Timestamp extends StatelessWidget {
+  const _Timestamp(this.usage);
+  final CampusUsage usage;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.appLocalizations;
+    final time = usage.updatedAt.showTime.substring(0, 5);
+    return Tooltip(
+      message: labels.profileUpdatedAt(usage.updatedAt.showFull),
+      child: Text(
+        labels.profileUpdatedAt(time),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: DashboardText.label(context),
       ),
     );
   }

@@ -58,6 +58,53 @@ class AppLocalizationsRu extends AppLocalizations {
       'Портал недоступен. Подключитесь к сети USTB и попробуйте снова.';
 
   @override
+  String get ustbAlerts => 'Оповещения';
+
+  @override
+  String get ustbQuota => 'Лимит IPv4 (МБ)';
+
+  @override
+  String get ustbThreshold => 'Порог IPv4 (МБ)';
+
+  @override
+  String get ustbMinimum => 'Мин. баланс (¥)';
+
+  @override
+  String get ustbAlertTip =>
+      'Оставьте поле пустым, чтобы отключить это уведомление.';
+
+  @override
+  String get ustbInvalid =>
+      'Укажите целые положительные МБ и неотрицательный баланс. Порог не может превышать лимит.';
+
+  @override
+  String get ustbWarning => 'Достигнут порог IPv4';
+
+  @override
+  String get ustbExceeded => 'Лимит IPv4 исчерпан';
+
+  @override
+  String get ustbLow => 'Низкий баланс';
+
+  @override
+  String get ustbToday => 'Сегодня';
+
+  @override
+  String get ustbSeven => '7 дней';
+
+  @override
+  String get ustbThirty => '30 дней';
+
+  @override
+  String get ustbRemaining => 'Остаток IPv4';
+
+  @override
+  String get ustbDay => 'За день';
+
+  @override
+  String get ustbMonth => 'За месяц';
+
+  @override
   String get trafficUsage => 'Статистика трафика';
 
   @override
@@ -4558,7 +4605,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get warpExitLink => 'Ссылка на подписку или прокси';
 
   @override
-  String get warpExitEmpty => 'В ссылке нет подходящих прокси';
+  String get warpExitEmpty =>
+      'Нет совместимых выходных узлов WARP. Поддерживаются SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan и AnyTLS.';
 
   @override
   String get warpProfile => 'Создать профиль WARP';

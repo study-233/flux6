@@ -183,6 +183,13 @@ func (l *usageLedger) report(month string, onlyProxy bool) (usageReport, error) 
 	if err := l.load(); err != nil {
 		return usageReport{}, err
 	}
+	// A read may be the only operation before exit, with no running session
+	// to checkpoint counters rescued from a newer, damaged primary.
+	if l.snapshotDue {
+		if err := l.flush(); err != nil {
+			logError("save recovered traffic usage: %v", err)
+		}
+	}
 	var r usageReport
 	for _, counts := range []map[string]usageCounters{l.months, l.pending} {
 		for key, value := range counts {

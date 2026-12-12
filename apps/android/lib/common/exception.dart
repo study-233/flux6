@@ -21,7 +21,7 @@ final class SystemDownloadException implements Exception {
   String toString() => 'SystemDownloadException: $reason';
 }
 
-/// The release lacks [name], or its checksum file does not list it.
+/// The release lacks [name], or its signed manifest does not list it.
 final class ReleaseFileMissingException implements Exception {
   final String name;
 

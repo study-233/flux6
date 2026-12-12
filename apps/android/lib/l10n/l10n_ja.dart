@@ -57,6 +57,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ustbUnavailable => 'ポータルに接続できません。USTB 学内ネットワークに接続して再試行してください。';
 
   @override
+  String get ustbAlerts => '使用量の通知';
+
+  @override
+  String get ustbQuota => 'IPv4 容量（MB）';
+
+  @override
+  String get ustbThreshold => 'IPv4 警告値（MB）';
+
+  @override
+  String get ustbMinimum => '残高の下限（元）';
+
+  @override
+  String get ustbAlertTip => '空欄にすると、その通知は無効になります。';
+
+  @override
+  String get ustbInvalid => '容量は正の整数、残高は 0 以上で入力してください。警告値は容量以下にしてください。';
+
+  @override
+  String get ustbWarning => 'IPv4 警告値に到達';
+
+  @override
+  String get ustbExceeded => 'IPv4 容量を消費しました';
+
+  @override
+  String get ustbLow => '学内ネットワークの残高不足';
+
+  @override
+  String get ustbToday => '今日';
+
+  @override
+  String get ustbSeven => '7 日間';
+
+  @override
+  String get ustbThirty => '30 日間';
+
+  @override
+  String get ustbRemaining => 'IPv4 残量';
+
+  @override
+  String get ustbDay => '当日';
+
+  @override
+  String get ustbMonth => '当月';
+
+  @override
   String get trafficUsage => 'トラフィック統計';
 
   @override
@@ -4344,7 +4389,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpExitLink => 'サブスクリプションまたはプロキシのリンク';
 
   @override
-  String get warpExitEmpty => 'リンクに利用可能なプロキシがありません';
+  String get warpExitEmpty =>
+      '対応する WARP 出口がありません。SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan、AnyTLS に対応しています。';
 
   @override
   String get warpProfile => 'WARP 設定を作成';

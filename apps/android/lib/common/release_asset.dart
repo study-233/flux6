@@ -70,8 +70,8 @@ String releaseAssetName({
   return '${parts.join('-')}.$extension';
 }
 
-String releaseChecksumsName(String version) {
-  return '$releaseFilePrefix-${_checkedVersion(version)}-SHA256SUMS';
+String releaseManifestName(String version) {
+  return '$releaseFilePrefix-${_checkedVersion(version)}-update.json';
 }
 
 typedef SelfUpdateAsset = ({
@@ -123,8 +123,8 @@ String updateAssetName(String tag, SelfUpdateAsset asset) {
 bool namesReleaseFiles(String tag) =>
     _version.hasMatch(releaseVersionOfTag(tag));
 
-String updateChecksumsName(String tag) {
-  return releaseChecksumsName(releaseVersionOfTag(tag));
+String updateManifestName(String tag) {
+  return releaseManifestName(releaseVersionOfTag(tag));
 }
 
 final _checksumLine = RegExp(r'^([0-9a-fA-F]{64}) [ *](.+)$');
@@ -134,18 +134,6 @@ String? releaseChecksum(String sums, String name) {
     final match = _checksumLine.firstMatch(line.trim());
     if (match != null && match[2] == name) {
       return match[1]!.toLowerCase();
-    }
-  }
-  return null;
-}
-
-String? releaseAssetDigest(Object? assets, String name) {
-  if (assets is! List) return null;
-  for (final asset in assets) {
-    if (asset is Map && asset['name'] == name && asset['digest'] is String) {
-      return RegExp(
-        r'^sha256:([0-9a-f]{64})$',
-      ).firstMatch(asset['digest'] as String)?.group(1);
     }
   }
   return null;

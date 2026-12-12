@@ -58,6 +58,53 @@ class AppLocalizationsFr extends AppLocalizations {
       'Portail indisponible. Connectez-vous au réseau USTB et réessayez.';
 
   @override
+  String get ustbAlerts => 'Alertes de consommation';
+
+  @override
+  String get ustbQuota => 'Forfait IPv4 (Mo)';
+
+  @override
+  String get ustbThreshold => 'Seuil IPv4 (Mo)';
+
+  @override
+  String get ustbMinimum => 'Solde minimal (¥)';
+
+  @override
+  String get ustbAlertTip =>
+      'Laissez le champ vide pour désactiver son alerte.';
+
+  @override
+  String get ustbInvalid =>
+      'Saisissez des Mo entiers positifs et un solde positif ou nul. Le seuil ne peut pas dépasser le forfait.';
+
+  @override
+  String get ustbWarning => 'Seuil IPv4 atteint';
+
+  @override
+  String get ustbExceeded => 'Forfait IPv4 épuisé';
+
+  @override
+  String get ustbLow => 'Solde faible';
+
+  @override
+  String get ustbToday => 'Aujourd’hui';
+
+  @override
+  String get ustbSeven => '7 jours';
+
+  @override
+  String get ustbThirty => '30 jours';
+
+  @override
+  String get ustbRemaining => 'IPv4 restant';
+
+  @override
+  String get ustbDay => 'Jour';
+
+  @override
+  String get ustbMonth => 'Mois';
+
+  @override
   String get trafficUsage => 'Trafic utilisé';
 
   @override
@@ -4612,7 +4659,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get warpExitLink => 'Lien d’abonnement ou de proxy';
 
   @override
-  String get warpExitEmpty => 'Aucun proxy utilisable dans ce lien';
+  String get warpExitEmpty =>
+      'Aucune sortie WARP compatible. Types pris en charge : SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan et AnyTLS.';
 
   @override
   String get warpProfile => 'Générer un profil WARP';

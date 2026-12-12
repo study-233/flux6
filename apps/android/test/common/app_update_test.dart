@@ -68,8 +68,8 @@ void main() {
       'Flux6-0.9.4-pre.1.2-android-arm64.apk',
     );
     expect(
-      updateChecksumsName('v0.9.4-pre.1+2'),
-      'Flux6-0.9.4-pre.1.2-SHA256SUMS',
+      updateManifestName('v0.9.4-pre.1+2'),
+      'Flux6-0.9.4-pre.1.2-update.json',
     );
   });
 

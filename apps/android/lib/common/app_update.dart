@@ -30,9 +30,19 @@ final class UpdateDownloading extends UpdateDownload {
 }
 
 final class UpdateReady extends UpdateDownload {
-  const UpdateReady(super.tag, this.path);
+  const UpdateReady(super.tag, this.path, {this.digest});
 
   final String path;
+  final String? digest;
+
+  Future<bool> installerIsIntact() async {
+    if (digest == null) return false;
+    try {
+      return await fileSha256(path) == digest;
+    } on FileSystemException {
+      return false;
+    }
+  }
 }
 
 @visibleForTesting

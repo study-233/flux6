@@ -3,6 +3,8 @@ package core
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -19,9 +21,10 @@ const campusPortal = "http://202.204.48.66"
 var errCampusUsage = errors.New("campus usage unavailable")
 
 type campusUsage struct {
-	IPv4MB json.Number `json:"ipv4MB"`
-	IPv6MB json.Number `json:"ipv6MB"`
-	Fen    *int64      `json:"balanceFen"`
+	AccountKey string      `json:"accountKey"`
+	IPv4MB     json.Number `json:"ipv4MB"`
+	IPv6MB     json.Number `json:"ipv6MB"`
+	Fen        *int64      `json:"balanceFen"`
 }
 
 func currentCampusUsage() (*campusUsage, error) {
@@ -77,7 +80,9 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 			return nil, errCampusUsage
 		}
 	}
-	usage := &campusUsage{IPv4MB: flow.Data.V4, IPv6MB: flow.Data.V6}
+	// Allow the dashboard to separate portal counters without sending the UID over IPC.
+	key := sha256.Sum256([]byte("ustb:" + account))
+	usage := &campusUsage{AccountKey: hex.EncodeToString(key[:]), IPv4MB: flow.Data.V4, IPv6MB: flow.Data.V6}
 	if status.Fsele == "1" {
 		fee, err := status.Fee.Int64()
 		if err != nil {

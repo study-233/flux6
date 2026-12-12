@@ -152,6 +152,12 @@ void main() {
         expect(profile.url, url);
         expect(profile.overrides.warpProfileId, 42);
         expect(container.read(currentProfileIdProvider), profile.id);
+        body = 'proxies: [{name: unsupported, type: hysteria2}]';
+        await expectLater(
+          action.updateProfile(profile),
+          throwsA(isA<MessageException>()),
+        );
+        expect((await savedProxies(profile)).single['name'], 'Tokyo');
         body = 'proxies: [{name: local, type: direct}]';
         await expectLater(
           action.updateProfile(profile),
@@ -182,6 +188,22 @@ void main() {
       ]);
       verify(() => core.validateConfig(any())).called(1);
     });
+
+    test(
+      'a normal import keeps a protocol excluded from WARP chains',
+      () async {
+        const link = 'hysteria2://test@node.example:443#Tokyo';
+        decodesTo(link, [
+          {'type': 'hysteria2', 'name': 'Tokyo', 'server': 'node.example'},
+        ]);
+        await container
+            .read(profilesActionProvider.notifier)
+            .addProfileFromLink(link);
+        final profile = container.read(profilesProvider).single;
+        expect(profile.overrides.warpProfileId, isNull);
+        expect((await savedProxies(profile)).single['type'], 'hysteria2');
+      },
+    );
 
     test('names an unnamed proxy after its server', () async {
       const link = 'ss://YWVzLTEyOC1nY206cGFzcw@ss.example.com:8388';

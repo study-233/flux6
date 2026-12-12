@@ -967,6 +967,14 @@ GitHub Latest 已切换到 0.2.2。公开标签指向验收提交 `95751a4`，�
 
 README 的 DONE 已说明订阅出口的添加入口、两跳节点的切换、卡片排列及校园网用量。官网使用此次公开附件的元数据生成下载链接，并提供中英文更新日志。macOS 0.2.x 客户端从 GitHub Release 获取 DMG，0.1.x 的 Sparkle 通道继续服务旧宿主。[README 更新](https://github.com/study-233/flux6/pull/45)
 
+## 2026-12-02 · 主工作区编译缓存清理
+
+按[开发指南](README.md#签名和缓存)预览并清理 `compile` 组。5 个目录共占 15.40 GiB，包括 Go 编译缓存、macOS 构建和模块缓存，以及公共 Flutter 工程的 `build` 和 `.dart_tool`。清理后再次预览为 0 项。按目录占用扣除本地归档，估算净减少 14.98 GiB。
+
+仪表盘验收脚本、截图、日志、Gradle 测试报告及发行调试符号已归档到 `build/retained-evidence/local-cleanup-20261202/build-evidence.tar.gz`。归档保留仓库相对路径，329 个普通文件的 SHA-256 和 34 个符号链接的目标均与原件一致。同目录的 `contents.json` 和 `compile.json` 分别记录文件摘要与清理清单。保留 17 个历史工作树、工具链，以及含运行配置或凭据夹具的探针。
+
+清理前后，本地 0.2.2 的 7 个发行附件均与[发布清单](../../site/release.json)的大小和 SHA-256 相符。本次只验证本地清理与发行文件完整性，未重新构建客户端或进行实机验收。
+
 ## 2026-12-04 · 流量历史损坏恢复
 
 Windows 的 `save traffic usage: invalid character '\x00' looking for beginning of value` 已用合成文件复现。旧核心在关闭临时文件后立即替换流量历史，缺少显式刷盘。系统故障可能使缓存中的数据丢失，现场日志只能证明 JSON 解码遇到了空字节。[Windows 文件缓存](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching)
@@ -974,3 +982,33 @@ Windows 的 `save traffic usage: invalid character '\x00' looking for beginning 
 共享核心在替换流量历史前同步文件，并在保存后更新同目录的 `traffic-usage.json.last-good`。读取损坏历史时，核心先逐字节备份到 `traffic-usage.json.corrupt-<SHA256>.bak`，再按月份、统计模式和上下行方向恢复完整数值。与快照重叠的计数取较大值。全零且没有快照时会重新开始统计，备份失败则保留原件和内存里的增量供重试。
 
 嵌套 Go 核心全量测试及 vet 通过。macOS arm64 核心通过隔离 IPC 验证首次读取和重启后的本月、累计及仅代理读数。Windows x64 核心和测试程序、Android arm64 Go 移动包均已交叉编译。Windows 实机运行、断电场景和安装包验收仍待验证。
+
+## 2026-12-12 · WARP 自动恢复、流量历史与北科大用量
+
+基于 `da1fa8a`（含 [#47](https://github.com/study-233/flux6/pull/47)）。在固定版本 Clash.Meta 的 [URLTest](../../apps/android/core/Clash.Meta/adapter/outboundgroup/urltest.go) 增加[自动恢复补丁](../../apps/android/core/Clash.Meta/adapter/outboundgroup/warp_recovery.go)。内置自动选择组的当前 MASQUE 入口在一分钟内连续三次建连失败后，下一次选点优先避开该入口一分钟。没有可用候选时限制健康检查频率。手动指定的入口保持不变。流量历史在只读启动时也会将恢复出的计数写回快照，覆盖未启动会话即退出后主文件再次损坏的情况。
+
+三端共用的 `freev6.campusUsage` 响应增加账号摘要，Flutter 按本机加盐标识隔离当前账号的采样。北科大卡片支持前台刷新、每日和每月增量、7 天和 30 天门户读数、套餐额度和卡片提醒。周期、缺测和计数回退的处理见[客户端说明](../../apps/android/FREEV6.md)。七种语言的 ARB 已用工程的 `flutter gen-l10n` 重新生成。
+
+嵌套 Go 核心和选点包的测试、vet、选点并发检测通过。Windows x64 核心和测试程序、Android arm64 移动包交叉编译通过。Flutter 3.50.1 离线锁定依赖、静态分析和 503 项相关测试通过，其中包含 macOS 隔离桌面 IPC 测试。校园网详情页用圆环表示已用比例，柱状图支持点击和横向拖动选日，用量提醒移到工具栏。用合成数据检查了窄屏、大字体、紧凑卡片、明暗主题、7 天和 30 天趋势、缺测、首条采样及提醒表单。未运行真实校园网或 WARP 链路，也未进行签名、安装、断电或移动设备后台验收。
+
+Flutter 全量套件通过 5,389 项，默认跳过 2 项（桌面 IPC 已单独启用，另一个用例依赖着色器支持），1 项失败。`test/providers/action_test.dart` 中的远程更新失败用例在读取缓存目录时缺少 Flutter 绑定或 path_provider 插件。在未修改的 `da1fa8a` 源码上单独运行该文件也复现了绑定初始化失败。本次未改动配置更新逻辑或该测试。
+
+## 2026-12-12 · 跟进 FreeV6 0.5.7 的高优先级改动
+
+基于 Flux6 `da1fa8a` 对照[原作者上游变更](https://github.com/evansrrr/free-v6/compare/e5b5b64...dbf58df)，在 0.2.x 的 Flutter 应用和现有 Windows 服务中分别接入。未合并上游历史，未换用 f6-core，也未修改旧版宿主。
+
+- [更新清单](../releases/in-app-updates.md)使用已有 Flux6 Ed25519 公钥校验标签和安装包摘要，下载只跟随允许的 HTTPS 跳转。Android 改为应用内下载。Windows 和 Android 在安装前复核文件，macOS 校验后只读挂载 DMG。签名工具仅用临时测试密钥验证。
+- Windows 服务在启动核心前、确认退出后和异常退出回收时，按 Flux6 默认网卡 GUID、别名、断开状态和路由属性清理残留项。清理失败保留会话以便重试。无法确认归属时跳过，不改用户网卡 DNS。
+- [WARP 出口](../../apps/android/FREEV6.md)过滤不兼容的节点和失效分组，普通导入保留原有协议范围。主线也能复现普通订阅刷新失败测试意外初始化桌面路径插件的问题，现用模拟核心隔离并校验实际下载异常。
+
+Flutter 3.50.1 锁定依赖与分析通过，全套 5395 项通过、2 项按环境跳过。单独指定本次生成的 Rust 动态库目录后，macOS 离线 IPC 测试通过，另一项依赖当前测试后端不支持的着色器。Rust 服务 42 项测试、格式检查、Windows x64 MSVC 目标 cargo check 与 Clippy、仓库与发布来源检查、9 项维护测试通过。未用正式私钥签名，未发布或安装应用。实际 Windows 残留路由清理、三端升级和真实网络连接尚未实机验证。
+
+## 2026-12-12 · Flux6 0.2.3 本地合并与发布准备
+
+以本地 `main` 的 `da1fa8a` 为基线。合并提交 `b935b6d` 收录了 `feat/recovery-campus-usage`、`fix/upstream-high-priority` 和 `chore/local-cleanup-20261202` 的工作区快照。三个原工作区的文件及暂存状态保持不变。已核对两份功能改动共同涉及的 17 个文件，七种语言按合并后的 ARB 重新生成，产物与合并结果一致。
+
+Flutter 首轮全量测试中，模拟下载失败时缓存的 HTTP 客户端使同一测试进程内 5 个图标集用例收到 HTTP 400。改为在创建客户端前模拟离线后，原分组和独立用例共 189 项通过。Flutter 3.50.1 锁定依赖与静态分析通过，全量复测 5,400 项通过、2 项跳过。macOS 桌面 IPC 用例已用离线夹具单独启用并通过，剩余用例需要当前测试后端不支持的着色器。
+
+根 Go 模块、嵌套核心及选点包的测试与 vet、选点竞态检测、Android arm64 移动包与 Windows x64 核心和测试程序交叉编译均通过。Android 应用和服务共 102 项单元测试、Rust 服务 42 项测试、Windows x64 MSVC 目标检查与 Clippy 通过。仓库、文档链接、维护测试、图标、发布来源、Web 模块及官网静态构建通过。
+
+[0.2.3 发行说明](../releases/v0.2.3.md)已备好。macOS 与 Android 构建号为 2026121201，Windows 为 6。发布前需用同一提交构建并验收安装包和源码，生成[签名更新清单](../releases/in-app-updates.md)并保留 Windows 的 `version.json`。本次没有签名打包、实机安装升级或真实网络验收，官网仍指向 0.2.2。

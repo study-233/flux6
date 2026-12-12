@@ -57,6 +57,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ustbUnavailable => '无法读取用量，请连接北科大校园网后重试。';
 
   @override
+  String get ustbAlerts => '用量提醒';
+
+  @override
+  String get ustbQuota => 'IPv4 额度 (MB)';
+
+  @override
+  String get ustbThreshold => 'IPv4 预警 (MB)';
+
+  @override
+  String get ustbMinimum => '余额下限（元）';
+
+  @override
+  String get ustbAlertTip => '留空关闭对应提醒。';
+
+  @override
+  String get ustbInvalid => '流量请填正整数，余额不能为负，预警值不能超过套餐额度。';
+
+  @override
+  String get ustbWarning => 'IPv4 用量已达预警值';
+
+  @override
+  String get ustbExceeded => 'IPv4 套餐额度已用完';
+
+  @override
+  String get ustbLow => '校园网余额不足';
+
+  @override
+  String get ustbToday => '今日';
+
+  @override
+  String get ustbSeven => '7 天';
+
+  @override
+  String get ustbThirty => '30 天';
+
+  @override
+  String get ustbRemaining => 'IPv4 剩余';
+
+  @override
+  String get ustbDay => '当日';
+
+  @override
+  String get ustbMonth => '当月';
+
+  @override
   String get trafficUsage => '流量统计';
 
   @override
@@ -4290,7 +4335,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpExitLink => '订阅或节点链接';
 
   @override
-  String get warpExitEmpty => '链接中没有可用的代理节点';
+  String get warpExitEmpty =>
+      '没有兼容的 WARP 出口节点。支持 SS、SSR、SOCKS5、HTTP、VMess、VLESS、Trojan 和 AnyTLS。';
 
   @override
   String get warpProfile => '生成 WARP 配置';

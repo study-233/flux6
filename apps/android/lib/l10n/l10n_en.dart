@@ -58,6 +58,52 @@ class AppLocalizationsEn extends AppLocalizations {
       'Campus portal unavailable. Connect to the USTB network and retry.';
 
   @override
+  String get ustbAlerts => 'Usage alerts';
+
+  @override
+  String get ustbQuota => 'IPv4 allowance (MB)';
+
+  @override
+  String get ustbThreshold => 'IPv4 warning (MB)';
+
+  @override
+  String get ustbMinimum => 'Low balance (¥)';
+
+  @override
+  String get ustbAlertTip => 'Leave a field blank to turn off its alert.';
+
+  @override
+  String get ustbInvalid =>
+      'Enter positive whole MB values and a nonnegative balance. The warning cannot exceed the allowance.';
+
+  @override
+  String get ustbWarning => 'IPv4 warning level reached';
+
+  @override
+  String get ustbExceeded => 'IPv4 allowance reached';
+
+  @override
+  String get ustbLow => 'Low campus balance';
+
+  @override
+  String get ustbToday => 'Today';
+
+  @override
+  String get ustbSeven => '7 days';
+
+  @override
+  String get ustbThirty => '30 days';
+
+  @override
+  String get ustbRemaining => 'IPv4 left';
+
+  @override
+  String get ustbDay => 'Day';
+
+  @override
+  String get ustbMonth => 'Month';
+
+  @override
   String get trafficUsage => 'Traffic usage';
 
   @override
@@ -4560,7 +4606,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warpExitLink => 'Subscription or proxy link';
 
   @override
-  String get warpExitEmpty => 'No usable proxy nodes in this link';
+  String get warpExitEmpty =>
+      'No compatible WARP exit. Supported types include SS, SSR, SOCKS5, HTTP, VMess, VLESS, Trojan and AnyTLS.';
 
   @override
   String get warpProfile => 'Generate WARP profile';
