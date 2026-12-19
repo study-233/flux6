@@ -1061,3 +1061,13 @@ Android 应用及服务 JVM 单元测试 103 项、嵌套 Go 核心测试与 vet
 [跨平台复验](https://github.com/study-233/flux6/actions/runs/50490853258)覆盖规则集改址和缓存清理。Flutter 全量测试通过 5,415 项、2 项按环境跳过，macOS arm64 构建、离线 IPC 和 342 项重点测试通过。Android arm64 调试包构建和 103 项单元测试、Windows 原生 Rust 网络测试、嵌套 Go 测试、vet 与竞态检测均通过。[Windows 安装包验证](https://github.com/study-233/flux6/actions/runs/50490860368)覆盖离线 IPC、更新清单、安装、快捷方式、核心摘要与卸载。一次性验证工作流未并入主线。
 
 [0.2.4 发行说明](../releases/v0.2.4.md)和三端版本元数据已准备。macOS 与 Android 构建号为 2026121901，Windows 为 7。正式安装包须从本次候选提交构建，并与源码、签名更新清单和兼容旧版 Windows 的清单一起核对。未做真实隧道、手机切网及覆盖升级验收。正式发布前保留 0.2.3 的公开下载入口。
+
+## 2026-12-20 · 正式发布 Flux6 0.2.4
+
+[版本 PR #51](https://github.com/study-233/flux6/pull/51) 合入 `main` 后，[主线 CI](https://github.com/study-233/flux6/actions/runs/50515726753) 通过。合并提交 `c93a96f` 的文件与构建提交 `154cbd4` 一致。[v0.2.4](https://github.com/study-233/flux6/releases/tag/v0.2.4) 指向构建提交，已设为 Latest。官网和发行日志沿用 GitHub 的 UTC 发布日期 2026-12-19。
+
+macOS 和 Android 的签名证书与 0.2.3 一致。macOS 验证了 DMG、模拟拖拽副本、ZIP 解包和成品核心的离线 IPC。Android 验证了 APK 签名、包名、架构和构建号。[Windows 发行工作流](https://github.com/study-233/flux6/actions/runs/50493821004) 在临时环境验证了安装、快捷方式、版本、核心摘要、旧版更新清单和卸载。
+
+客户端验签代码核验了三端安装包。GitHub 公开的 8 个附件大小和 SHA-256 均与本地一致。两份公开清单已完整下载比对，其余附件已比对首段。官网按公开元数据同步下载入口、双语日志和升级提示。0.2.x 使用签名更新清单，保留 0.1.x 的 Sparkle 通道。
+
+未做 Apple 公证、真实联网或真机覆盖升级。旧版 Windows 源码重建脚本的补丁测试在 0.2.3 和 0.2.4 均失败，当前统一客户端打包流程不调用这套脚本。

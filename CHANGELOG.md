@@ -1,6 +1,6 @@
 # Changelog
 
-## Flux6 [0.2.4] - 待发布
+## Flux6 [0.2.4] - 2026-12-19
 
 分时流量统计、可选的历史排行、连接筛选、订阅与规则集刷新修复，以及 Android 和 Windows 切网改进见[发行说明](docs/releases/v0.2.4.md)。
 
