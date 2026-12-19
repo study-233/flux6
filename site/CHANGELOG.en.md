@@ -1,5 +1,20 @@
 # Flux6 releases
 
+## v0.2.4 (2026-12-19)
+
+**Features**
+
+- Open traffic statistics on the dashboard to compare proxied and direct traffic by day, week or month. Tap or drag across the chart to see uploads and downloads by hour or day.
+- Rankings show active connections by default. Keep 7 or 30 days of history on your device to search by app, domain or node and see usage trends.
+- The memory card now shows recent usage and the peak value. The exit IP check displays a score out of 100 when enough information is available.
+- Search nodes by provider and filter connections by destination port, ASN or region. The connection path now includes the destination address and port.
+
+**Bug Fixes**
+
+- A subscription refresh no longer overwrites edits or restores a deleted profile. Changing a rule set URL clears the old cache.
+- Android ignores late DNS updates from the previous network. You can retry an update immediately after cancelling installation.
+- Windows ignores Teredo address renewals to avoid unnecessary network resets.
+
 ## v0.2.3 (2026-12-12)
 
 **Features**

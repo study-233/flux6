@@ -1,16 +1,12 @@
 # 应用内更新
 
-三端当前 Latest 为 [Flux6 0.2.3](v0.2.3.md)。从 0.2.0、0.2.1 或 0.2.2 升级会保留配置、凭据和用量历史。从 0.1.x 直接升级前，请断开连接并退出旧版，首次运行会清空旧数据。
+三端当前 Latest 为 [Flux6 0.2.4](v0.2.4.md)。从 0.2.0 至 0.2.3 升级会保留配置、凭据和用量历史。从 0.1.x 直接升级前，请断开连接并退出旧版，首次运行会清空旧数据。
 
-| 平台 | 0.2.3 build | 本次升级路径 |
+| 平台 | 0.2.4 build | 本次升级路径 |
 | --- | --- | --- |
-| macOS arm64 | 2026121201 | 0.2.x 客户端从 GitHub Release 获取 DMG。也可手动覆盖安装到「应用程序」。从 0.1.x 跨代升级请使用 DMG，旧 Sparkle 清单仅适用于 Swift/XPC 宿主。 |
-| Android arm64 | 2026121201 | 使用正式 APK 覆盖安装，系统会核验签名。 |
-| Windows x64 | 6 | 安装版使用 EXE，便携版使用 ZIP。0.1.3 客户端可从 Latest 的 `version.json` 读取安装包地址及 SHA-256。 |
-
-## 0.2.4 发布准备
-
-[Flux6 0.2.4](v0.2.4.md) 的 macOS 和 Android 构建号为 `2026121901`，Windows 构建号为 `7`。0.2.3 客户端会验证 `Flux6-0.2.4-update.json`，应在同一草稿中核对 APK、DMG、安装版 EXE 和 Windows 的 `version.json`。公开发布前保留当前 Latest 和下载链接。
+| macOS arm64 | 2026121901 | 0.2.x 客户端从 GitHub Release 获取 DMG。也可手动覆盖安装到「应用程序」。从 0.1.x 跨代升级请使用 DMG，旧 Sparkle 清单仅适用于 Swift/XPC 宿主。 |
+| Android arm64 | 2026121901 | 使用正式 APK 覆盖安装，系统会核验签名。 |
+| Windows x64 | 7 | 安装版使用 EXE，便携版使用 ZIP。0.1.3 客户端可从 Latest 的 `version.json` 读取安装包地址及 SHA-256。 |
 
 ## 统一客户端的签名更新清单（0.2.3 起）
 
