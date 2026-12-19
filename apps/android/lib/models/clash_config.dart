@@ -235,7 +235,15 @@ abstract class Proxy with _$Proxy {
 }
 
 extension ProxyExt on Proxy {
-  List<String> get searchFields => [name, type];
+  static final _searchTexts = Expando<String>();
+
+  List<String> get searchFields => [name, type, ?providerName];
+
+  bool matchesSearch(SearchQuery query) =>
+      query.isEmpty ||
+      query.matchesText(
+        _searchTexts[this] ??= SearchQuery.textOf(searchFields),
+      );
 }
 
 /// The `type` values `adapter.ParseProxy` accepts, in its own order.

@@ -155,18 +155,7 @@ extension ProfileExtension on Profile {
 
   String get updatingKey => 'profile_$id';
 
-  Future<Profile?> checkAndUpdateAndCopy({
-    required ValidateConfig validate,
-  }) async {
-    if (type != ProfileType.url) {
-      return null;
-    }
-    final mFile = await _getFile(false);
-    if (await mFile.exists()) {
-      return null;
-    }
-    return update(validate: validate);
-  }
+  Future<bool> get hasFile async => (await _getFile(false)).exists();
 
   Future<File> _getFile([bool autoCreate = true]) async {
     final path = await appPath.getProfilePath(id.toString());
@@ -182,8 +171,15 @@ extension ProfileExtension on Profile {
     return _getFile();
   }
 
-  Future<Profile> update({required ValidateConfig validate}) async {
+  Future<Profile> update({required ValidateConfig validate}) async =>
+      (await refresh(validate: validate, accept: () => true))!;
+
+  Future<Profile?> refresh({
+    required ValidateConfig validate,
+    required bool Function() accept,
+  }) async {
     final response = await request.getFileResponseForUrl(url);
+    if (!accept()) return null;
     final disposition = response.headers.value('content-disposition');
     final userinfo = response.headers.value('subscription-userinfo');
     return copyWith(
@@ -192,15 +188,30 @@ extension ProfileExtension on Profile {
         defaultLabel,
       ]),
       subscriptionInfo: SubscriptionInfo.formHString(userinfo),
-    ).saveFile(
+    )._saveFile(
       decompressUnlabeled(response.data ?? Uint8List(0)),
       validate: validate,
+      accept: accept,
     );
   }
 
   Future<Profile> saveFile(
     Uint8List bytes, {
     required ValidateConfig validate,
+    void Function()? onWrite,
+  }) async => (await _saveFile(
+    bytes,
+    validate: validate,
+    accept: () {
+      onWrite?.call();
+      return true;
+    },
+  ))!;
+
+  Future<Profile?> _saveFile(
+    Uint8List bytes, {
+    required ValidateConfig validate,
+    required bool Function() accept,
   }) async {
     final target = await _getFile(false);
     await target.parent.create(recursive: true);
@@ -211,6 +222,7 @@ extension ProfileExtension on Profile {
       if (await validate(candidate.path, ageSecretKey) case final issue?) {
         throw MessageException(issue);
       }
+      if (!accept()) return null;
       await candidate.rename(target.path);
     } finally {
       await staging.delete(recursive: true);

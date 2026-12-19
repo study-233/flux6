@@ -105,6 +105,74 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trafficUsage => 'トラフィック統計';
 
   @override
+  String get usageDay => '日';
+
+  @override
+  String get usageWeek => '週';
+
+  @override
+  String get usageMonth => '月';
+
+  @override
+  String get usageProxy => 'プロキシ';
+
+  @override
+  String get usagePrevious => '前の期間';
+
+  @override
+  String get usageNext => '次の期間';
+
+  @override
+  String get usagePartial => '過去の通信量は合計のみに含まれます。';
+
+  @override
+  String get usageFailed => '通信量を更新できませんでした';
+
+  @override
+  String get usageShare => 'プロキシの割合';
+
+  @override
+  String get usageLive => '接続中の通信量ランキング';
+
+  @override
+  String get usageHistory => '通信量の履歴';
+
+  @override
+  String get usageRetention => 'ランキングの保存期間';
+
+  @override
+  String get usageKeepHint =>
+      'アプリ名、ドメイン、ノード名ごとの通信量を日別にこの端末だけに保存します。オフにするとランキングが消去され、合計は残ります。';
+
+  @override
+  String get usageErase => 'ランキング履歴を消去';
+
+  @override
+  String get usageEraseConfirm => '保存期間外のランキングを削除しますか？合計は残ります。';
+
+  @override
+  String get usageEraseAll => 'すべてのランキングを削除しますか？合計は残ります。';
+
+  @override
+  String get usageLimited => '一部の接続はランキングの対象外です。合計には含まれます。';
+
+  @override
+  String get usageSince => '記録を有効にした後の通信量のみ';
+
+  @override
+  String get memoryTrend => 'メモリ使用量の推移';
+
+  @override
+  String get usageRankOff => '履歴を有効にする';
+
+  @override
+  String get installPermissionHint =>
+      'このアプリにインストールを許可してから再試行してください。ダウンロードは保持されています。';
+
+  @override
+  String get usageEmpty => 'この期間の通信はありません';
+
+  @override
   String get networkSpeed => 'ネットワーク速度';
 
   @override

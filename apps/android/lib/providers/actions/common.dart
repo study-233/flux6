@@ -68,6 +68,11 @@ class CommonAction extends _$CommonAction {
         _readTraffic(() => _core.getTraffic(onlyStatisticsProxy)),
         _readTraffic(() => _core.getTotalTraffic(onlyStatisticsProxy)),
       ]);
+      if (!ref.mounted ||
+          onlyStatisticsProxy !=
+              ref.read(appSettingProvider).onlyStatisticsProxy) {
+        return;
+      }
       if (traffic != null) {
         ref.read(trafficsProvider.notifier).addTraffic(traffic);
       }
@@ -313,20 +318,44 @@ class CommonAction extends _$CommonAction {
         );
         return;
       }
+      if (system.isAndroid) {
+        final bridge = app;
+        if (bridge == null) return;
+        if (!await bridge.canInstallUpdates()) {
+          if (!ref.mounted ||
+              !identical(download, ref.read(updateDownloadStateProvider))) {
+            return;
+          }
+          final l = currentAppLocalizations;
+          final open = await dialogs.showMessage(
+            title: l.tip,
+            message: TextSpan(text: l.installPermissionHint),
+            confirmText: l.openSettings,
+          );
+          if (open == true && ref.mounted) await bridge.openInstallPermission();
+          return;
+        }
+        if (!ref.mounted ||
+            !identical(download, ref.read(updateDownloadStateProvider))) {
+          return;
+        }
+        final status = await bridge.installPackage(download.path);
+        if (!ref.mounted ||
+            !identical(download, ref.read(updateDownloadStateProvider)) ||
+            keepDownloadedPackage(status)) {
+          return;
+        }
+        await discardUpdate();
+        if (status != null && packageInstallFailed(status)) {
+          await _showUpdateFailure(
+            download.tag,
+            currentAppLocalizations.updateInstallFailed,
+          );
+        }
+        return;
+      }
     } finally {
       _checkingInstaller = false;
-    }
-    if (system.isAndroid) {
-      ref.read(updateDownloadStateProvider.notifier).value = null;
-      final status = await app?.installPackage(download.path);
-      await clearUpdateDownloads();
-      if (status != null && packageInstallFailed(status)) {
-        await _showUpdateFailure(
-          download.tag,
-          currentAppLocalizations.updateInstallFailed,
-        );
-      }
-      return;
     }
     final started = windows?.runas(download.path, '');
     if (started == true) {

@@ -938,6 +938,17 @@ proxy-groups:
       ]);
     });
 
+    test('empty template cannot replace an editable configuration', () async {
+      final action = container.read(profilesActionProvider.notifier);
+      await expectLater(
+        action.readCustomImport(
+          profileId,
+          utf8.encode('proxies: []\nproxy-groups: []\nrules: []'),
+        ),
+        throwsA(isA<MessageException>()),
+      );
+    });
+
     test('reports what it cannot read in the app language', () async {
       final action = container.read(profilesActionProvider.notifier);
 

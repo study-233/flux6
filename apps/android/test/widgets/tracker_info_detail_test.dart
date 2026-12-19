@@ -72,6 +72,7 @@ void main() {
 
     expect(built, 0);
     expect(find.text('1.1.1.1:443'), findsWidgets);
+    expect(find.text('app.example.com:443'), findsWidgets);
   });
 
   testWidgets('a node on the path sets its delay in figures of one width', (

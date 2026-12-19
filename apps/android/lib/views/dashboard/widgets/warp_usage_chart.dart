@@ -1,221 +1,276 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show NumberFormat;
+import 'package:intl/intl.dart';
 
 import '../style.dart';
-import 'card.dart';
-import 'traffic.dart';
-
-Color usageUploadColor(BuildContext context) =>
-    TrafficDirection.upload.colorOf(context);
-
-Color usageDownloadColor(BuildContext context) =>
-    TrafficDirection.download.colorOf(context);
 
 class UsageRing extends StatelessWidget {
-  const UsageRing({
-    super.key,
-    required this.traffic,
-    required this.size,
-    this.center,
-  });
-
-  final Traffic? traffic;
-  final double size;
-  final Widget? center;
+  const UsageRing({super.key, required this.sample});
+  final UsageSlice? sample;
 
   @override
   Widget build(BuildContext context) {
-    final sample = traffic;
-    final total = sample?.speed ?? 0;
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(
-        painter: _SplitRingPainter(
-          uploadFraction: total > 0
-              ? (sample!.up / total).clamp(0.0, 1.0)
-              : null,
-          upload: usageUploadColor(context),
-          download: usageDownloadColor(context),
-          track: DashboardColors.of(context).track,
-        ),
-        child: center == null
-            ? null
-            : Center(
-                child: FractionallySizedBox(
-                  widthFactor: 0.70,
-                  heightFactor: 0.64,
-                  child: Center(child: center),
-                ),
+    final labels = context.appLocalizations;
+    final value = sample;
+    final ratio = value == null || value.all.speed <= 0
+        ? null
+        : value.proxied / value.all.speed;
+    final text = ratio == null
+        ? '—'
+        : NumberFormat.percentPattern(
+            Localizations.localeOf(context).toString(),
+          ).format(ratio);
+    final colors = DashboardColors.of(context);
+    return Semantics(
+      label: labels.usageShare,
+      value: text,
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 82,
+        child: CustomPaint(
+          painter: _Ticks(
+            ratio,
+            context.colorScheme.primary,
+            ratio == null ? colors.track : colors.series2,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    text,
+                    style: DashboardText.figure(context, AppTextStyle.headline),
+                  ),
+                  Text(labels.usageProxy, style: DashboardText.label(context)),
+                ],
               ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _SplitRingPainter extends CustomPainter {
-  const _SplitRingPainter({
-    required this.uploadFraction,
-    required this.upload,
-    required this.download,
-    required this.track,
-  });
-
-  final double? uploadFraction;
-  final Color upload;
-  final Color download;
-  final Color track;
-
+class _Ticks extends CustomPainter {
+  const _Ticks(this.ratio, this.active, this.inactive);
+  final double? ratio;
+  final Color active;
+  final Color inactive;
   @override
   void paint(Canvas canvas, Size size) {
-    final side = size.shortestSide;
-    if (side <= 0) return;
-    final stroke = side * 0.092;
-    final radius = (side - stroke) / 2;
     final center = size.center(Offset.zero);
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final brush = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    final fraction = uploadFraction;
-    if (fraction == null || fraction == 0 || fraction == 1) {
-      canvas.drawOval(
-        rect,
-        brush
-          ..color = fraction == null
-              ? track
-              : fraction == 0
-              ? download
-              : upload,
-      );
-      return;
-    }
-
-    const turn = 2 * math.pi;
-    const top = -math.pi / 2;
-    final split = turn * fraction;
-    final gap = math.min(4 / radius, math.min(split, turn - split) * 0.2);
-    final capAngle = math.asin(stroke / (2 * radius));
-
-    void drawPart(double start, double angle, Color color) {
-      final visible = angle - gap;
-      if (visible <= 2 * capAngle) {
-        // A full-width round cap would overstate a tiny nonzero transfer.
-        final midpoint = start + angle / 2;
-        final position = center + Offset.fromDirection(midpoint, radius);
-        canvas.drawCircle(
-          position,
-          radius * math.sin(visible / 2),
-          Paint()..color = color,
-        );
-        return;
-      }
-      canvas.drawArc(
-        rect,
-        start + gap / 2 + capAngle,
-        visible - 2 * capAngle,
-        false,
-        brush..color = color,
+    final r = size.shortestSide / 2;
+    final paint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.3;
+    const ticks = 60;
+    final count = ((ratio ?? 0) * ticks).round();
+    for (var i = 0; i < ticks; i++) {
+      final angle = 2 * math.pi * i / ticks - math.pi / 2;
+      canvas.drawLine(
+        center + Offset.fromDirection(angle, r - 9),
+        center + Offset.fromDirection(angle, r - 1.5),
+        paint..color = i < count ? active : inactive,
       );
     }
-
-    drawPart(top, split, upload);
-    drawPart(top + split, turn - split, download);
   }
 
   @override
-  bool shouldRepaint(_SplitRingPainter oldDelegate) =>
-      uploadFraction != oldDelegate.uploadFraction ||
-      upload != oldDelegate.upload ||
-      download != oldDelegate.download ||
-      track != oldDelegate.track;
+  bool shouldRepaint(_Ticks old) =>
+      old.ratio != ratio || old.active != active || old.inactive != inactive;
 }
 
-class UsageLegend extends StatelessWidget {
-  const UsageLegend({
+class UsageBars extends StatelessWidget {
+  const UsageBars({
     super.key,
-    required this.traffic,
-    this.direction = Axis.vertical,
-  });
+    required this.data,
+    required this.period,
+    required this.onlyProxy,
+    this.selected,
+    this.onSelect,
+  }) : _first = null,
+       _bars = null;
+  const UsageBars.breakdown({
+    super.key,
+    required DateTime first,
+    required List<UsageSlice> bars,
+    required this.period,
+    required this.onlyProxy,
+    this.onSelect,
+    this.selected,
+  }) : _first = first,
+       _bars = bars,
+       data = null;
 
-  final Traffic? traffic;
-  final Axis direction;
+  final DateTime? _first;
+  final List<UsageSlice>? _bars;
+  final TrafficTimeline? data;
+  final UsagePeriod period;
+  final bool onlyProxy;
+  final int? selected;
+  final ValueChanged<int?>? onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final percent = NumberFormat.percentPattern(
-      Localizations.localeOf(context).toString(),
-    );
-    final data = traffic;
-    final total = data?.speed ?? 0;
-    final entries = <Widget>[];
-    for (final series in TrafficDirection.values) {
-      final amount = data == null ? null : series.of(data);
-      final value = amount == null ? '—' : dashboardTraffic(amount);
-      final fraction = total > 0 ? amount! / total : null;
-      final share = switch (fraction) {
-        null => null,
-        > 0 && < 0.01 => '<${percent.format(0.01)}',
-        > 0.99 && < 1 => '>${percent.format(0.99)}',
-        _ => percent.format(fraction),
-      };
-      final label = series.labelOf(context);
-      entries.add(
-        Semantics(
-          label: [
-            label,
-            amount == null ? context.appLocalizations.noData : value,
-            ?share,
-          ].join(', '),
-          excludeSemantics: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    final samples = _bars ?? data?.bars;
+    final first = _first ?? data?.first;
+    final daily = period == UsagePeriod.day;
+    final count = samples?.length ?? 7;
+    final colors = DashboardColors.of(context);
+    final peak =
+        samples?.fold<num>(
+          0,
+          (v, b) => math.max(v, b.shown(onlyProxy).speed),
+        ) ??
+        0;
+    final locale = Localizations.localeOf(context).toString();
+    final week = DateFormat.E(locale);
+    final day = DateFormat.MMMd(locale);
+    final today = context.appLocalizations.ustbToday;
+    return LayoutBuilder(
+      builder: (context, room) {
+        final slot = room.maxWidth / count;
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final axis = math.min(room.maxHeight, 21 * scale);
+        final height = room.maxHeight - axis;
+        final bars = <Widget>[];
+        for (var i = 0; i < count; i++) {
+          final part = samples?[i];
+          final amount = part?.shown(onlyProxy).speed ?? 0;
+
+          final date = first == null
+              ? null
+              : DateTime(first.year, first.month, first.day + i);
+          final active = selected == null || selected == i;
+          final alpha = active ? 1.0 : 0.30;
+          final barHeight = amount <= 0 || peak == 0
+              ? math.min(height, 3.0)
+              : math.min(height, math.max(4.0, height * amount / peak));
+          final fraction = onlyProxy
+              ? 1.0
+              : amount <= 0
+              ? 0.0
+              : part!.proxied / amount;
+          final label = switch (period) {
+            UsagePeriod.day =>
+              i % (slot >= 18 * scale ? 3 : 6) == 0 ? '$i' : '',
+            UsagePeriod.week => date == null ? '' : week.format(date),
+            UsagePeriod.recent =>
+              date == null
+                  ? ''
+                  : i == 6 && slot >= 34 * scale
+                  ? today
+                  : '${date.day}',
+            UsagePeriod.month =>
+              i % (slot >= 12 * scale ? 5 : 7) == 0 && i < count - 1
+                  ? '${i + 1}'
+                  : '',
+          };
+          final name = date == null
+              ? ''
+              : daily
+              ? '$i:00 – ${i + 1}:00'
+              : day.format(date);
+          final canSelect = onSelect != null && amount > 0;
+          final bar = Column(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Row(
-                spacing: 5,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: series.colorOf(context),
-                      shape: BoxShape.circle,
+              ClipRSuperellipse(
+                borderRadius: AppRadius.all(math.min(5, slot / 6)),
+                child: SizedBox(
+                  width: math.min(36, slot * (count == 7 ? 0.62 : 0.72)),
+                  height: barHeight,
+                  child: ColoredBox(
+                    color: amount == 0
+                        ? colors.track
+                        : colors.series2.withValues(alpha: alpha),
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ColoredBox(
+                        color: context.colorScheme.primary.withValues(
+                          alpha: alpha,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: amount == 0 ? 0 : barHeight * fraction,
+                        ),
+                      ),
                     ),
-                    child: const SizedBox.square(dimension: 7),
                   ),
-                  Flexible(
-                    child: Text(
-                      [label, ?share].join('  '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              DashboardFitText(
-                value,
-                style: DashboardText.figure(context, AppTextStyle.headline),
+              SizedBox(
+                height: axis,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: OverflowBox(
+                    minWidth: 0,
+                    maxWidth: count == 7 ? slot : slot * 2.0,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: DashboardText.label(
+                          context,
+                          color: selected == i
+                              ? context.colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
-          ),
-        ),
-      );
-    }
-    return direction == Axis.horizontal
-        ? Row(
-            spacing: 10,
-            children: [for (final entry in entries) Expanded(child: entry)],
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: entries,
           );
+          bars.add(
+            Expanded(
+              child: Semantics(
+                label: name,
+                value: part == null
+                    ? context.appLocalizations.noData
+                    : dashboardTraffic(amount),
+                excludeSemantics: true,
+                selected: selected == i,
+                button: canSelect,
+                onTap: canSelect
+                    ? () => onSelect!(selected == i ? null : i)
+                    : null,
+                child: bar,
+              ),
+            ),
+          );
+        }
+        final row = Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: bars,
+        );
+        if (onSelect == null) return row;
+        void select(Offset where, bool toggle) {
+          if (slot <= 0) return;
+          final i = (where.dx / slot).floor().clamp(0, count - 1);
+          if ((samples?[i].shown(onlyProxy).speed ?? 0) <= 0) return;
+          if (toggle || selected != i) onSelect!(selected == i ? null : i);
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapUp: (e) => select(e.localPosition, true),
+          onHorizontalDragUpdate: (e) => select(e.localPosition, false),
+          child: row,
+        );
+      },
+    );
   }
 }

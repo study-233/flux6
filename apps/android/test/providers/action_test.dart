@@ -60,7 +60,7 @@ void main() {
       await _expectDownloadFailure(
         () => container
             .read(profilesActionProvider.notifier)
-            .updateProfile(edited),
+            .saveAndRefresh(edited),
       );
 
       final profile = container.read(profilesProvider).getProfile(original.id);

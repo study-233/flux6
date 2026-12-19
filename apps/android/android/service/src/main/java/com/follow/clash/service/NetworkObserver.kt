@@ -4,8 +4,6 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkCapabilities.TRANSPORT_SATELLITE
-import android.net.NetworkCapabilities.TRANSPORT_USB
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.Handler
@@ -16,21 +14,45 @@ import com.follow.clash.core.Core
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
-import java.util.concurrent.ConcurrentHashMap
+// Older callbacks may deliver properties or loss after a new network won.
+internal class NetworkSelection<N : Any, P> {
+    var selected: N? = null
+        private set
+    var properties: P? = null
+        private set
+    private var published: N? = null
 
-private data class NetworkInfo(
-    @Volatile var losingUntilMillis: Long = 0,
-    @Volatile var dnsList: List<InetAddress> = emptyList(),
-) {
-    val priorityPenalty: Int
-        get() = if (losingUntilMillis > System.currentTimeMillis()) 10 else 0
+    fun available(network: N) {
+        if (selected != network) {
+            selected = network
+            properties = null
+        }
+    }
+
+    fun lost(network: N) {
+        if (selected == network) {
+            selected = null
+            properties = null
+        }
+    }
+
+    fun update(network: N, value: P) {
+        if (selected == network) properties = value
+    }
+
+    fun publish(): Boolean {
+        val next = selected ?: return false
+        val changed = published != null && published != next
+        published = next
+        return changed
+    }
 }
 
 // Outlives every service run: the Core also tests delays and updates providers
 // while stopped, and a `system` nameserver has no upstream until DNS arrives here.
 object NetworkObserver {
 
-    private val networkInfos = ConcurrentHashMap<Network, NetworkInfo>()
+    private val selection = NetworkSelection<Network, LinkProperties>()
     private val connectivity by lazy {
         GlobalState.application.getSystemService<ConnectivityManager>()
     }
@@ -38,45 +60,34 @@ object NetworkObserver {
         Handler(HandlerThread("NetworkObserve").apply { start() }.looper)
     }
     private var currentDnsList = listOf<String>()
-    private var currentNetwork: Network? = null
     private var started = false
 
-    private val request = NetworkRequest.Builder().apply {
-        addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-        addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            addCapability(NetworkCapabilities.NET_CAPABILITY_FOREGROUND)
-        }
-        addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
-    }.build()
+    private val request = NetworkRequest.Builder()
+        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+        .build()
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            networkInfos[network] = NetworkInfo()
-            scheduleUpdateDns()
-        }
-
-        override fun onLosing(network: Network, maxMsToLive: Int) {
-            val info = networkInfos[network] ?: return
-            info.losingUntilMillis = System.currentTimeMillis() + maxMsToLive
-            scheduleUpdateDns()
-            if (maxMsToLive > 0) {
-                handler.postDelayed({
-                    if (networkInfos.containsKey(network)) {
-                        updateDns()
-                    }
-                }, maxMsToLive.toLong() + 50)
+            handler.post {
+                selection.available(network)
+                scheduleUpdateDns()
             }
         }
 
         override fun onLost(network: Network) {
-            networkInfos.remove(network)
-            scheduleUpdateDns()
+            handler.post {
+                selection.lost(network)
+                scheduleUpdateDns()
+            }
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-            networkInfos[network]?.dnsList = linkProperties.dnsServers
-            scheduleUpdateDns()
+            handler.post {
+                selection.update(network, linkProperties)
+                scheduleUpdateDns()
+            }
         }
     }
 
@@ -92,36 +103,25 @@ object NetworkObserver {
     @Synchronized
     fun start() {
         if (started) return
-        runCatching { requireNotNull(connectivity).registerNetworkCallback(request, callback) }
-            .onSuccess { started = true }
+        runCatching {
+            val manager = requireNotNull(connectivity)
+            // On Android P and newer the app's default may be its own VPN.
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    manager.registerBestMatchingNetworkCallback(request, callback, handler)
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ->
+                    manager.requestNetwork(request, callback, handler)
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
+                    manager.registerDefaultNetworkCallback(callback, handler)
+                else -> manager.registerDefaultNetworkCallback(callback)
+            }
+        }.onSuccess { started = true }
             .onFailure { error -> GlobalState.log("Unable to observe networks: $error") }
     }
 
-    private fun networkPriority(entry: Map.Entry<Network, NetworkInfo>): Int {
-        val capabilities = connectivity?.getNetworkCapabilities(entry.key)
-        return when {
-            capabilities == null -> 100
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> 90
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 0
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 1
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                capabilities.hasTransport(TRANSPORT_USB) -> 2
-
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> 3
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 4
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-                capabilities.hasTransport(TRANSPORT_SATELLITE) -> 5
-
-            else -> 20
-        } + entry.value.priorityPenalty
-    }
-
-    @Synchronized
     private fun updateDns() {
-        val preferred = networkInfos.entries.minByOrNull(::networkPriority)
-        val dnsList = preferred
-            ?.value
-            ?.dnsList
+        val link = selection.properties ?: selection.selected?.let { connectivity?.getLinkProperties(it) }
+        val dnsList = link?.dnsServers
             .orEmpty()
             .map { address -> address.asSocketAddressText(DNS_PORT) }
             .distinct()
@@ -129,13 +129,11 @@ object NetworkObserver {
             currentDnsList = dnsList
             Core.updateDNS(dnsList.joinToString(","))
         }
-        val network = preferred?.key ?: return
         // Sockets protected onto the network we left stay bound to it; closing
         // them makes apps reconnect now instead of after a TCP timeout.
-        if (currentNetwork != null && currentNetwork != network) {
+        if (selection.publish()) {
             Core.resetNetwork()
         }
-        currentNetwork = network
     }
 }
 

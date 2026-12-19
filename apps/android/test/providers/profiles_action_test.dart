@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -96,6 +97,77 @@ void main() {
   Future<List<Map>> savedProxies(Profile profile) async {
     final config = loadYaml(await (await profile.file).readAsString()) as Map;
     return [for (final proxy in config['proxies'] as List) proxy as Map];
+  }
+
+  for (final edit in [
+    'save',
+    'delete',
+    'change address',
+    'reject after delete',
+  ]) {
+    test('an outdated download is discarded on $edit', () async {
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) {
+        req.response.write('stale');
+        req.response.close();
+      });
+      final action = container.read(profilesActionProvider.notifier);
+      final profile = Profile.normal(
+        url: 'http://127.0.0.1:${server.port}/config',
+      );
+      action.putProfile(profile);
+      final target = await profile.file;
+      await target.writeAsString('original');
+      final validating = Completer<void>();
+      final finish = Completer<String?>();
+      when(() => core.convertProxies(any())).thenAnswer((_) async => []);
+      when(() => core.validateConfig(any())).thenAnswer((call) async {
+        if (await File(
+              call.positionalArguments.first as String,
+            ).readAsString() ==
+            'stale') {
+          validating.complete();
+          return finish.future;
+        }
+        return null;
+      });
+      final downloading = action.updateProfile(profile, showLoading: true);
+      await validating.future;
+      switch (edit) {
+        case 'save':
+          await action.saveContent(profile, utf8.encode('manual'));
+        case 'delete':
+        case 'reject after delete':
+          await container.read(profilesProvider.notifier).del(profile.id);
+          await target.delete();
+        case 'change address':
+          action.putProfile(
+            profile.copyWith(url: 'https://new.example/config'),
+          );
+      }
+      finish.complete(edit == 'reject after delete' ? 'outdated' : null);
+      await downloading;
+      expect(container.read(updatingKeysProvider), isEmpty);
+      if (edit == 'delete' || edit == 'reject after delete') {
+        expect(await target.exists(), isFalse);
+        expect(container.read(profilesProvider), isEmpty);
+      } else {
+        expect(
+          await target.readAsString(),
+          edit == 'save' ? 'manual' : 'original',
+        );
+        if (edit == 'change address') {
+          expect(
+            container.read(profilesProvider).single.url,
+            'https://new.example/config',
+          );
+        }
+      }
+    });
   }
 
   group('WARP exit imports', () {

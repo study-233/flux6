@@ -106,6 +106,73 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trafficUsage => '트래픽 사용량';
 
   @override
+  String get usageDay => '일';
+
+  @override
+  String get usageWeek => '주';
+
+  @override
+  String get usageMonth => '월';
+
+  @override
+  String get usageProxy => '프록시';
+
+  @override
+  String get usagePrevious => '이전 기간';
+
+  @override
+  String get usageNext => '다음 기간';
+
+  @override
+  String get usagePartial => '이전 트래픽은 합계에만 포함됩니다.';
+
+  @override
+  String get usageFailed => '트래픽 사용량을 새로 고치지 못했습니다';
+
+  @override
+  String get usageShare => '프록시 비율';
+
+  @override
+  String get usageLive => '활성 연결 순위';
+
+  @override
+  String get usageHistory => '누적 트래픽 순위';
+
+  @override
+  String get usageRetention => '순위 보관 기간';
+
+  @override
+  String get usageKeepHint =>
+      '앱, 도메인, 노드 이름별 일일 사용량을 기기에만 저장합니다. 끄면 순위만 지우고 총사용량은 유지합니다.';
+
+  @override
+  String get usageErase => '순위 기록 지우기';
+
+  @override
+  String get usageEraseConfirm => '선택한 기간 밖의 순위 기록을 지울까요? 총사용량은 유지됩니다.';
+
+  @override
+  String get usageEraseAll => '순위 기록을 모두 지울까요? 총사용량은 유지됩니다.';
+
+  @override
+  String get usageLimited => '일부 연결은 순위에서 제외되지만 총사용량에는 포함됩니다.';
+
+  @override
+  String get usageSince => '기록을 켠 이후 사용량만 포함';
+
+  @override
+  String get memoryTrend => '메모리 추이';
+
+  @override
+  String get usageRankOff => '순위 기록 켜기';
+
+  @override
+  String get installPermissionHint => '앱 설치를 허용한 후 다시 시도하세요. 다운로드 파일은 유지됩니다.';
+
+  @override
+  String get usageEmpty => '이 기간에 트래픽이 없습니다';
+
+  @override
   String get networkSpeed => '네트워크 속도';
 
   @override

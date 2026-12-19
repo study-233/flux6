@@ -92,6 +92,24 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('incomplete risk flags do not imply a perfect exit score', () {
+    const partial = IpQuality(
+      ip: _ip,
+      source: IpQualitySource.ipQuery,
+      type: IpType.residential,
+    );
+    expect(partial.score, isNull);
+    final scored = partial.copyWith(
+      riskChecked: true,
+      type: IpType.hosting,
+      isVpn: true,
+      isProxy: true,
+    );
+    expect(scored.score, 40);
+    expect(scored.level, IpQualityLevel.risky);
+    expect(scored.copyWith(isAbuser: true).score, 0);
+    expect(IpQuality.fromJson(scored.toJson()).score, 40);
+  });
   final samples = <IpQualitySource, (Object, IpQuality)>{
     IpQualitySource.identMe: (
       {
@@ -143,6 +161,7 @@ void main() {
       },
       const IpQuality(
         ip: _ip,
+        riskChecked: true,
         source: IpQualitySource.ipQuery,
         type: IpType.mobile,
         organization: 'Example Mobile',
@@ -165,6 +184,7 @@ void main() {
       },
       const IpQuality(
         ip: _ip,
+        riskChecked: true,
         source: IpQualitySource.ipLocate,
         type: IpType.hosting,
         organization: 'Example Leasing',
@@ -191,6 +211,7 @@ void main() {
       },
       const IpQuality(
         ip: _ip,
+        riskChecked: true,
         source: IpQualitySource.proxyCheck,
         type: IpType.business,
         organization: 'Example Business',
@@ -212,6 +233,7 @@ void main() {
       },
       const IpQuality(
         ip: _ip,
+        riskChecked: true,
         source: IpQualitySource.ipApiIs,
         type: IpType.hosting,
         organization: 'VPS ACE',

@@ -20,7 +20,10 @@ enum ConnectionField implements RecordField<TrackerInfo> {
   exit,
   rule,
   net,
-  ip;
+  ip,
+  port,
+  asn,
+  region;
 
   @override
   String get label {
@@ -32,6 +35,9 @@ enum ConnectionField implements RecordField<TrackerInfo> {
       ConnectionField.rule => appLocalizations.rule,
       ConnectionField.net => appLocalizations.protocol,
       ConnectionField.ip => 'IP',
+      ConnectionField.port => appLocalizations.port,
+      ConnectionField.asn => appLocalizations.destinationIPASN,
+      ConnectionField.region => appLocalizations.destinationGeoIP,
     };
   }
 
@@ -47,6 +53,9 @@ enum ConnectionField implements RecordField<TrackerInfo> {
       ],
       ConnectionField.net => [metadata.network],
       ConnectionField.ip => [metadata.destinationIP, metadata.sourceIP],
+      ConnectionField.port => [metadata.destinationPort],
+      ConnectionField.asn => [metadata.destinationIPASN],
+      ConnectionField.region => metadata.destinationGeoIP,
     };
   }
 }

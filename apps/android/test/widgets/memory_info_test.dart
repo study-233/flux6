@@ -21,6 +21,16 @@ import '../helpers/host_scaffold.dart';
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 void main() {
+  test('memory peak rolls off once sixty newer samples arrive', () {
+    final history = MemoryHistory()..record(const MemorySnapshot(app: 100));
+    for (var i = 0; i < 59; i++) {
+      history.record(const MemorySnapshot(app: 30, coreTotal: 20));
+    }
+    expect(history.peak, 100);
+    history.record(const MemorySnapshot(app: 20));
+    expect(history.peak, 50);
+  });
+
   testWidgets('MemoryInfo refreshes only while the app is resumed', (
     tester,
   ) async {
@@ -578,6 +588,8 @@ void main() {
       );
 
       expect(find.byType(MemoryDetailSheet), findsOneWidget);
+      expect(inSheet('Memory trend'), findsOneWidget);
+      expect(inSheet('Peak 16MB'), findsOneWidget);
       expect(inSheet('App'), findsOneWidget);
       expect(find.text('12MB'), findsOneWidget);
       expect(find.text('Resident memory'), findsOneWidget);

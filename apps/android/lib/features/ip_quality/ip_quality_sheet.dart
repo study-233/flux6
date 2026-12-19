@@ -96,6 +96,41 @@ class _IpQualityDetail extends ConsumerWidget {
             style: context.listCaptionStyle,
           ),
         ),
+        if (quality?.score case final score?)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.listInsets.leading,
+              vertical: 14,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(
+                  '${localizations.ipQualityShort}  $score / 100',
+                  style: AppTextStyle.title2.of(context, emphasized: true),
+                ),
+                ClipRSuperellipse(
+                  borderRadius: AppRadius.all(6),
+                  child: ColoredBox(
+                    color: context.colorScheme.surfaceContainerHighest,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FractionallySizedBox(
+                        widthFactor: score / 100,
+                        child: ColoredBox(
+                          color:
+                              quality!.level.color(context) ??
+                              context.colorScheme.primary,
+                          child: const SizedBox(height: 8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         generateSection(
           title: localizations.basicInfo,
           items: [

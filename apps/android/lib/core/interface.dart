@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'desktop/model.dart';
 import 'method.dart';
 import 'spill.dart';
+import 'usage.dart';
 
 typedef CampusUsage = ({
   num ipv4MB,
@@ -43,7 +44,7 @@ abstract class CoreHandlerInterface {
     return await handleWatch(
       onStart: () {
         commonPrint.log(
-          'Invoke method ${method.wireName} ${DateTime.now()} $arguments',
+          'Invoke method ${method.wireName} ${DateTime.now()} ${method == CoreMethod.trafficRanks ? '' : arguments}',
         );
       },
       function: () => invokeMethod(
@@ -349,6 +350,48 @@ abstract class CoreHandlerInterface {
       );
     }, arguments: {'only-proxy': onlyProxy});
   }
+
+  Future<TrafficTimeline> getTrafficTimeline(
+    UsagePeriod period,
+    int offset,
+    bool onlyProxy,
+  ) => _query(
+    CoreMethod.trafficUsage,
+    (data) => TrafficTimeline.fromJson(_json(data), period),
+    arguments: {
+      'only-proxy': onlyProxy,
+      'period': period.name,
+      'offset': offset,
+    },
+  );
+
+  Future<void> setRankHistory(int days) => _command(
+    CoreMethod.trafficRanks,
+    arguments: {'action': 'keep', 'keep': days},
+  );
+
+  Future<void> clearRankHistory() =>
+      _command(CoreMethod.trafficRanks, arguments: {'action': 'clear'});
+
+  Future<UsageRankPage> trafficRanks(
+    UsageRankRange range, {
+    String search = '',
+    int page = 0,
+    String? name,
+  }) => _query(
+    CoreMethod.trafficRanks,
+    (data) => UsageRankPage.fromJson(_json(data)),
+    arguments: {
+      'action': 'list',
+      'first': range.first.toIso8601String().split('T').first,
+      'days': range.days,
+      'group': range.group,
+      'only-proxy': range.onlyProxy,
+      'search': search,
+      'page': page,
+      'name': ?name,
+    },
+  );
 
   Future<void> resetTraffic() => _commandUnobserved(CoreMethod.trafficReset);
 

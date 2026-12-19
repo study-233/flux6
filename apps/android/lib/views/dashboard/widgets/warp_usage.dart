@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/warp_setup.dart';
+import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -9,11 +11,11 @@ import 'package:fl_clash/views/profiles/warp_routing.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import '../layout.dart';
 import '../style.dart';
 import 'card.dart';
-import 'traffic.dart';
 import 'warp_usage_chart.dart';
 import 'warp_usage_details.dart';
 
@@ -29,8 +31,49 @@ class WarpUsageCard extends ConsumerStatefulWidget {
 
 class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
     with WidgetsBindingObserver, ActivePollingMixin<WarpUsageCard> {
-  ({Traffic month, Traffic total})? usage;
-  bool? _onlyProxy;
+  TrafficTimeline? usage;
+  late UsagePeriod period = widget._details
+      ? switch (ref.read(appSettingProvider).usagePeriod) {
+          'week' => UsagePeriod.week,
+          'month' => UsagePeriod.month,
+          _ => UsagePeriod.day,
+        }
+      : UsagePeriod.recent;
+  int offset = 0;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(initializeDateFormatting());
+    ref.listenManual(
+      appSettingProvider.select((v) => v.onlyStatisticsProxy),
+      (_, _) => _reload(),
+    );
+    ref.listenManual(initProvider, (_, ready) {
+      if (ready) {
+        restartPolling();
+      } else {
+        stopPolling();
+        setState(() => failed = true);
+      }
+    });
+  }
+
+  void _reload({UsagePeriod? next, int? from}) {
+    if (next != null && next != period) {
+      ref
+          .read(appSettingProvider.notifier)
+          .update((s) => s.copyWith(usagePeriod: next.name));
+    }
+    setState(() {
+      period = next ?? period;
+      offset = from ?? offset;
+      usage = null;
+      failed = false;
+    });
+    restartPolling();
+  }
 
   @override
   Duration get pollInterval => const Duration(seconds: 5);
@@ -39,14 +82,17 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
   Future<void> poll(PollGuard isCurrent) async {
     if (!ref.read(initProvider)) return;
     final onlyProxy = ref.read(appSettingProvider).onlyStatisticsProxy;
-    final result = await ref
-        .read(coreHandlerProvider)
-        .getTrafficUsage(onlyProxy);
-    if (isCurrent() && (result != usage || _onlyProxy != onlyProxy)) {
+    try {
+      final result = await ref
+          .read(coreHandlerProvider)
+          .getTrafficTimeline(period, offset, onlyProxy);
+      if (!isCurrent()) return;
       setState(() {
         usage = result;
-        _onlyProxy = onlyProxy;
+        failed = false;
       });
+    } on Exception {
+      if (isCurrent() && !failed) setState(() => failed = true);
     }
   }
 
@@ -56,7 +102,7 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
     final onlyProxy = ref.watch(
       appSettingProvider.select((v) => v.onlyStatisticsProxy),
     );
-    final data = _onlyProxy == onlyProxy ? usage : null;
+    final data = usage;
     final state = ref.watch(warpSetupProvider);
     final failure = switch (state) {
       WarpSetupStatus.storageFailed => labels.warpStoreFailed,
@@ -67,9 +113,13 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
     final preparing = state == WarpSetupStatus.preparing;
     if (widget._details) {
       return WarpUsageDetails(
-        session: ref.watch(totalTrafficProvider),
-        month: data?.month,
-        total: data?.total,
+        data: data,
+        period: period,
+        offset: offset,
+        onlyProxy: onlyProxy,
+        onRange: (next, from) => _reload(next: next, from: from),
+        onRetry: _reload,
+        failed: failed,
         status: failure != null
             ? Wrap(
                 alignment: WrapAlignment.center,
@@ -98,196 +148,121 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
         builder: (_) => const WarpUsageCard._details(),
       ),
       semanticLabel: labels.trafficUsage,
-      child: _MonthChart(
-        traffic: data?.month,
-        status: status,
-        failed: failure != null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DashboardCardHeader(
+            glyph: AppGlyphs.dataUsage,
+            title: labels.trafficUsage,
+            chevron: true,
+            trailing: [
+              if (status != null || failed)
+                Tooltip(
+                  message: status ?? labels.usageFailed,
+                  child: GlyphIcon(
+                    failure != null || failed
+                        ? AppGlyphs.warning
+                        : AppGlyphs.clock,
+                    size: 16,
+                    color: failure != null || failed
+                        ? context.colorScheme.warning
+                        : context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          if (DashboardDensityScope.of(context).isDesktop)
+            Expanded(child: _Recent(data, onlyProxy))
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _Recent(data, onlyProxy),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _MonthChart extends StatelessWidget {
-  const _MonthChart({
-    required this.traffic,
-    required this.status,
-    required this.failed,
-  });
-
-  final Traffic? traffic;
-  final String? status;
-  final bool failed;
+class _Recent extends StatelessWidget {
+  const _Recent(this.data, this.onlyProxy);
+  final TrafficTimeline? data;
+  final bool onlyProxy;
 
   @override
   Widget build(BuildContext context) {
     final labels = context.appLocalizations;
     final scale = DashboardDensityScope.scaleOf(context);
-    final total = traffic == null ? '—' : dashboardTraffic(traffic!.speed);
-    final header = DashboardCardHeader(
-      glyph: AppGlyphs.dataUsage,
-      title: labels.trafficUsage,
-      trailing: [
-        if (status case final message?)
-          Tooltip(
-            message: message,
-            child: Semantics(
-              label: message,
-              child: GlyphIcon(
-                failed ? AppGlyphs.warning : AppGlyphs.clock,
-                size: 16,
-                color: failed
-                    ? context.colorScheme.warning
-                    : context.colorScheme.onSurfaceVariant,
-              ),
+    final today = data?.bars.last.shown(onlyProxy);
+    final digits = today?.speed.traffic;
+    final amount = Text.rich(
+      TextSpan(
+        text: digits?.value ?? '—',
+        style: DashboardText.figure(context, AppTextStyle.largeTitle),
+        children: [
+          if (digits != null)
+            TextSpan(
+              text: ' ${digits.unit}',
+              style: DashboardText.unit(context),
             ),
-          ),
-      ],
-      chevron: true,
-    );
-    final caption = Text(
-      labels.trafficThisMonth,
+        ],
+      ),
       maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    );
+    final caption = Text(labels.ustbToday, style: DashboardText.label(context));
+    final month = data?.month;
+    final line = Text(
+      '${labels.trafficThisMonth}  ${month == null ? '—' : dashboardTraffic(month.speed)}',
       style: DashboardText.label(context),
     );
-    final amount = Text(
-      total,
-      maxLines: 1,
-      style: DashboardText.figure(context, AppTextStyle.title2),
-    );
-    Widget ring(double size) => UsageRing(
-      traffic: traffic,
-      size: size,
-      center: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [caption, amount],
-        ),
-      ),
-    );
-
     return LayoutBuilder(
       builder: (context, room) {
-        final width = room.maxWidth / scale;
-        final height = room.maxHeight / scale;
-        if (width >= 490 && height < 116) {
-          return Row(
-            spacing: 20,
-            children: [
-              Expanded(child: header),
-              ring(math.min(96 * scale, room.maxHeight)),
-              Expanded(child: UsageLegend(traffic: traffic)),
-            ],
-          );
-        }
-        if (height < 156) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Expanded(
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    UsageRing(
-                      traffic: traffic,
-                      size: math.min(62 * scale, room.maxHeight - 26 * scale),
-                    ),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 2,
-                          children: [
-                            Row(spacing: 5, children: [caption, amount]),
-                            Row(
-                              spacing: 8,
-                              children: [
-                                for (final direction in TrafficDirection.values)
-                                  Semantics(
-                                    label: direction.labelOf(context),
-                                    child: Row(
-                                      spacing: 2,
-                                      children: [
-                                        GlyphIcon(
-                                          direction.glyph,
-                                          size: 12,
-                                          color: direction.glyphColorOf(
-                                            context,
-                                          ),
-                                        ),
-                                        Text(
-                                          traffic == null
-                                              ? '—'
-                                              : dashboardTraffic(
-                                                  direction.of(traffic!),
-                                                ),
-                                          style: DashboardText.label(context),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        }
-        if (width >= 278) {
-          final size = math.min(148 * scale, room.maxWidth * 0.44);
-          return Column(
+        final stacked = room.hasBoundedHeight && room.maxHeight >= 126 * scale;
+        final figures = FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
             children: [
-              header,
-              SizedBox(height: 12 * scale),
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 20,
-                children: [
-                  ring(math.min(size, room.maxHeight - 40 * scale)),
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 200 * scale),
-                      child: UsageLegend(traffic: traffic),
-                    ),
-                  ),
-                ],
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [amount, caption],
               ),
+              line,
             ],
-          );
-        }
-        final plot = LayoutBuilder(
-          builder: (context, area) => Center(
-            child: ring(
-              math.min(152 * scale, math.min(area.maxWidth, area.maxHeight)),
-            ),
           ),
         );
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            header,
-            SizedBox(height: 8 * scale),
-            if (room.hasBoundedHeight)
-              Expanded(child: plot)
-            else
-              SizedBox(height: 144 * scale, child: plot),
-            SizedBox(height: 8 * scale),
-            UsageLegend(traffic: traffic, direction: Axis.horizontal),
-          ],
+        final chart = UsageBars(
+          data: data,
+          period: UsagePeriod.recent,
+          onlyProxy: onlyProxy,
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 6),
+              Flexible(child: figures),
+              const SizedBox(height: 8),
+              Expanded(child: chart),
+            ],
+          );
+        }
+        return SizedBox(
+          height: math.min(room.maxHeight, 74 * scale),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(flex: 5, child: figures),
+              Expanded(flex: 6, child: chart),
+            ],
+          ),
         );
       },
     );

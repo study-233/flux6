@@ -46,8 +46,8 @@ type usageLedger struct {
 	mu          sync.Mutex
 	path        string
 	previous    usageCounters
-	months      map[string]usageCounters
-	pending     map[string]usageCounters
+	months      map[string]usageMonth
+	pending     map[string]usageMonth
 	timer       *time.Timer
 	snapshotDue bool
 }
@@ -64,7 +64,7 @@ func (l *usageLedger) init(home string) {
 	l.path = path
 	l.months = nil
 	l.snapshotDue = false
-	l.pending = make(map[string]usageCounters)
+	l.pending = make(map[string]usageMonth)
 	l.previous = readUsageCounters()
 }
 
@@ -76,7 +76,14 @@ func (l *usageLedger) observe(now time.Time, counters usageCounters) {
 	l.previous = counters
 	if delta != (usageCounters{}) {
 		month := now.Format("2006-01")
-		l.pending[month] = l.pending[month].add(delta)
+		m := l.pending[month]
+		m.usageCounters = m.add(delta)
+		if m.Hours == nil {
+			m.Hours = make(usageHours)
+		}
+		slot := (now.Day()-1)*24 + now.Hour()
+		m.Hours[slot] = m.Hours[slot].add(delta)
+		l.pending[month] = m
 	}
 }
 
@@ -105,7 +112,24 @@ func (l *usageLedger) flush() error {
 	}
 	next := maps.Clone(l.months)
 	for month, c := range l.pending {
-		next[month] = next[month].add(c)
+		next[month] = next[month].combine(c, usageCounters.add)
+	}
+	// Keep the current and previous calendar month in detail. Older
+	// totals remain authoritative even when no hourly breakdown exists.
+	var latest string
+	for key, month := range next {
+		if len(month.Hours) > 0 && key > latest {
+			latest = key
+		}
+	}
+	if t, err := time.Parse("2006-01", latest); err == nil {
+		cutoff := t.AddDate(0, -1, 0).Format("2006-01")
+		for key, month := range next {
+			if key < cutoff && month.Hours != nil {
+				month.Hours = nil
+				next[key] = month
+			}
+		}
 	}
 	data, err := json.Marshal(next)
 	if err != nil {
@@ -128,7 +152,9 @@ func (l *usageLedger) flush() error {
 }
 
 func (l *usageLedger) checkpoint() {
-	l.observe(time.Now(), readUsageCounters())
+	now := time.Now()
+	l.observe(now, readUsageCounters())
+	usageRanks.checkpoint(now, !isRunning.Load())
 	if err := l.flush(); err != nil {
 		logError("save traffic usage: %v", err)
 	}
@@ -170,15 +196,6 @@ func (l *usageLedger) syncWithCore() {
 	l.timer = timer
 }
 
-func handleGetUsage(params TrafficParams) (usageReport, error) {
-	l := &trafficUsage
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := time.Now()
-	l.observe(now, readUsageCounters())
-	return l.report(now.Format("2006-01"), params.OnlyProxy)
-}
-
 func (l *usageLedger) report(month string, onlyProxy bool) (usageReport, error) {
 	if err := l.load(); err != nil {
 		return usageReport{}, err
@@ -191,7 +208,7 @@ func (l *usageLedger) report(month string, onlyProxy bool) (usageReport, error) 
 		}
 	}
 	var r usageReport
-	for _, counts := range []map[string]usageCounters{l.months, l.pending} {
+	for _, counts := range []map[string]usageMonth{l.months, l.pending} {
 		for key, value := range counts {
 			t := value.All
 			if onlyProxy {

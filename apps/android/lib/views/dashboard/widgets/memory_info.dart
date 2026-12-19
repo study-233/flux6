@@ -59,6 +59,44 @@ class MemorySnapshot {
   }
 }
 
+class MemoryHistory {
+  var _samples = FixedList<double>(60);
+
+  void record(MemorySnapshot snapshot) {
+    _samples = _samples.append(snapshot.total.toDouble());
+  }
+
+  int get peak =>
+      _samples.list.fold(0, (value, sample) => max(value, sample.toInt()));
+}
+
+class _MemoryTrend extends StatelessWidget {
+  const _MemoryTrend(this.history);
+
+  final MemoryHistory history;
+
+  @override
+  Widget build(BuildContext context) {
+    final samples = history._samples;
+    final capacity = max(6, samples.length);
+    if (samples.length == 0) {
+      return const SizedBox.shrink();
+    }
+    // A blank chart prefix would imply the process grew from zero.
+    return LineChart(
+      values: [
+        ...List.filled(capacity + 5 - samples.length, samples[0]),
+        ...samples.list,
+      ],
+      revision: samples.revision,
+      capacity: capacity,
+      minScale: 1,
+      baselineRatio: 1,
+      color: context.colorScheme.primary,
+    );
+  }
+}
+
 typedef MemoryReader = Future<MemorySnapshot> Function();
 
 Future<MemorySnapshot?> _readMemory(WidgetRef ref, MemoryReader? reader) async {
@@ -103,6 +141,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
   final _memoryStateNotifier = ValueNotifier<MemorySnapshot>(
     const MemorySnapshot(),
   );
+  final _history = MemoryHistory();
   var _detailOpen = false;
 
   @override
@@ -123,7 +162,13 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
     if (memory == null || !isCurrent()) {
       return;
     }
-    showOnBeat(() => _memoryStateNotifier.value = memory);
+    showOnBeat(() {
+      if (!isCurrent()) {
+        return;
+      }
+      _history.record(memory);
+      _memoryStateNotifier.value = memory;
+    });
   }
 
   // The sheet outlives the card when a resize swaps the dashboard layout, so it
@@ -138,6 +183,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
       context,
       builder: (_) => MemoryDetailSheet(
         initial: _memoryStateNotifier.value,
+        history: _history,
         memoryReader: widget.memoryReader,
       ),
     );
@@ -156,7 +202,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
     final summary = ValueListenableBuilder(
       valueListenable: _memoryStateNotifier,
       builder: (_, memory, _) =>
-          _MemorySummary(memory: memory, density: density),
+          _MemorySummary(memory: memory, density: density, history: _history),
     );
     return DashboardCard(
       semanticLabel: appLocalizations.memoryInfo,
@@ -198,7 +244,13 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
 }
 
 class _MemorySummary extends StatelessWidget {
-  const _MemorySummary({required this.memory, required this.density});
+  const _MemorySummary({
+    required this.memory,
+    required this.density,
+    required this.history,
+  });
+
+  final MemoryHistory history;
 
   final MemorySnapshot memory;
   final DashboardDensity density;
@@ -227,20 +279,28 @@ class _MemorySummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: mobile ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: total.value,
-                style: DashboardText.figure(context, figure),
+        Row(
+          spacing: 12,
+          children: [
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: total.value,
+                      style: DashboardText.figure(context, figure),
+                    ),
+                    TextSpan(
+                      text: ' ${total.unit}',
+                      style: DashboardText.unit(context, AppTextStyle.footnote),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
               ),
-              TextSpan(
-                text: ' ${total.unit}',
-                style: DashboardText.unit(context, AppTextStyle.footnote),
-              ),
-            ],
-          ),
-          maxLines: 1,
+            ),
+            Expanded(child: SizedBox(height: 22, child: _MemoryTrend(history))),
+          ],
         ),
         if (mobile) const SizedBox(height: 14) else const Spacer(),
         ProportionBar(
@@ -285,10 +345,12 @@ class MemoryDetailSheet extends ConsumerStatefulWidget {
   const MemoryDetailSheet({
     super.key,
     required this.initial,
+    this.history,
     @visibleForTesting this.memoryReader,
   });
 
   final MemorySnapshot initial;
+  final MemoryHistory? history;
   final MemoryReader? memoryReader;
 
   @override
@@ -300,6 +362,9 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
   static const _minReleaseFeedback = Duration(milliseconds: 500);
 
   late MemorySnapshot _snapshot = widget.initial;
+  late final _history =
+      widget.history ?? (MemoryHistory()..record(widget.initial));
+  int _readEpoch = 0;
   bool _isReleasing = false;
 
   @override
@@ -307,15 +372,25 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    final memory = await _readMemory(ref, widget.memoryReader);
-    if (memory == null || !isCurrent()) {
+    if (_isReleasing) {
       return;
     }
+    final epoch = _readEpoch;
+    final memory = await _readMemory(ref, widget.memoryReader);
+    if (memory == null || !isCurrent() || epoch != _readEpoch) {
+      return;
+    }
+    _update(memory);
+  }
+
+  void _update(MemorySnapshot memory) {
+    _history.record(memory);
     setState(() => _snapshot = memory);
   }
 
   /// Resolves to the bytes freed.
   Future<int> _release() async {
+    _readEpoch++;
     final before = _snapshot.total;
     await ref.read(coreHandlerProvider).forceGc();
     if (!mounted) {
@@ -325,7 +400,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     if (memory == null || !mounted) {
       return 0;
     }
-    setState(() => _snapshot = memory);
+    _update(memory);
     return max(0, before - memory.total);
   }
 
@@ -434,6 +509,30 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
         ),
         children: [
           _MemoryOverview(snapshot: _snapshot),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      appLocalizations.memoryTrend,
+                      style: DashboardText.label(context),
+                    ),
+                    Text(
+                      appLocalizations.trafficPeak(_history.peak.traffic.show),
+                      style: AppTextStyle.footnote.of(context).toTabular,
+                    ),
+                  ],
+                ),
+                SizedBox(height: 72, child: _MemoryTrend(_history)),
+              ],
+            ),
+          ),
           _MemorySection(
             title: _snapshot.coreInProcess
                 ? appLocalizations.memoryAppShared

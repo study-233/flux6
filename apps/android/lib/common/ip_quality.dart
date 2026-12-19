@@ -251,6 +251,10 @@ _Answer? _fromIpQuery(String ip, Map<String, dynamic> json) {
     inferred: type == null,
     organization: _text(isp['org']) ?? _text(isp['isp']),
     asn: _asn(isp['asn']),
+    riskChecked:
+        risk['is_proxy'] is bool &&
+        risk['is_vpn'] is bool &&
+        risk['is_tor'] is bool,
     isProxy: _flag(risk['is_proxy']),
     isVpn: _flag(risk['is_vpn']),
     isTor: _flag(risk['is_tor']),
@@ -270,6 +274,10 @@ _Answer? _fromIpLocate(String ip, Map<String, dynamic> json) {
     ),
     organization: _text(company['name']) ?? _text(asn['name']),
     asn: _asn(asn['asn']),
+    riskChecked:
+        privacy['is_proxy'] is bool &&
+        privacy['is_vpn'] is bool &&
+        privacy['is_tor'] is bool,
     isProxy: _flag(privacy['is_proxy']),
     isVpn: _flag(privacy['is_vpn']),
     isTor: _flag(privacy['is_tor']),
@@ -303,6 +311,10 @@ _Answer? _fromProxyCheck(String ip, Map<String, dynamic> json) {
     ),
     organization: _text(network['organisation']),
     asn: _asn(network['asn']),
+    riskChecked:
+        detections['proxy'] is bool &&
+        detections['vpn'] is bool &&
+        detections['tor'] is bool,
     isProxy: _flag(detections['proxy']),
     isVpn: _flag(detections['vpn']),
     isTor: _flag(detections['tor']),
@@ -322,6 +334,10 @@ _Answer? _fromIpApiIs(String ip, Map<String, dynamic> json) {
     ),
     organization: _text(company['name']) ?? _text(asn['org']),
     asn: _asn(asn['asn']),
+    riskChecked:
+        json['is_proxy'] is bool &&
+        json['is_vpn'] is bool &&
+        json['is_tor'] is bool,
     isProxy: _flag(json['is_proxy']),
     isVpn: _flag(json['is_vpn']),
     isTor: _flag(json['is_tor']),
@@ -338,6 +354,7 @@ _Answer? _quality(
   bool inferred = false,
   String? organization,
   int? asn,
+  bool riskChecked = false,
   bool isProxy = false,
   bool isVpn = false,
   bool isTor = false,
@@ -352,6 +369,7 @@ _Answer? _quality(
     type: type,
     organization: organization,
     asn: asn,
+    riskChecked: riskChecked,
     isProxy: isProxy,
     isVpn: isVpn,
     isTor: isTor,

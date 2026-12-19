@@ -8,6 +8,7 @@ import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/desktop/rpc_client.dart';
 import 'package:fl_clash/core/desktop/transport.dart';
 import 'package:fl_clash/core/service.dart';
+import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/models/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -78,6 +79,28 @@ void main() {
       expect(proxies.every((proxy) => proxy['type'] == 'masque'), isTrue);
       final initial = await core.getTrafficUsage(false);
       expect(initial.total.up + initial.total.down, 0);
+      for (final period in UsagePeriod.values) {
+        final timeline = await core.getTrafficTimeline(period, 0, false);
+        expect(timeline.total, initial.total);
+        expect(timeline.sum.all.up, 0);
+        expect(timeline.bars, isNotEmpty);
+      }
+      expect(
+        (await core.getTrafficTimeline(UsagePeriod.day, 0, false)).keep,
+        0,
+      );
+      await core.setRankHistory(7);
+      final recorded = await core.getTrafficTimeline(UsagePeriod.day, 0, false);
+      expect(recorded.keep, 7);
+      final page = await core.trafficRanks((
+        first: recorded.first,
+        days: 1,
+        group: 1,
+        onlyProxy: false,
+      ));
+      expect(page.rows, isEmpty);
+      await core.clearRankHistory();
+      await core.setRankHistory(0);
       final file = File(p.join(dir.path, 'profile.json'));
       await file.writeAsString(jsonEncode(profile));
       final outbounds = await core.getProfileOutbounds(file.path);

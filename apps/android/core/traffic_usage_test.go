@@ -8,7 +8,7 @@ import (
 
 func TestUsageAcrossMonthsResetAndRelaunch(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "traffic-usage.json")
-	ledger := &usageLedger{path: path, pending: make(map[string]usageCounters)}
+	ledger := &usageLedger{path: path, pending: make(map[string]usageMonth)}
 	jan := time.Date(2026, 1, 31, 23, 59, 57, 0, time.Local)
 	feb := jan.Add(time.Minute)
 	first := usageCounters{Traffic{30, 100}, Traffic{10, 50}}
@@ -19,7 +19,7 @@ func TestUsageAcrossMonthsResetAndRelaunch(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The next core session starts its counters at zero; the saved months remain.
-	ledger = &usageLedger{path: path, pending: make(map[string]usageCounters)}
+	ledger = &usageLedger{path: path, pending: make(map[string]usageMonth)}
 	ledger.observe(feb, usageCounters{Traffic{4, 12}, Traffic{2, 8}})
 	check := func(proxy bool, want usageReport) {
 		t.Helper()

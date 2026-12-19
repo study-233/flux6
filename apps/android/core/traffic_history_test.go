@@ -59,7 +59,7 @@ func TestUsageRepairsCorruptHistoryOnFirstRead(t *testing.T) {
 				if _, err := ledger.report("2026-12", false); err != nil {
 					t.Fatal(err)
 				}
-				if got := ledger.months["2026-12"]; got != tc.want {
+				if got := ledger.months["2026-12"].usageCounters; got != tc.want {
 					t.Fatalf("December = %+v, want %+v", got, tc.want)
 				}
 				if bytes.Contains(tc.data, []byte(novemberCounters)) && ledger.months["2026-11"].All != (Traffic{11, 13}) {
@@ -78,7 +78,7 @@ func TestUsageRecoveryMergesSnapshotAndAppliesPendingOnce(t *testing.T) {
 	writeHistoryFixture(t, path+usageSnapshotSuffix, snapshot)
 	damaged := []byte(`{"2026-10":` + "\x00" + `,"2026-12":{"All":{"up":16,"down":2` + "\x00" + `0},"Proxy":{"up":4,"down":7}}}`)
 	writeHistoryFixture(t, path, damaged)
-	ledger := &usageLedger{path: path, pending: make(map[string]usageCounters)}
+	ledger := &usageLedger{path: path, pending: make(map[string]usageMonth)}
 	dec := time.Date(2026, 12, 1, 0, 0, 1, 0, time.Local)
 	ledger.observe(dec, usageCounters{Traffic{5, 10}, Traffic{1, 2}})
 	for range 2 {
@@ -118,7 +118,7 @@ func TestUsageRecoveryKeepsOriginalAndPendingOnIOFailure(t *testing.T) {
 	if err := os.Mkdir(snapshot, 0700); err != nil {
 		t.Fatal(err)
 	}
-	ledger := &usageLedger{path: path, pending: map[string]usageCounters{"2026-12": {All: Traffic{3, 4}}}}
+	ledger := &usageLedger{path: path, pending: map[string]usageMonth{"2026-12": {usageCounters: usageCounters{All: Traffic{3, 4}}}}}
 	if err := ledger.flush(); err == nil {
 		t.Fatal("expected an unreadable snapshot to block destructive repair")
 	}
@@ -141,7 +141,7 @@ func TestUsageRecoveryKeepsOriginalAndPendingOnIOFailure(t *testing.T) {
 	if err := os.Mkdir(snapshot, 0700); err != nil {
 		t.Fatal(err)
 	}
-	ledger.pending["2026-12"] = usageCounters{All: Traffic{1, 2}}
+	ledger.pending["2026-12"] = usageMonth{usageCounters: usageCounters{All: Traffic{1, 2}}}
 	if err := ledger.flush(); err == nil {
 		t.Fatal("expected snapshot publication failure")
 	}

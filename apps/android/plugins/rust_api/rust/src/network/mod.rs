@@ -28,6 +28,12 @@ use crate::frb_generated::StreamSink;
 const QUIET: Duration = Duration::from_millis(300);
 const MAX_DELAY: Duration = Duration::from_secs(1);
 
+// A Teredo lease renewal does not move the physical default route.
+#[cfg(any(windows, test))]
+fn is_teredo(address: [u8; 16]) -> bool {
+    address.starts_with(&[0x20, 0x01, 0, 0])
+}
+
 enum Signal {
     Listen,
     Changed,
@@ -122,6 +128,15 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn teredo_filter_keeps_native_ipv6_and_neighboring_prefixes() {
+        let matches = |s: &str| is_teredo(s.parse::<std::net::Ipv6Addr>().unwrap().octets());
+        assert!(matches("2001:0:abcd:1::2"));
+        assert!(!matches("2001:1::1"));
+        assert!(!matches("2001:db8::1"));
+        assert!(!matches("::ffff:192.0.2.1"));
+    }
 
     #[test]
     fn settles_once_the_burst_goes_quiet() {

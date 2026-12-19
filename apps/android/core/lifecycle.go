@@ -32,6 +32,7 @@ func handleInit(params *InitParams) error {
 	constant.SetHomeDir(params.HomeDir)
 	initOwnership(params.HomeDir)
 	trafficUsage.init(params.HomeDir)
+	usageRanks.init(params.HomeDir, time.Now())
 	clearSpilledResponses()
 	isInit.Store(true)
 	return nil

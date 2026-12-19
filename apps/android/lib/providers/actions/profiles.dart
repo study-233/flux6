@@ -3,6 +3,7 @@ part of '../action.dart';
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   bool _addingWarpExit = false;
+  final _refreshes = <int, Object>{};
   CoreController get _core => ref.read(coreHandlerProvider);
 
   @override
@@ -39,6 +40,7 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<void> deleteProfile(int id) async {
+    _refreshes.remove(id);
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
     final currentProfileId = ref.read(currentProfileIdProvider);
@@ -158,6 +160,66 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
+  Future<void> saveContent(Profile profile, Uint8List data) async {
+    final saved = await profile.saveFile(
+      data,
+      validate: validatorFor(profile),
+      onWrite: () => _refreshes.remove(profile.id),
+    );
+    putProfile(saved);
+  }
+
+  Future<Profile?> restoreMissing(Profile profile) async {
+    if (profile.type != ProfileType.url ||
+        await profile.hasFile ||
+        !ref.mounted ||
+        _refreshes.containsKey(profile.id)) {
+      return null;
+    }
+    return _refresh(profile);
+  }
+
+  Future<Profile?> _refresh(Profile profile) async {
+    bool matchesProfile() {
+      if (!ref.mounted) return false;
+      final latest = ref.read(profilesProvider).getProfile(profile.id);
+      return latest != null &&
+          latest.url == profile.url &&
+          latest.ageSecretKey == profile.ageSecretKey &&
+          latest.lastUpdateDate == profile.lastUpdateDate &&
+          latest.overrides.warpProfileId == profile.overrides.warpProfileId;
+    }
+
+    if (!matchesProfile()) return null;
+    final token = _refreshes[profile.id] = Object();
+    bool current() => _refreshes[profile.id] == token && matchesProfile();
+
+    try {
+      final updated = await profile
+          .refresh(validate: validatorFor(profile), accept: current)
+          .onError<Exception>((error, trace) {
+            if (!current()) return null;
+            Error.throwWithStackTrace(error, trace);
+          });
+      if (updated == null || !current()) return null;
+      final latest = ref.read(profilesProvider).getProfile(profile.id)!;
+      final saved = latest.copyWith(
+        label: latest.label.takeFirstValid([updated.label]),
+        subscriptionInfo: updated.subscriptionInfo,
+        lastUpdateDate: updated.lastUpdateDate,
+      );
+      ref.read(profilesProvider.notifier).put(saved);
+      return saved;
+    } finally {
+      if (_refreshes[profile.id] == token) _refreshes.remove(profile.id);
+    }
+  }
+
+  Future<void> saveAndRefresh(Profile profile) {
+    putProfile(profile);
+    return updateProfile(profile);
+  }
+
   Future<void> updateProfile(
     Profile profile, {
     bool showLoading = false,
@@ -166,20 +228,8 @@ class ProfilesAction extends _$ProfilesAction {
         ? ref.read(updatingKeysProvider.notifier).start(profile.updatingKey)
         : null;
     try {
-      ref.read(profilesProvider.notifier).put(profile);
-      final updated = await profile.update(validate: validatorFor(profile));
-      // The download can take minutes; edits and deletes made meanwhile win.
-      final latest = ref.read(profilesProvider).getProfile(profile.id);
-      if (latest == null) {
-        await clearEffect(profile.id);
-        return;
-      }
-      final newProfile = latest.copyWith(
-        label: latest.label.takeFirstValid([updated.label]),
-        subscriptionInfo: updated.subscriptionInfo,
-        lastUpdateDate: updated.lastUpdateDate,
-      );
-      ref.read(profilesProvider.notifier).put(newProfile);
+      final newProfile = await _refresh(profile);
+      if (newProfile == null) return;
       if (profile.id == ref.read(currentProfileIdProvider)) {
         ref
             .read(setupActionProvider.notifier)
@@ -198,7 +248,7 @@ class ProfilesAction extends _$ProfilesAction {
         );
       }
     } finally {
-      if (operation != null) {
+      if (operation != null && ref.mounted) {
         ref
             .read(updatingKeysProvider.notifier)
             .stop(profile.updatingKey, operation);
@@ -274,7 +324,19 @@ class ProfilesAction extends _$ProfilesAction {
       groupNames: groupNames.toSet(),
     );
     try {
-      return await compute(readCustomProfileImport, (bytes: bytes, app: app));
+      final config = await compute(readCustomProfileImport, (
+        bytes: bytes,
+        app: app,
+      ));
+      if (config.proxyGroups.isEmpty &&
+          config.rules.isEmpty &&
+          config.proxies.isEmpty &&
+          config.proxyProviders.isEmpty &&
+          config.ruleProviders.isEmpty &&
+          config.overrides == const ProfileOverrides()) {
+        throw const CustomImportException(CustomImportIssue.unreadable);
+      }
+      return config;
     } on CustomImportException catch (error) {
       final appLocalizations = currentAppLocalizations;
       throw MessageException(switch (error.issue) {
