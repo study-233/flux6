@@ -26,7 +26,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     if (before != null &&
         (latest == null || latest.fileName != before.fileName)) {
       if (latest?.fileName != compiled.fileName) {
-        unawaited(_clearCache(compiled));
+        await _clearCache(compiled);
       }
       return latest ?? compiled;
     }
@@ -40,9 +40,6 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       _ => compiled,
     };
     ref.read(clashProvidersProvider.notifier).put(next);
-    if (previous != null && previous.fileName != next.fileName) {
-      unawaited(_clearCache(previous));
-    }
     final reread = content != null || download;
     if (reread && next == before) {
       unawaited(_reloadIfReferenced(next));
@@ -53,6 +50,9 @@ class ClashProvidersAction extends _$ClashProvidersAction {
           ?previous?.label,
         }, force: reread),
       );
+    }
+    if (previous != null && previous.fileName != next.fileName) {
+      await _clearCache(previous);
     }
     return next;
   }

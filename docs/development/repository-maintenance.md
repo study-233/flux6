@@ -1047,3 +1047,9 @@ Flutter 3.50.1 离线锁定依赖、生成代码、格式化检查和静态分�
 Android 应用及服务 JVM 单元测试 103 项、嵌套 Go 核心测试与 vet、统计竞态检测、Android arm64 移动包和 Windows x64 Go 核心交叉编译、Rust 网络测试 12 项、仓库检查和维护测试 9 项通过。macOS 缺少 Windows C 运行库头文件，完整 Rust 插件的 Windows 交叉检查在第三方依赖处受阻。使用真实 Windows API 绑定和临时 Flutter 消息接口替身，单独对网络监听模块做了 Windows x64 目标类型检查并通过。
 
 未移植依赖 Concord 的抓包扩展、隧道致命错误回调和内存分配诊断，未增加跨维度访问轨迹。未进行原生客户端打包、签名、安装、真实联网、切网或升级验收，未修改发布版本。
+
+## 2026-12-19 · GitHub Actions 复验与规则集缓存清理
+
+提交 `7a81a5e` 在 [CI](https://github.com/study-233/flux6/actions/runs/50488129598)、[Windows x64 构建和安装卸载](https://github.com/study-233/flux6/actions/runs/50488123368)、[Windows 原生 Rust 网络测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334274)和[嵌套 Go 测试与竞态检测](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334565)中通过验证。Windows 日志确认了应用、核心和安装包构建，离线 IPC、更新清单、快捷方式及核心摘要检查。Android 临时工作流改用 `platforms;android-37.0` 并在 NDK 28.2.13676358 环境生效后开始构建。[ARM64 调试 APK 及 103 项应用和服务单元测试](https://github.com/study-233/flux6/actions/runs/50489482817)通过。以上均使用 GitHub 临时机器，未发布新版本。
+
+[macOS 首轮全量测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334599)发现规则集下载期间更改地址后，刷新返回时旧缓存可能还在。调整测试，让更改发生在模拟编译开始后，刷新返回后立即检查源文件及编译缓存，在本地复现了清理未完成的问题。现在刷新会等待过期文件清理完毕，保留新地址的文件。生成代码和静态分析通过，规则集、订阅、导入与仪表盘共 91 项本地测试通过。真实隧道、手机切网及覆盖升级仍需实机验收。
