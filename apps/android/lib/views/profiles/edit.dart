@@ -34,6 +34,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   late bool _autoUpdate;
   Uint8List? _editedData;
   bool _attempted = false;
+  bool _saving = false;
   final _fileInfoNotifier = ValueNotifier<FileInfo?>(null);
   late SetupAction _setupAction;
   Uint8List? _fileData;
@@ -115,7 +116,30 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     }
   }
 
-  Future<void> _handleConfirm() async {
+  Future<void> _handleConfirm({bool ask = false}) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      if (ask) {
+        final l = context.appLocalizations;
+        final answer = await dialogs.showMessage(
+          title: l.tip,
+          message: TextSpan(text: l.fileIsUpdate),
+          cancelText: l.no,
+        );
+        if (!mounted || answer == null) return;
+        if (!answer) {
+          Navigator.of(context).pop();
+          return;
+        }
+      }
+      await _save();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _save() async {
     if (_issue(context.appLocalizations) != null) {
       setState(() {
         _attempted = true;
@@ -146,30 +170,21 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
           title: appLocalizations.tip,
           message: TextSpan(text: appLocalizations.profileHasUpdate),
         );
+        if (!mounted) return;
         if (res == true) {
           profile = profile.copyWith(autoUpdate: false);
         }
       }
-      final savedProfile = await globalState.safeRun(
-        () => profile.saveFile(
-          _fileData!,
-          validate: profilesAction.validatorFor(profile),
-        ),
-      );
-      if (savedProfile == null) {
-        return;
-      }
-      profilesAction.putProfile(savedProfile);
+      final saved = await globalState.safeRun(() async {
+        await profilesAction.saveContent(profile, _fileData!);
+        return true;
+      });
+      if (saved != true) return;
     } else if (!hasUpdate) {
       profilesAction.putProfile(profile);
     } else {
       unawaited(
-        globalState.safeRun(() async {
-          await Future.delayed(commonDuration);
-          if (hasUpdate) {
-            await profilesAction.updateProfile(profile);
-          }
-        }),
+        globalState.safeRun(() => profilesAction.saveAndRefresh(profile)),
       );
     }
     if (mounted) {
@@ -268,21 +283,6 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     );
   }
 
-  Future<void> _handleBack() async {
-    final appLocalizations = context.appLocalizations;
-    final res = await dialogs.showMessage(
-      title: appLocalizations.tip,
-      message: TextSpan(text: appLocalizations.fileIsUpdate),
-    );
-    if (res == true) {
-      unawaited(_handleConfirm());
-    } else {
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-    }
-  }
-
   @override
   void dispose() {
     _labelController.dispose();
@@ -349,14 +349,15 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
           onPop: _fileData == null
               ? null
               : (_) {
-                  _handleBack();
+                  unawaited(_handleConfirm(ask: true));
                   return false;
                 },
           child: Scaffold(
             title: appLocalizations.edit,
             confirmationAction: IconButtonData(
               glyph: AppGlyphs.check,
-              onPressed: _handleConfirm,
+              isLoading: _saving,
+              onPressed: _saving ? null : _handleConfirm,
               tooltip: appLocalizations.save,
             ),
             body: Builder(

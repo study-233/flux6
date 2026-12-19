@@ -16,6 +16,15 @@ type pipeTracker interface {
 }
 
 func newPipeTracker(t *testing.T) pipeTracker {
+	return namedPipeTracker(t, "", "")
+}
+
+func namedPipeTracker(t *testing.T, process, host string) pipeTracker {
+	t.Helper()
+	return pipeTrackerWithMetadata(t, &constant.Metadata{Process: process, Host: host})
+}
+
+func pipeTrackerWithMetadata(t *testing.T, metadata *constant.Metadata) pipeTracker {
 	t.Helper()
 	local, remote := net.Pipe()
 	go func() { _, _ = io.Copy(io.Discard, remote) }()
@@ -23,7 +32,7 @@ func newPipeTracker(t *testing.T) pipeTracker {
 	tracker := statistic.NewTCPTracker(
 		outbound.NewConn(local, direct),
 		statistic.DefaultManager,
-		&constant.Metadata{},
+		metadata,
 		nil,
 		0,
 		0,

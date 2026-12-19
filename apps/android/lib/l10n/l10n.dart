@@ -300,6 +300,138 @@ abstract class AppLocalizations {
   /// **'Traffic usage'**
   String get trafficUsage;
 
+  /// No description provided for @usageDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get usageDay;
+
+  /// No description provided for @usageWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get usageWeek;
+
+  /// No description provided for @usageMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get usageMonth;
+
+  /// No description provided for @usageProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy'**
+  String get usageProxy;
+
+  /// No description provided for @usagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get usagePrevious;
+
+  /// No description provided for @usageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get usageNext;
+
+  /// No description provided for @usagePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier traffic is included in the total only.'**
+  String get usagePartial;
+
+  /// No description provided for @usageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t refresh traffic usage'**
+  String get usageFailed;
+
+  /// No description provided for @usageShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy share'**
+  String get usageShare;
+
+  /// No description provided for @usageLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Top live connections'**
+  String get usageLive;
+
+  /// No description provided for @usageHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic history rankings'**
+  String get usageHistory;
+
+  /// No description provided for @usageRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranking retention'**
+  String get usageRetention;
+
+  /// No description provided for @usageKeepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save daily usage by app, domain and node on this device. Turning this off erases rankings and keeps traffic totals.'**
+  String get usageKeepHint;
+
+  /// No description provided for @usageErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear ranking history'**
+  String get usageErase;
+
+  /// No description provided for @usageEraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rankings outside the selected period? Traffic totals will remain.'**
+  String get usageEraseConfirm;
+
+  /// No description provided for @usageEraseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all rankings? Traffic totals will remain.'**
+  String get usageEraseAll;
+
+  /// No description provided for @usageLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Some connections are missing from the ranking. Traffic totals are unaffected.'**
+  String get usageLimited;
+
+  /// No description provided for @usageSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes only traffic recorded since enabling history'**
+  String get usageSince;
+
+  /// No description provided for @memoryTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory trend'**
+  String get memoryTrend;
+
+  /// No description provided for @usageRankOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable ranking history'**
+  String get usageRankOff;
+
+  /// No description provided for @installPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this app to install updates, then retry. The download has been kept.'**
+  String get installPermissionHint;
+
+  /// No description provided for @usageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No traffic in this period'**
+  String get usageEmpty;
+
   /// No description provided for @networkSpeed.
   ///
   /// In en, this message translates to:

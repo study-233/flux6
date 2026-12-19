@@ -17,8 +17,7 @@ import 'tracker_timeline.dart';
 
 final _proxyTypes = Expando<Map<String, String>>();
 
-/// What a connection went through, from its app and rule to the node it left
-/// by, each hop with what it is.
+/// The path through the matching rule and outbound nodes to the target.
 class TrackerPathSection extends ConsumerWidget {
   final TrackerInfo trackerInfo;
   final bool atTop;
@@ -38,7 +37,13 @@ class TrackerPathSection extends ConsumerWidget {
       for (final group in groups)
         for (final proxy in group.all) proxy.name: proxy.type,
     };
+    final target = trackerEndpointText(
+      metadata.host.isNotEmpty ? metadata.host : metadata.destinationIP,
+      metadata.destinationPort,
+    );
     final hops = trackerInfo.chains.indexed.toList().reversed.toList();
+    final endsAtRule = target.isEmpty && hops.isEmpty;
+    bool endsAtHop(int index) => target.isEmpty && index == hops.length - 1;
     return generateSection(
       atTop: atTop,
       title: appLocalizations.connectionPath,
@@ -57,16 +62,16 @@ class TrackerPathSection extends ConsumerWidget {
           ),
         TrackerRailRow(
           first: metadata.process.isEmpty && metadata.uid == 0,
-          last: hops.isEmpty,
-          mark: hops.isEmpty ? RailMark.end : RailMark.step,
+          last: endsAtRule,
+          mark: endsAtRule ? RailMark.end : RailMark.step,
           title: trackerRuleLine(appLocalizations, trackerInfo),
           subtitle: appLocalizations.rule,
         ),
         for (final (step, (index, name)) in hops.indexed)
           if (groups.getGroup(name) case final group?)
             TrackerRailRow(
-              last: step == hops.length - 1,
-              mark: step == hops.length - 1 ? RailMark.end : RailMark.step,
+              last: endsAtHop(step),
+              mark: endsAtHop(step) ? RailMark.end : RailMark.step,
               title: name,
               subtitle: appLocalizations.proxyGroup,
               labels: [RecordLabel(label: group.type.name)],
@@ -78,8 +83,8 @@ class TrackerPathSection extends ConsumerWidget {
                   .getGroup(trackerInfo.chains.elementAtOrNull(index + 1) ?? '')
                   ?.testUrl,
               builder: (delay) => TrackerRailRow(
-                last: step == hops.length - 1,
-                mark: step == hops.length - 1 ? RailMark.end : RailMark.step,
+                last: endsAtHop(step),
+                mark: endsAtHop(step) ? RailMark.end : RailMark.step,
                 title: name,
                 subtitle: appLocalizations.proxyNode,
                 labels: [
@@ -95,6 +100,17 @@ class TrackerPathSection extends ConsumerWidget {
                       ),
               ),
             ),
+        if (target.isNotEmpty)
+          TrackerRailRow(
+            last: true,
+            mark: trackerInfo.failure == null ? RailMark.end : RailMark.error,
+            title: target,
+            subtitle: appLocalizations.destination,
+            labels: [
+              if (metadata.network.isNotEmpty)
+                RecordLabel(label: metadata.network.toUpperCase()),
+            ],
+          ),
       ],
     );
   }

@@ -22,6 +22,7 @@ func init() {
 	}
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
 		notifyProbeRoute(c)
+		usageRanks.watch(c, false)
 		if hasEventListener() {
 			sendMessage(RequestMessage, newRequestInfo(c))
 			watchRequestTraffic(c)

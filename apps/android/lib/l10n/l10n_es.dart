@@ -109,6 +109,78 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trafficUsage => 'Uso de tráfico';
 
   @override
+  String get usageDay => 'Día';
+
+  @override
+  String get usageWeek => 'Semana';
+
+  @override
+  String get usageMonth => 'Mes';
+
+  @override
+  String get usageProxy => 'Proxy';
+
+  @override
+  String get usagePrevious => 'Periodo anterior';
+
+  @override
+  String get usageNext => 'Periodo siguiente';
+
+  @override
+  String get usagePartial => 'El tráfico anterior solo se incluye en el total.';
+
+  @override
+  String get usageFailed => 'No se pudo actualizar el consumo';
+
+  @override
+  String get usageShare => 'Porcentaje por proxy';
+
+  @override
+  String get usageLive => 'Conexiones activas por tráfico';
+
+  @override
+  String get usageHistory => 'Historial de tráfico';
+
+  @override
+  String get usageRetention => 'Conservar clasificaciones';
+
+  @override
+  String get usageKeepHint =>
+      'Guarda en este dispositivo el consumo diario por aplicación, dominio y nodo. Al desactivarlo se borran las clasificaciones y se conservan los totales.';
+
+  @override
+  String get usageErase => 'Borrar historial de clasificaciones';
+
+  @override
+  String get usageEraseConfirm =>
+      '¿Eliminar las clasificaciones fuera del periodo seleccionado? Los totales se conservarán.';
+
+  @override
+  String get usageEraseAll =>
+      '¿Eliminar todas las clasificaciones? Los totales se conservarán.';
+
+  @override
+  String get usageLimited =>
+      'Faltan conexiones en la clasificación. Los totales no se ven afectados.';
+
+  @override
+  String get usageSince =>
+      'Solo incluye tráfico registrado desde la activación';
+
+  @override
+  String get memoryTrend => 'Tendencia de memoria';
+
+  @override
+  String get usageRankOff => 'Activar historial';
+
+  @override
+  String get installPermissionHint =>
+      'Permite que la aplicación instale actualizaciones y vuelve a intentarlo. Se conserva la descarga.';
+
+  @override
+  String get usageEmpty => 'Sin tráfico en este periodo';
+
+  @override
   String get networkSpeed => 'Velocidad de red';
 
   @override

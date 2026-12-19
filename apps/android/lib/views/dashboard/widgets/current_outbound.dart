@@ -455,8 +455,9 @@ class _IpChips extends StatelessWidget {
             final quality? => [
               DashboardChip(label: quality.type.label(context), large: large),
               DashboardChip(
-                label:
-                    '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
+                label: quality.score == null
+                    ? '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}'
+                    : '${context.appLocalizations.ipQualityShort} ${quality.score}/100',
                 tone: switch (quality.level) {
                   IpQualityLevel.good => DashboardChipTone.ok,
                   IpQualityLevel.normal => DashboardChipTone.idle,

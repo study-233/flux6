@@ -55,6 +55,7 @@ void main() {
   late RuleSetInfo compiled;
   late Exception? compileError;
   late Completer<void>? compileGate;
+  late Completer<void>? compileStarted;
   late List<({String name, String url})> compiles;
   late List<String> reloads;
   late Exception? reloadError;
@@ -98,6 +99,7 @@ void main() {
     );
     compileError = null;
     compileGate = null;
+    compileStarted = null;
     compiles = [];
     reloads = [];
     reloadError = null;
@@ -115,6 +117,7 @@ void main() {
     ) async {
       final name = invocation.positionalArguments.single as String;
       final url = invocation.namedArguments[#url] as String;
+      compileStarted?.complete();
       await compileGate?.future;
       compiles.add((name: name, url: url));
       if (compileError case final error?) throw error;
@@ -502,6 +505,23 @@ void main() {
       setup.forced.clear();
     });
 
+    test(
+      'replacing a URL clears only the previous cache before returning',
+      () async {
+        final source = File(await saved.path);
+        final compiledFile = File(await saved.compiledPath);
+        final moved = await action().putProvider(
+          saved.copyWith(url: 'https://example.com/moved.list'),
+          previous: saved,
+        );
+        expect(source.existsSync(), isFalse);
+        expect(compiledFile.existsSync(), isFalse);
+        expect(await read(moved.path), 'downloaded');
+        expect(await read(moved.compiledPath), 'mrs of downloaded');
+        await pumpEventQueue();
+      },
+    );
+
     Future<void> refresh() async {
       await action().putProvider(saved, previous: saved, refresh: true);
       await pumpEventQueue();
@@ -563,8 +583,9 @@ void main() {
       await pumpEventQueue();
       saved = await stored(remote.id);
       compileGate = Completer();
+      compileStarted = Completer();
       updating = action().putProvider(saved, previous: saved, refresh: true);
-      await pumpEventQueue();
+      await compileStarted!.future;
     });
 
     Future<void> download() async {
@@ -601,10 +622,17 @@ void main() {
       container.read(clashProvidersProvider.notifier).put(moved);
       await pumpEventQueue();
 
-      await download();
+      final source = File(await saved.path);
+      final compiledFile = File(await saved.compiledPath);
+      expect(source.existsSync(), isTrue);
+      expect(compiledFile.existsSync(), isTrue);
 
+      compileGate!.complete();
+      await updating;
+
+      expect(source.existsSync(), isFalse);
+      expect(compiledFile.existsSync(), isFalse);
       expect((await stored(remote.id)).url, moved.url);
-      expect(File(await saved.path).existsSync(), isFalse);
     });
   });
 

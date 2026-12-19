@@ -535,7 +535,7 @@ void main() {
               hidden: false,
               all: [
                 Proxy(name: 'HK 01', type: 'Vmess'),
-                Proxy(name: 'HK 02', type: 'Trojan'),
+                Proxy(name: 'HK 02', type: 'Trojan', providerName: 'City East'),
                 Proxy(name: 'JP 01', type: 'Trojan'),
               ],
             ),
@@ -553,6 +553,8 @@ void main() {
 
     expect(names('trojan'), ['HK 02', 'JP 01']);
     expect(names('hk TROJAN'), ['HK 02']);
+    expect(names('east HK'), ['HK 02']);
+    expect(container.read(filterGroupsStateProvider('east JP')).value, isEmpty);
     expect(container.read(filterGroupsStateProvider('hk jp')).value, isEmpty);
   });
 

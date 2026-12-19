@@ -108,6 +108,77 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trafficUsage => 'Статистика трафика';
 
   @override
+  String get usageDay => 'День';
+
+  @override
+  String get usageWeek => 'Неделя';
+
+  @override
+  String get usageMonth => 'Месяц';
+
+  @override
+  String get usageProxy => 'Прокси';
+
+  @override
+  String get usagePrevious => 'Предыдущий период';
+
+  @override
+  String get usageNext => 'Следующий период';
+
+  @override
+  String get usagePartial => 'Ранний трафик учтён только в общей сумме.';
+
+  @override
+  String get usageFailed => 'Не удалось обновить статистику';
+
+  @override
+  String get usageShare => 'Доля прокси';
+
+  @override
+  String get usageLive => 'Трафик активных подключений';
+
+  @override
+  String get usageHistory => 'Рейтинг трафика';
+
+  @override
+  String get usageRetention => 'Срок хранения рейтинга';
+
+  @override
+  String get usageKeepHint =>
+      'Сохранять на устройстве суточный трафик по приложениям, доменам и узлам. Отключение удалит рейтинг и сохранит общие счётчики.';
+
+  @override
+  String get usageErase => 'Очистить рейтинг';
+
+  @override
+  String get usageEraseConfirm =>
+      'Удалить рейтинг за пределами выбранного периода? Общие счётчики сохранятся.';
+
+  @override
+  String get usageEraseAll =>
+      'Удалить весь рейтинг? Общие счётчики сохранятся.';
+
+  @override
+  String get usageLimited =>
+      'Некоторые подключения не вошли в рейтинг. Общие счётчики не затронуты.';
+
+  @override
+  String get usageSince => 'Только трафик после включения записи';
+
+  @override
+  String get memoryTrend => 'Динамика памяти';
+
+  @override
+  String get usageRankOff => 'Включить историю';
+
+  @override
+  String get installPermissionHint =>
+      'Разрешите приложению устанавливать обновления и повторите попытку. Файл сохранён.';
+
+  @override
+  String get usageEmpty => 'Нет трафика за этот период';
+
+  @override
   String get networkSpeed => 'Скорость сети';
 
   @override

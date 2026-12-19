@@ -12,6 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('keeps an update for a retry when installation is interrupted', () {
+    expect(keepDownloadedPackage(null), isTrue);
+    expect(keepDownloadedPackage(3), isTrue);
+    expect(keepDownloadedPackage(0), isFalse);
+    expect(keepDownloadedPackage(1), isFalse);
+  });
+
   const channel = MethodChannel('$packageName/app');
 
   setUp(() {

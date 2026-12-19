@@ -1020,3 +1020,36 @@ Flutter 首轮全量测试中，模拟下载失败时缓存的 HTTP 客户端使
 macOS 和 Android 构建号为 2026121201，签名证书与 0.2.2 相同。DMG 只读挂载、更新 ZIP 解包和签名验证通过，包内核心经离线 IPC 校验了 28 个样本节点。Android APK 已验证签名、包名、版本与 arm64 架构。[Windows x64 构建 6](https://github.com/study-233/flux6/actions/runs/48939421666) 已在临时原生运行器验证安装、快捷方式、版本、核心摘要、更新清单及卸载。便携 ZIP 中的核心摘要也通过了本地复核。
 
 [Flux6 0.2.3](https://github.com/study-233/flux6/releases/tag/v0.2.3) 已设为 GitHub Latest，标签指向 `961bc6c`。公开的 8 份附件均已核对大小与 SHA-256。三端签名更新清单覆盖 APK、DMG 和 EXE，已用客户端公钥独立验签。两份公开更新清单与本地文件逐字节相同，Windows 的 `version.json` 指向本版安装程序。0.2.x 的 macOS 客户端使用 DMG，旧版 Sparkle 通道保持不变。未做 Apple 公证、真实设备覆盖升级、Windows 异常掉线或真实网络验收。
+
+## 2026-12-19 · 流量统计和订阅刷新
+
+在 Flux6 `67413ca` 上，参考 [FlClash v0.9.6 的统计界面](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/usage/usage_summary.dart)和[上游订阅刷新修复](https://github.com/concord-net/FlClash/commit/7e648b0c8ed3f076196c27e9ece674f0d52134aa)分别适配。保留 FlClash v0.9.5 导出基线、Go 核心和三端原有服务管理方式，未引入 Concord，也未更改发布版本。
+
+- [仪表盘与详情](../../apps/android/FREEV6.md)增加近七天趋势、日周月切换、逐小时或逐日查询和代理占比。已有月总量继续参与月统计与累计读数，缺失的分时明细不回填。Go 核心在原有历史文件和快照中保存最近两个自然月的分时计数，未指定时段的 `traffic.usage` 请求仍返回原格式。
+- 排行仅在查看当前时段时按活跃连接生成，按应用、域名或节点显示前五名。名称不写入统计文件。切换时段或仅代理设置后，丢弃旧请求，更新失败时保留上一次读数并允许重试。
+- 订阅下载在校验后、替换文件前再次核对当前配置。修改地址、手动保存、删除或发起新刷新后，过期下载不能回写。启动时补下载缺失的订阅沿用同一校验流程。
+
+Flutter 3.50.1 锁定依赖、七种语言资源及 Provider 生成、静态分析通过。补齐订阅校验失败时的节点转换模拟后，全量测试 5,407 项通过、2 项按环境跳过。重新编译 macOS arm64 核心后，单独启用的离线 IPC 测试通过，覆盖原有总量查询及四种统计范围。另一项需要测试后端不支持的着色器。中文明暗主题、窄屏和大字号使用合成数据检查。
+
+嵌套 Go 核心测试与 vet、统计和代理过滤竞态检测、Android arm64 移动包及 Windows x64 核心交叉编译、仓库检查和 9 项维护测试通过。未签名、安装或发布客户端，未开启真实隧道，尚未做三端实机联网验收。
+
+## 2026-12-19 · 历史排行、连接详情和切网稳定性
+
+继续适配 [FlClash v0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6) 的[流量统计](https://github.com/concord-net/FlClash/commit/58bf395f2ee34bb9876c8e5fb2e2ecc8940a8b08)和[仪表盘](https://github.com/concord-net/FlClash/commit/c7b27778f697ad6e8dc24eeeba2bb1334b0c4824)。上段的活跃连接排行仍为默认行为。三端继续使用 Flux6 的 Go 核心、WARP 分流和现有服务管理。
+
+- 流量统计记住上次查看的周期。新增可选的[本机历史排行](../../apps/android/FREEV6.md)，按天分别累计应用、域名和节点流量，可保留 7 天或 30 天。支持搜索、分页、查看单项趋势和清除。开启或清除时对正在传输的连接重新取基准，排除内部拨号。每类每天最多记录 1,000 个名称，同时最多跟踪 16,384 条连接。排行使用独立文件，写入间隔约一分钟，异常退出可能损失最近尚未落盘的增量。关闭后删除排行，保留流量总量。
+- 内存卡片与详情共用最近 60 个有效样本，显示趋势和峰值。释放内存前发出的旧请求不能覆盖新读数。出口 IP 评分使用已有查询结果，仅在代理、VPN、Tor 标志齐全时显示分数，无新增网络请求。
+- 节点搜索和筛选后的测速共用名称、类型及提供者匹配。连接详情显示目标地址和端口，支持按目标端口、ASN 和地区筛选。拒绝没有可导入内容的自定义配置，保存时防止重复提交，关闭保存确认框后保留草稿。
+- 参考上游 [Android 网络监听](https://github.com/concord-net/FlClash/commit/b5842971e56a81ea4b0d5887364933b449ac05ac)和[安装权限处理](https://github.com/concord-net/FlClash/commit/e95fa3b853a997552e5ceef522472748422fdb42)，按系统版本选择网络回调，过滤旧网络迟到的 DNS 和断开事件。安装权限不足时提示打开设置，取消安装后可复用已下载的包。Windows 网络监听忽略 [Teredo 地址增删](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd)。
+
+Flutter 3.50.1 离线锁定依赖、生成代码、格式化检查和静态分析通过。全量测试独立运行 5,414 项通过、2 项按环境跳过。其中 macOS arm64 核心离线 IPC 已单独启用并通过，覆盖排行开关、查询与清除。另一项依赖测试渲染后端不支持的着色器。中文日、周、月视图、保留期设置和窄屏大字使用合成数据检查。
+
+Android 应用及服务 JVM 单元测试 103 项、嵌套 Go 核心测试与 vet、统计竞态检测、Android arm64 移动包和 Windows x64 Go 核心交叉编译、Rust 网络测试 12 项、仓库检查和维护测试 9 项通过。macOS 缺少 Windows C 运行库头文件，完整 Rust 插件的 Windows 交叉检查在第三方依赖处受阻。使用真实 Windows API 绑定和临时 Flutter 消息接口替身，单独对网络监听模块做了 Windows x64 目标类型检查并通过。
+
+未移植依赖 Concord 的抓包扩展、隧道致命错误回调和内存分配诊断，未增加跨维度访问轨迹。未进行原生客户端打包、签名、安装、真实联网、切网或升级验收，未修改发布版本。
+
+## 2026-12-19 · GitHub Actions 复验与规则集缓存清理
+
+提交 `7a81a5e` 在 [CI](https://github.com/study-233/flux6/actions/runs/50488129598)、[Windows x64 构建和安装卸载](https://github.com/study-233/flux6/actions/runs/50488123368)、[Windows 原生 Rust 网络测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334274)和[嵌套 Go 测试与竞态检测](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334565)中通过验证。Windows 日志确认了应用、核心和安装包构建，离线 IPC、更新清单、快捷方式及核心摘要检查。Android 临时工作流改用 `platforms;android-37.0` 并在 NDK 28.2.13676358 环境生效后开始构建。[ARM64 调试 APK 及 103 项应用和服务单元测试](https://github.com/study-233/flux6/actions/runs/50489482817)通过。以上均使用 GitHub 临时机器，未发布新版本。
+
+[macOS 首轮全量测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334599)发现规则集下载期间更改地址后，刷新返回时旧缓存可能还在。调整测试，让更改发生在模拟编译开始后，刷新返回后立即检查源文件及编译缓存，在本地复现了清理未完成的问题。现在刷新会等待过期文件清理完毕，保留新地址的文件。生成代码和静态分析通过，规则集、订阅、导入与仪表盘共 91 项本地测试通过。真实隧道、手机切网及覆盖升级仍需实机验收。

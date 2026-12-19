@@ -22,6 +22,9 @@ const _downloadSuccessful = 8;
 const _downloadFailed = 16;
 const _downloadPollInterval = Duration(milliseconds: 500);
 
+bool keepDownloadedPackage(int? status) =>
+    status == null || status == _packageInstallAborted;
+
 bool packageInstallFailed(int status) =>
     status != _packageInstallSucceeded && status != _packageInstallAborted;
 
@@ -205,6 +208,11 @@ class App extends AppIconSource {
   Future<void> clearDownloads() async {
     await methodChannel.invokeMethod<bool>('clearDownloads');
   }
+
+  Future<bool> canInstallUpdates() async =>
+      await methodChannel.invokeMethod<bool>('canInstallUpdates') ?? false;
+  Future<bool?> openInstallPermission() =>
+      methodChannel.invokeMethod<bool>('openInstallPermission');
 
   /// An accepted update ends this process before its status can arrive.
   Future<int?> installPackage(String path) {

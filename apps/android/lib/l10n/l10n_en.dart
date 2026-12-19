@@ -107,6 +107,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trafficUsage => 'Traffic usage';
 
   @override
+  String get usageDay => 'Day';
+
+  @override
+  String get usageWeek => 'Week';
+
+  @override
+  String get usageMonth => 'Month';
+
+  @override
+  String get usageProxy => 'Proxy';
+
+  @override
+  String get usagePrevious => 'Previous period';
+
+  @override
+  String get usageNext => 'Next period';
+
+  @override
+  String get usagePartial => 'Earlier traffic is included in the total only.';
+
+  @override
+  String get usageFailed => 'Couldn’t refresh traffic usage';
+
+  @override
+  String get usageShare => 'Proxy share';
+
+  @override
+  String get usageLive => 'Top live connections';
+
+  @override
+  String get usageHistory => 'Traffic history rankings';
+
+  @override
+  String get usageRetention => 'Ranking retention';
+
+  @override
+  String get usageKeepHint =>
+      'Save daily usage by app, domain and node on this device. Turning this off erases rankings and keeps traffic totals.';
+
+  @override
+  String get usageErase => 'Clear ranking history';
+
+  @override
+  String get usageEraseConfirm =>
+      'Delete rankings outside the selected period? Traffic totals will remain.';
+
+  @override
+  String get usageEraseAll =>
+      'Delete all rankings? Traffic totals will remain.';
+
+  @override
+  String get usageLimited =>
+      'Some connections are missing from the ranking. Traffic totals are unaffected.';
+
+  @override
+  String get usageSince =>
+      'Includes only traffic recorded since enabling history';
+
+  @override
+  String get memoryTrend => 'Memory trend';
+
+  @override
+  String get usageRankOff => 'Enable ranking history';
+
+  @override
+  String get installPermissionHint =>
+      'Allow this app to install updates, then retry. The download has been kept.';
+
+  @override
+  String get usageEmpty => 'No traffic in this period';
+
+  @override
   String get networkSpeed => 'Network speed';
 
   @override

@@ -79,6 +79,27 @@ void main() {
   });
 
   group('CommonAction.updateTraffic', () {
+    test('drops a sample when proxy-only mode changes mid-request', () async {
+      final container = buildContainer();
+      final previous = container.read(trafficsProvider);
+      final total = container.read(totalTrafficProvider);
+      final response = Completer<Traffic>();
+      when(() => core.getTraffic(false)).thenAnswer((_) => response.future);
+      when(
+        () => core.getTotalTraffic(false),
+      ).thenAnswer((_) => response.future);
+      final sampling = container
+          .read(commonActionProvider.notifier)
+          .updateTraffic();
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(onlyStatisticsProxy: true));
+      response.complete(const Traffic(down: 1024));
+      await sampling;
+      expect(container.read(trafficsProvider), previous);
+      expect(container.read(totalTrafficProvider), total);
+    });
+
     test('records the sampled traffic and the running total', () async {
       final container = buildContainer();
       container

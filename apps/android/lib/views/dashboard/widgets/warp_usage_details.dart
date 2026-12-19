@@ -1,53 +1,256 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../style.dart';
 import 'card.dart';
 import 'warp_usage_chart.dart';
 
-enum _Period { session, month, total }
+part 'warp_usage_rankings.dart';
 
 class WarpUsageDetails extends StatefulWidget {
   const WarpUsageDetails({
     super.key,
-    required this.session,
-    required this.month,
-    required this.total,
+    required this.data,
+    required this.period,
+    required this.offset,
+    required this.onlyProxy,
+    required this.failed,
+    required this.onRetry,
+    required this.onRange,
     this.status,
   });
-
-  final Traffic session;
-  final Traffic? month;
-  final Traffic? total;
+  final TrafficTimeline? data;
+  final UsagePeriod period;
+  final int offset;
+  final bool onlyProxy;
+  final bool failed;
+  final VoidCallback onRetry;
+  final void Function(UsagePeriod, int) onRange;
   final Widget? status;
-
   @override
   State<WarpUsageDetails> createState() => _WarpUsageDetailsState();
 }
 
 class _WarpUsageDetailsState extends State<WarpUsageDetails> {
-  var _selected = _Period.month;
+  int? _selected;
+  @override
+  void didUpdateWidget(WarpUsageDetails oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.data?.first != oldWidget.data?.first ||
+        widget.period != oldWidget.period) {
+      _selected = null;
+    }
+  }
+
+  String _header(BuildContext context) {
+    final f = widget.data?.first;
+    if (f == null) return '—';
+    final locale = Localizations.localeOf(context).toString();
+    final date = DateFormat.MMMd(locale);
+    if (_selected case final i?) {
+      if (widget.period == UsagePeriod.day) {
+        return '${date.format(f)}  $i:00 – ${i + 1}:00';
+      }
+      return DateFormat.MMMEd(
+        locale,
+      ).format(DateTime(f.year, f.month, f.day + i));
+    }
+    return switch (widget.period) {
+      UsagePeriod.month => DateFormat.yMMM(locale).format(f),
+      UsagePeriod.week =>
+        '${date.format(f)} – ${date.format(DateTime(f.year, f.month, f.day + 6))}',
+      _ => DateFormat.MMMEd(locale).format(f),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final labels = context.appLocalizations;
-    final periods = [
-      (_Period.session, labels.warpSessionUsage, widget.session),
-      (_Period.month, labels.trafficThisMonth, widget.month),
-      (_Period.total, labels.trafficAllTime, widget.total),
-    ];
-    final (_, label, traffic) = periods[_selected.index];
-    final largest = periods.fold<num>(
-      0,
-      (value, period) => math.max(value, period.$3?.speed ?? 0),
+    final l = context.appLocalizations;
+    final data = widget.data;
+    final period = widget.period;
+    final selected = _selected;
+    final sample = selected == null ? data?.sum : data?.bars[selected];
+    final shown = sample?.shown(widget.onlyProxy);
+    final partial =
+        data != null &&
+        period == UsagePeriod.month &&
+        data.bars.fold<num>(
+              0,
+              (sum, v) => sum + v.shown(widget.onlyProxy).speed,
+            ) <
+            data.sum.shown(widget.onlyProxy).speed;
+    final header = Row(
+      children: [
+        Expanded(
+          child: DashboardFitText(
+            _header(context),
+            style: AppTextStyle.headline.of(context, emphasized: true),
+          ),
+        ),
+        DashboardIconButton(
+          glyph: AppGlyphs.chevronBack,
+          tooltip: l.usagePrevious,
+          onPressed: data?.earlier == true
+              ? () => widget.onRange(period, widget.offset + 1)
+              : null,
+        ),
+        DashboardIconButton(
+          glyph: AppGlyphs.chevronForward,
+          tooltip: l.usageNext,
+          onPressed: widget.offset > 0
+              ? () => widget.onRange(period, widget.offset - 1)
+              : null,
+        ),
+      ],
     );
-    final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
+    final figures = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        header,
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Text(
+                    widget.onlyProxy ? l.onlyStatisticsProxy : l.total,
+                    style: DashboardText.label(context),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        text: shown?.speed.traffic.value ?? '—',
+                        style: DashboardText.figure(
+                          context,
+                          AppTextStyle.largeTitle,
+                        ),
+                        children: [
+                          if (shown != null)
+                            TextSpan(
+                              text: ' ${shown.speed.traffic.unit}',
+                              style: DashboardText.unit(context),
+                            ),
+                        ],
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
+                  _Directions(shown),
+                ],
+              ),
+            ),
+            UsageRing(sample: sample),
+          ],
+        ),
+        if (!widget.onlyProxy)
+          Row(
+            spacing: 10,
+            children: [
+              for (final (label, value, color) in [
+                (l.usageProxy, sample?.proxied, context.colorScheme.primary),
+                (l.direct, sample?.direct, DashboardColors.of(context).series2),
+              ])
+                Expanded(
+                  child: DashboardBlock(
+                    radius: AppCorner.lg,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 3,
+                      children: [
+                        Row(
+                          spacing: 5,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: color,
+                              ),
+                              child: const SizedBox.square(dimension: 8),
+                            ),
+                            Flexible(
+                              child: Text(
+                                label,
+                                style: DashboardText.label(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                        DashboardFitText(
+                          value == null ? '—' : dashboardTraffic(value),
+                          style: DashboardText.figure(
+                            context,
+                            AppTextStyle.headline,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+    final chart = SizedBox(
+      height: 160,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: UsageBars(
+              data: data,
+              period: period,
+              onlyProxy: widget.onlyProxy,
+              selected: selected,
+              onSelect: (i) => setState(() => _selected = i),
+            ),
+          ),
+          if (data != null &&
+              data.bars.every((b) => b.shown(widget.onlyProxy).speed == 0))
+            Text(
+              partial ? l.noData : l.usageEmpty,
+              style: DashboardText.label(context),
+            ),
+        ],
+      ),
+    );
+    Future<void> settings() async {
+      if (data == null) return;
+      final changed = await showFormSheet<bool>(
+        context: context,
+        builder: (_) => _RankSettings(data.keep),
+      );
+      if (changed == true && mounted) widget.onRetry();
+    }
+
     return Scaffold(
-      title: labels.trafficUsage,
+      title: l.trafficUsage,
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.sliders,
+          tooltip: l.usageRetention,
+          onPressed: data == null ? null : settings,
+        ),
+      ],
+      isLoading: data == null && !widget.failed,
       body: Builder(
         builder: (context) => ListView(
           padding: EdgeInsets.fromLTRB(
@@ -57,101 +260,70 @@ class _WarpUsageDetailsState extends State<WarpUsageDetails> {
             context.bottomInset + 16,
           ),
           children: [
-            SegmentedControl<_Period>(
+            SegmentedControl<UsagePeriod>(
               segments: [
-                for (final (period, label, _) in periods) (period, label),
+                (UsagePeriod.day, l.usageDay),
+                (UsagePeriod.week, l.usageWeek),
+                (UsagePeriod.month, l.usageMonth),
               ],
-              value: _selected,
-              onChanged: (period) => setState(() => _selected = period),
+              value: period,
+              onChanged: (next) => widget.onRange(next, 0),
               size: TonalButtonSize.bar,
               stretches: true,
             ),
-            const SizedBox(height: 12),
-            DashboardBlock(
-              radius: AppCorner.xl,
-              padding: const EdgeInsets.all(16),
-              color: DashboardColors.of(context).card,
-              child: WidthBuilder(
-                builder: (context, width) {
-                  final stacked = width < 264 * scale;
-                  final diameter = math.min(
-                    stacked ? width : width * .48,
-                    168 * scale,
-                  );
-                  final ring = UsageRing(
-                    traffic: traffic,
-                    size: diameter,
-                    center: Semantics(
-                      label: label,
-                      value: traffic == null
-                          ? labels.noData
-                          : dashboardTraffic(traffic.speed),
-                      excludeSemantics: true,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              labels.total,
-                              style: DashboardText.label(context),
-                            ),
-                            Text(
-                              traffic == null
-                                  ? '—'
-                                  : dashboardTraffic(traffic.speed),
-                              style: DashboardText.figure(
-                                context,
-                                AppTextStyle.title1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                  final legend = UsageLegend(traffic: traffic);
-                  return stacked
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 16,
-                          children: [
-                            Center(child: ring),
-                            legend,
-                          ],
-                        )
-                      : Row(
-                          spacing: 16,
-                          children: [
-                            ring,
-                            Expanded(child: legend),
-                          ],
-                        );
-                },
+            if (widget.failed)
+              TextButton(
+                onPressed: widget.onRetry,
+                child: Text('${l.usageFailed} · ${l.retry}'),
               ),
-            ),
             const SizedBox(height: 12),
-            DashboardBlock(
-              radius: AppCorner.xl,
-              color: DashboardColors.of(context).card,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            _Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 14,
+                spacing: 18,
                 children: [
-                  Text(labels.overview, style: DashboardText.rowTitle(context)),
-                  for (final (_, label, sample) in periods)
-                    _ComparisonBar(
-                      label: label,
-                      sample: sample,
-                      largest: largest,
-                    ),
+                  figures,
+                  chart,
+                  if (partial)
+                    Text(l.usagePartial, style: DashboardText.label(context)),
                 ],
               ),
             ),
             if (widget.status case final status?) ...[
               const SizedBox(height: 12),
               status,
+            ],
+            const SizedBox(height: 12),
+            _Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  Text(l.overview, style: DashboardText.rowTitle(context)),
+                  Consumer(
+                    builder: (_, ref, _) => _OverviewRow(
+                      l.warpSessionUsage,
+                      ref.watch(totalTrafficProvider),
+                    ),
+                  ),
+                  _OverviewRow(l.trafficThisMonth, data?.month),
+                  _OverviewRow(l.trafficAllTime, data?.total),
+                ],
+              ),
+            ),
+            if (data != null) ...[
+              if (data.rankError)
+                TextButton(
+                  onPressed: widget.onRetry,
+                  child: Text('${l.usageFailed} · ${l.retry}'),
+                ),
+              if (data.ranks.length == 3 &&
+                  (selected == null || data.keep > 0)) ...[
+                const SizedBox(height: 12),
+                _Rankings(data, period, selected, widget.onlyProxy),
+              ],
+              if (data.keep == 0)
+                TextButton(onPressed: settings, child: Text(l.usageRankOff)),
             ],
           ],
         ),
@@ -160,70 +332,73 @@ class _WarpUsageDetailsState extends State<WarpUsageDetails> {
   }
 }
 
-class _ComparisonBar extends StatelessWidget {
-  const _ComparisonBar({
-    required this.label,
-    required this.sample,
-    required this.largest,
-  });
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => DashboardBlock(
+    color: DashboardColors.of(context).card,
+    radius: AppCorner.xl,
+    padding: const EdgeInsets.all(16),
+    child: child,
+  );
+}
 
-  final String label;
-  final Traffic? sample;
-  final num largest;
-
+class _Directions extends StatelessWidget {
+  const _Directions(this.value);
+  final Traffic? value;
   @override
   Widget build(BuildContext context) {
-    final sample = this.sample;
-    final amount = sample == null ? '—' : dashboardTraffic(sample.speed);
-    final labels = context.appLocalizations;
-    return Semantics(
-      excludeSemantics: true,
-      label: label,
-      value: sample == null
-          ? labels.noData
-          : '$amount, ${labels.upload} ${dashboardTraffic(sample.up)}, ${labels.download} ${dashboardTraffic(sample.down)}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 5,
-        children: [
-          DashboardCappedRow(
-            start: Text(label, style: DashboardText.label(context)),
-            end: Text(
-              amount,
-              style: DashboardText.figure(context, AppTextStyle.footnote),
+    final l = context.appLocalizations;
+    final style = DashboardText.label(context);
+    return Wrap(
+      spacing: 10,
+      runSpacing: 3,
+      children: [
+        for (final (icon, label, n) in [
+          (AppGlyphs.arrowDown, l.download, value?.down),
+          (AppGlyphs.arrowUp, l.upload, value?.up),
+        ])
+          Semantics(
+            label: label,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 3,
+              children: [
+                GlyphIcon(icon, size: 13, color: style.color),
+                Flexible(
+                  child: Text(
+                    n == null ? '—' : dashboardTraffic(n),
+                    style: style,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(
-            height: 8,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: DashboardColors.of(context).tone2,
-                shape: AppShape.full,
-              ),
-              child: sample == null || sample.speed <= 0 || largest <= 0
-                  ? null
-                  : FractionallySizedBox(
-                      widthFactor: (sample.speed / largest).clamp(0.0, 1.0),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ClipRSuperellipse(
-                        borderRadius: AppRadius.full,
-                        child: ColoredBox(
-                          color: usageDownloadColor(context),
-                          child: FractionallySizedBox(
-                            widthFactor: (sample.up / sample.speed).clamp(
-                              0.0,
-                              1.0,
-                            ),
-                            alignment: AlignmentDirectional.centerStart,
-                            child: ColoredBox(color: usageUploadColor(context)),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
+}
+
+class _OverviewRow extends StatelessWidget {
+  const _OverviewRow(this.label, this.value);
+  final String label;
+  final Traffic? value;
+  @override
+  Widget build(BuildContext context) => DashboardCappedRow(
+    start: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Text(label, style: AppTextStyle.subheadline.of(context)),
+        _Directions(value),
+      ],
+    ),
+    end: Text(
+      value == null ? '—' : dashboardTraffic(value!.speed),
+      style: DashboardText.figure(context, AppTextStyle.headline),
+    ),
+  );
 }

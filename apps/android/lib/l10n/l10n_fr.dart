@@ -108,6 +108,78 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trafficUsage => 'Trafic utilisé';
 
   @override
+  String get usageDay => 'Jour';
+
+  @override
+  String get usageWeek => 'Semaine';
+
+  @override
+  String get usageMonth => 'Mois';
+
+  @override
+  String get usageProxy => 'Proxy';
+
+  @override
+  String get usagePrevious => 'Période précédente';
+
+  @override
+  String get usageNext => 'Période suivante';
+
+  @override
+  String get usagePartial =>
+      'Le trafic antérieur est inclus uniquement dans le total.';
+
+  @override
+  String get usageFailed => 'Impossible d’actualiser les statistiques';
+
+  @override
+  String get usageShare => 'Part du proxy';
+
+  @override
+  String get usageLive => 'Connexions actives par trafic';
+
+  @override
+  String get usageHistory => 'Classement du trafic';
+
+  @override
+  String get usageRetention => 'Conservation du classement';
+
+  @override
+  String get usageKeepHint =>
+      'Enregistre sur cet appareil le trafic quotidien par application, domaine et nœud. La désactivation efface le classement et conserve les totaux.';
+
+  @override
+  String get usageErase => 'Effacer le classement';
+
+  @override
+  String get usageEraseConfirm =>
+      'Supprimer les classements hors de la période choisie ? Les totaux seront conservés.';
+
+  @override
+  String get usageEraseAll =>
+      'Effacer tous les classements ? Les totaux seront conservés.';
+
+  @override
+  String get usageLimited =>
+      'Certaines connexions sont absentes du classement. Les totaux sont conservés.';
+
+  @override
+  String get usageSince => 'Trafic enregistré depuis l’activation uniquement';
+
+  @override
+  String get memoryTrend => 'Évolution de la mémoire';
+
+  @override
+  String get usageRankOff => 'Activer l’historique';
+
+  @override
+  String get installPermissionHint =>
+      'Autorisez l’installation des mises à jour puis réessayez. Le fichier est conservé.';
+
+  @override
+  String get usageEmpty => 'Aucun trafic sur cette période';
+
+  @override
   String get networkSpeed => 'Débit réseau';
 
   @override

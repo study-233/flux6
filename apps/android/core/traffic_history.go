@@ -18,6 +18,18 @@ import (
 
 const usageSnapshotSuffix = ".last-good"
 
+type usageHours map[int]usageCounters
+
+// Both history copies are checkpointed frequently. Only nonempty hours need
+// space, and their four byte counts need no repeated field names on disk.
+func (hours usageHours) MarshalJSON() ([]byte, error) {
+	compact := make(map[int][4]int64, len(hours))
+	for slot, v := range hours {
+		compact[slot] = [4]int64{v.All.Up, v.All.Down, v.Proxy.Up, v.Proxy.Down}
+	}
+	return json.Marshal(compact)
+}
+
 // The primary and snapshot contain absolute monthly totals. A surviving counter
 // can be newer in either copy, but adding copies would count the same bytes twice.
 func (c usageCounters) merge(other usageCounters) usageCounters {
@@ -27,7 +39,7 @@ func (c usageCounters) merge(other usageCounters) usageCounters {
 	}
 }
 
-func loadUsageHistory(path string) (map[string]usageCounters, bool, error) {
+func loadUsageHistory(path string) (map[string]usageMonth, bool, error) {
 	months, damaged, err := readUsageHistory(path)
 	if err != nil || (months != nil && !damaged) {
 		return months, false, err
@@ -37,13 +49,13 @@ func loadUsageHistory(path string) (map[string]usageCounters, bool, error) {
 		return nil, false, err
 	}
 	if months == nil {
-		months = make(map[string]usageCounters)
+		months = make(map[string]usageMonth)
 		if snapshot == nil {
 			return months, false, nil
 		}
 	}
 	for month, counters := range snapshot {
-		months[month] = months[month].merge(counters)
+		months[month] = months[month].combine(counters, usageCounters.merge)
 	}
 	data, err := json.Marshal(months)
 	if err == nil {
@@ -52,7 +64,7 @@ func loadUsageHistory(path string) (map[string]usageCounters, bool, error) {
 	return months, true, err
 }
 
-func readUsageHistory(path string) (months map[string]usageCounters, damaged bool, err error) {
+func readUsageHistory(path string) (months map[string]usageMonth, damaged bool, err error) {
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, false, nil
@@ -114,15 +126,19 @@ func writeUsageFile(path string, data []byte) error {
 	return os.Rename(file.Name(), path)
 }
 
-func decodeUsageHistory(data []byte) (map[string]usageCounters, bool) {
+func decodeUsageHistory(data []byte) (map[string]usageMonth, bool) {
 	type directions struct{ Up, Down *int64 }
-	var stored map[string]struct{ All, Proxy directions }
+	var stored map[string]struct {
+		All, Proxy directions
+		Hours      map[int][]int64
+	}
 	if json.Unmarshal(data, &stored) != nil || stored == nil {
 		return nil, false
 	}
-	months := make(map[string]usageCounters, len(stored))
+	months := make(map[string]usageMonth, len(stored))
 	for key, c := range stored {
-		if _, err := time.Parse("2006-01", key); err != nil {
+		month, err := time.Parse("2006-01", key)
+		if err != nil {
 			return nil, false
 		}
 		for _, n := range []*int64{c.All.Up, c.All.Down, c.Proxy.Up, c.Proxy.Down} {
@@ -130,17 +146,28 @@ func decodeUsageHistory(data []byte) (map[string]usageCounters, bool) {
 				return nil, false
 			}
 		}
-		months[key] = usageCounters{
+		var hours usageHours
+		if len(c.Hours) > 0 {
+			hours = make(usageHours, len(c.Hours))
+		}
+		limit := month.AddDate(0, 1, -1).Day() * 24
+		for slot, v := range c.Hours {
+			if slot < 0 || slot >= limit || len(v) != 4 || min(v[0], v[1], v[2], v[3]) < 0 {
+				return nil, false
+			}
+			hours[slot] = usageCounters{Traffic{v[0], v[1]}, Traffic{v[2], v[3]}}
+		}
+		months[key] = usageMonth{Hours: hours, usageCounters: usageCounters{
 			All:   Traffic{Up: *c.All.Up, Down: *c.All.Down},
 			Proxy: Traffic{Up: *c.Proxy.Up, Down: *c.Proxy.Down},
-		}
+		}}
 	}
 	return months, true
 }
 
 // The persisted schema is ASCII. Accept a Windows UTF-16 copy only when its
 // entire padding lane is zero and the decoded document has the original schema.
-func decodeWideUsageHistory(data []byte) (map[string]usageCounters, bool) {
+func decodeWideUsageHistory(data []byte) (map[string]usageMonth, bool) {
 	data = bytes.TrimPrefix(bytes.TrimPrefix(data, []byte{0xff, 0xfe}), []byte{0xfe, 0xff})
 	if len(data) < 2 || len(data)%2 != 0 || (data[0] == 0) == (data[1] == 0) {
 		return nil, false
@@ -170,11 +197,11 @@ var (
 
 // A decoder stops at the first bad byte. Each month header lets us resume
 // at a known boundary, even if the previous entry lost its closing brace.
-func salvageUsageHistory(data []byte) map[string]usageCounters {
+func salvageUsageHistory(data []byte) map[string]usageMonth {
 	if months, ok := decodeWideUsageHistory(data); ok {
 		return months
 	}
-	months := make(map[string]usageCounters)
+	months := make(map[string]usageMonth)
 	entries := usageMonthKey.FindAllSubmatchIndex(data, -1)
 	for i, entry := range entries {
 		key := string(data[entry[2]:entry[3]])
@@ -186,7 +213,7 @@ func salvageUsageHistory(data []byte) map[string]usageCounters {
 			end = entries[i+1][0]
 		}
 		if counts, found := salvageUsageMonth(data[entry[1]:end]); found {
-			months[key] = months[key].merge(counts)
+			months[key] = months[key].combine(usageMonth{usageCounters: counts}, usageCounters.merge)
 		}
 	}
 	return months

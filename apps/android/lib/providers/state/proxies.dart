@@ -110,8 +110,7 @@ GroupsState filterGroupsState(Ref ref, String query) {
         return group.copyWith(
           all: group.all
               .where(
-                (proxy) =>
-                    matches[proxy] ??= searchQuery.matches(proxy.searchFields),
+                (proxy) => matches[proxy] ??= proxy.matchesSearch(searchQuery),
               )
               .toList(),
         );

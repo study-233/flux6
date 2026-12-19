@@ -40,6 +40,23 @@ void main() {
       if (ConnectionQuery.parse(query).matcher(tracker)) tracker.id,
   ];
 
+  test('filters the destination independently of the source port', () {
+    final tracker = _tracker('test').copyWith(
+      metadata: const Metadata(
+        network: 'tcp',
+        sourcePort: '12345',
+        destinationPort: '443',
+        destinationIPASN: 'AS64500',
+        destinationGeoIP: ['JP'],
+      ),
+    );
+    bool matches(String query) => ConnectionQuery.parse(query).matcher(tracker);
+    expect(matches('port:=443 asn:64500 region:jp'), isTrue);
+    expect(matches('port:=12345'), isFalse);
+    expect(matches('asn:64500 -region:jp'), isFalse);
+    expect(matches('port:=443 region:us'), isFalse);
+  });
+
   test('reads the conditions out of a search and keeps the rest as text', () {
     final query = ConnectionQuery.parse('  host:github.com  chrome -app:curl ');
     expect(query.conditions, [

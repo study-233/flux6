@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -84,91 +85,271 @@ void main() {
     ),
   );
 
-  testWidgets('the usage chart switches periods and keeps the active period '
-      'when counters update', (tester) async {
-    const month = Traffic(up: 1024, down: 3072);
-    const lifetime = Traffic(up: 5120, down: 7168);
-    const session = Traffic(up: 128, down: 384);
-    when(
-      () => core.getTrafficUsage(any()),
-    ).thenAnswer((_) async => (month: month, total: lifetime));
-    container.read(initProvider.notifier).value = true;
-    container.read(totalTrafficProvider.notifier).value = session;
+  TrafficTimeline timeline(
+    UsagePeriod period, {
+    int offset = 0,
+    int bytes = 1024,
+    int keep = 0,
+  }) {
+    final count = switch (period) {
+      UsagePeriod.day => 24,
+      UsagePeriod.month => 31,
+      _ => 7,
+    };
+    final sample = UsageSlice(
+      Traffic(up: bytes, down: bytes * 3),
+      Traffic(down: bytes * 3),
+    );
+    return TrafficTimeline(
+      first: DateTime(2026, 12, 1 - offset),
+      bars: [
+        for (var i = 0; i < count; i++)
+          i == count - 1 ? sample : const UsageSlice(Traffic(), Traffic()),
+      ],
+      sum: sample,
+      month: Traffic(down: bytes * 6),
+      total: Traffic(up: bytes, down: bytes * 8),
+      earlier: offset == 0,
+      keep: keep,
+      ranks: const [
+        [],
+        [(name: 'example.test', traffic: Traffic(down: 100))],
+        [],
+      ],
+    );
+  }
 
-    await pumpCard(tester, const WarpUsageCard());
-    expect(find.text(_traffic(month.speed)), findsOneWidget);
+  setUpAll(() => registerFallbackValue(UsagePeriod.recent));
+
+  testWidgets(
+    'usage drills down, changes dates, keeps session and cumulative totals',
+    (tester) async {
+      when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+        (c) async => timeline(
+          c.positionalArguments[0] as UsagePeriod,
+          offset: c.positionalArguments[1] as int,
+        ),
+      );
+      container.read(initProvider.notifier).value = true;
+      const session = Traffic(up: 128, down: 384);
+      container.read(totalTrafficProvider.notifier).value = session;
+      await pumpCard(tester, const WarpUsageCard());
+      expect(find.text('This month  ${_traffic(6144)}'), findsOneWidget);
+      await tester.tap(find.text('Traffic usage'));
+      await tester.pumpAndSettle();
+      final details = find.byType(WarpUsageDetails);
+      expect(tester.widget<WarpUsageDetails>(details).status, isNull);
+      expect(find.text('75%'), findsOneWidget);
+      final chart = find.descendant(
+        of: details,
+        matching: find.byType(UsageBars),
+      );
+      await tester.tapAt(tester.getTopRight(chart) + const Offset(-5, 65));
+      await tester.pump();
+      expect(find.textContaining('23:00'), findsOneWidget);
+      await tester.tap(find.text('Week'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<UsageBars>(chart).selected, isNull);
+      await tester.tap(find.byTooltip('Previous period'));
+      await tester.pumpAndSettle();
+      verify(
+        () => core.getTrafficTimeline(UsagePeriod.week, 1, false),
+      ).called(1);
+      await tester.tap(find.text('Month'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<UsageBars>(chart).data!.bars, hasLength(31));
+      await tester.drag(chart, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      expect(find.text(_traffic(session.speed)), findsOneWidget);
+      expect(find.text(_traffic(9216)), findsOneWidget);
+      container.read(totalTrafficProvider.notifier).value = const Traffic(
+        up: 896,
+        down: 1536,
+      );
+      await tester.pump();
+      expect(find.text(_traffic(2432)), findsOneWidget);
+      expect(tester.widget<UsageBars>(chart).period, UsagePeriod.month);
+      await tester.scrollUntilVisible(
+        find.text('example.test'),
+        180,
+        scrollable: find
+            .descendant(of: details, matching: find.byType(Scrollable))
+            .first,
+      );
+      expect(find.text('example.test'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await teardownCard(tester);
+    },
+  );
+
+  testWidgets('ranking retention is opt-in and saving refreshes the sheet', (
+    tester,
+  ) async {
+    var keep = 0;
+    when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+      (c) async =>
+          timeline(c.positionalArguments.first as UsagePeriod, keep: keep),
+    );
+    when(() => core.setRankHistory(7)).thenAnswer((_) async {
+      keep = 7;
+    });
+    container.read(initProvider.notifier).value = true;
+    await pumpCard(tester, const WarpUsageCard(), size: const Size(430, 1100));
     await tester.tap(find.text('Traffic usage'));
     await tester.pumpAndSettle();
-
-    final details = find.byType(WarpUsageDetails);
-    expect(tester.widget<WarpUsageDetails>(details).status, isNull);
-    final ring = find.descendant(of: details, matching: find.byType(UsageRing));
-    final legend = find.descendant(
-      of: details,
-      matching: find.byType(UsageLegend),
+    await tester.tap(find.byTooltip('Ranking retention'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7 days').last);
+    await tester.pumpAndSettle();
+    verifyNever(() => core.setRankHistory(any()));
+    await tester.tap(find.byTooltip('Save').last);
+    await tester.pumpAndSettle();
+    verify(() => core.setRankHistory(7)).called(1);
+    expect(
+      tester.widget<WarpUsageDetails>(find.byType(WarpUsageDetails)).data!.keep,
+      7,
     );
-    void expectPeriod(Traffic traffic) {
-      expect(
-        find.descendant(of: ring, matching: find.text(_traffic(traffic.speed))),
-        findsOneWidget,
-      );
-      for (final bytes in [traffic.up, traffic.down]) {
-        expect(
-          find.descendant(of: legend, matching: find.text(_traffic(bytes))),
-          findsOneWidget,
-        );
-      }
-    }
-
-    Future<void> select(String label) async {
-      final choice = find.descendant(
-        of: find.byWidgetPredicate((widget) => widget is SegmentedControl),
-        matching: find.text(label),
-      );
-      await tester.tap(choice);
-      await tester.pumpAndSettle();
-    }
-
-    expectPeriod(month);
-    await select('All time');
-    expectPeriod(lifetime);
-    await select('This session');
-    expectPeriod(session);
-    const updated = Traffic(up: 896, down: 1536);
-    container.read(totalTrafficProvider.notifier).value = updated;
-    await tester.pump();
-    expectPeriod(updated);
     expect(tester.takeException(), isNull);
     await teardownCard(tester);
   });
 
-  testWidgets('a narrow usage card distinguishes an unread counter from zero '
-      'with enlarged text', (tester) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final response = Completer<({Traffic month, Traffic total})>();
-    when(() => core.getTrafficUsage(any())).thenAnswer((_) => response.future);
+  testWidgets('ranking history opens a searchable list and per-domain detail', (
+    tester,
+  ) async {
+    registerFallbackValue((
+      first: DateTime(2026),
+      days: 1,
+      group: 0,
+      onlyProxy: false,
+    ));
+    when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+      (c) async =>
+          timeline(c.positionalArguments.first as UsagePeriod, keep: 7),
+    );
+    when(
+      () => core.trafficRanks(
+        any(),
+        name: any(named: 'name'),
+        page: any(named: 'page'),
+        search: any(named: 'search'),
+      ),
+    ).thenAnswer(
+      (_) async => const UsageRankPage(
+        rows: [(name: 'reader.test', traffic: Traffic(down: 7168))],
+        sum: UsageSlice(Traffic(down: 7168), Traffic(down: 3584)),
+      ),
+    );
     container.read(initProvider.notifier).value = true;
-    await pumpCard(tester, const WarpUsageCard(), size: const Size(320, 600));
-    expect(find.text('—'), findsWidgets);
-    expect(find.text(_traffic(0)), findsNothing);
-    expect(tester.takeException(), isNull);
-
-    response.complete((month: const Traffic(), total: const Traffic()));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text(_traffic(0)), findsWidgets);
+    await pumpCard(tester, const WarpUsageCard(), size: const Size(430, 1100));
     await tester.tap(find.text('Traffic usage'));
     await tester.pumpAndSettle();
-    final ring = find.descendant(
-      of: find.byType(WarpUsageDetails),
-      matching: find.byType(UsageRing),
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(container.read(appSettingProvider).usagePeriod, 'week');
+    await tester.scrollUntilVisible(
+      find.text('View all'),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byType(WarpUsageDetails),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      maxScrolls: 8,
     );
-    expect(
-      find.descendant(of: ring, matching: find.text(_traffic(0))),
-      findsOneWidget,
-    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    expect(find.text('reader.test'), findsWidgets);
+    await tester.tap(find.text('reader.test').last);
+    await tester.pumpAndSettle();
+    expect(find.text('50%'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await teardownCard(tester);
+  });
+
+  testWidgets('narrow usage distinguishes pending, zero and refresh failure', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final response = Completer<TrafficTimeline>();
+    when(
+      () => core.getTrafficTimeline(any(), any(), any()),
+    ).thenAnswer((_) => response.future);
+    container.read(initProvider.notifier).value = true;
+    await pumpCard(tester, const WarpUsageCard(), size: const Size(320, 600));
+    expect(find.text('—', findRichText: true), findsWidgets);
+    expect(find.textContaining(_traffic(0)), findsNothing);
+    response.complete(timeline(UsagePeriod.recent, bytes: 0));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining(_traffic(0)), findsWidgets);
+    when(
+      () => core.getTrafficTimeline(UsagePeriod.day, 0, false),
+    ).thenThrow(const FormatException());
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Retry'), findsOneWidget);
+    when(
+      () => core.getTrafficTimeline(UsagePeriod.day, 0, false),
+    ).thenAnswer((_) async => timeline(UsagePeriod.day, bytes: 0));
+    await tester.tap(find.textContaining('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('No traffic in this period'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await teardownCard(tester);
+  });
+
+  testWidgets('a late day response cannot replace a newer month', (
+    tester,
+  ) async {
+    final lateDay = Completer<TrafficTimeline>();
+    when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+      (c) async => timeline(c.positionalArguments.first as UsagePeriod),
+    );
+    when(
+      () => core.getTrafficTimeline(UsagePeriod.day, 0, false),
+    ).thenAnswer((_) => lateDay.future);
+    container.read(initProvider.notifier).value = true;
+    await pumpCard(tester, const WarpUsageCard());
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    lateDay.complete(timeline(UsagePeriod.day, bytes: 0));
+    await tester.pump();
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('No traffic in this period'), findsNothing);
+    await teardownCard(tester);
+  });
+
+  testWidgets('proxy-only mode discards a pending full traffic response', (
+    tester,
+  ) async {
+    final all = Completer<TrafficTimeline>();
+    when(
+      () => core.getTrafficTimeline(UsagePeriod.recent, 0, false),
+    ).thenAnswer((_) => all.future);
+    when(() => core.getTrafficTimeline(any(), 0, true)).thenAnswer(
+      (c) async => timeline(c.positionalArguments.first as UsagePeriod),
+    );
+    container.read(initProvider.notifier).value = true;
+    await pumpCard(tester, const WarpUsageCard());
+    container
+        .read(appSettingProvider.notifier)
+        .update((v) => v.copyWith(onlyStatisticsProxy: true));
+    await tester.pumpAndSettle();
+    all.complete(timeline(UsagePeriod.recent, bytes: 0));
+    await tester.pumpAndSettle();
+    expect(find.text('This month  ${_traffic(6144)}'), findsOneWidget);
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Direct'), findsNothing);
+    verify(() => core.getTrafficTimeline(UsagePeriod.day, 0, true)).called(1);
     await teardownCard(tester);
   });
 

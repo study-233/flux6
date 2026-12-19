@@ -105,6 +105,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficUsage => '流量统计';
 
   @override
+  String get usageDay => '日';
+
+  @override
+  String get usageWeek => '周';
+
+  @override
+  String get usageMonth => '月';
+
+  @override
+  String get usageProxy => '代理';
+
+  @override
+  String get usagePrevious => '上一时段';
+
+  @override
+  String get usageNext => '下一时段';
+
+  @override
+  String get usagePartial => '早期流量仅计入总量，未记录分时明细。';
+
+  @override
+  String get usageFailed => '流量统计刷新失败';
+
+  @override
+  String get usageShare => '代理占比';
+
+  @override
+  String get usageLive => '活跃连接排行';
+
+  @override
+  String get usageHistory => '历史流量排行';
+
+  @override
+  String get usageRetention => '排行保留期';
+
+  @override
+  String get usageKeepHint => '开启后只在本机分别保存应用名、域名和节点名的每日用量。关闭后删除排行，流量总量不受影响。';
+
+  @override
+  String get usageErase => '清除排行记录';
+
+  @override
+  String get usageEraseConfirm => '删除所选保留期以外的排行记录？流量总量将保留。';
+
+  @override
+  String get usageEraseAll => '删除全部排行记录？流量总量将保留。';
+
+  @override
+  String get usageLimited => '部分连接未计入排行，流量总量不受影响。';
+
+  @override
+  String get usageSince => '仅包含开启记录后的流量';
+
+  @override
+  String get memoryTrend => '内存趋势';
+
+  @override
+  String get usageRankOff => '开启历史排行';
+
+  @override
+  String get installPermissionHint => '请先允许此应用安装更新，再返回重试。安装包已保留。';
+
+  @override
+  String get usageEmpty => '该时段暂无流量';
+
+  @override
   String get networkSpeed => '网络速度';
 
   @override

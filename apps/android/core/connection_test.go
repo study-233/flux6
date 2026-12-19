@@ -36,7 +36,7 @@ func TestProxyOnlyTrafficLeavesOutADirectProxyOfAnyName(t *testing.T) {
 		tracker := statistic.NewTCPTracker(
 			outbound.NewConn(local, test.outbound),
 			statistic.DefaultManager,
-			&constant.Metadata{},
+			&constant.Metadata{Process: "Browser", Host: "Example.TEST"},
 			nil,
 			0,
 			0,
@@ -45,6 +45,18 @@ func TestProxyOnlyTrafficLeavesOutADirectProxyOfAnyName(t *testing.T) {
 
 		if _, err := tracker.Write([]byte("hello")); err != nil {
 			t.Fatalf("write through %s: %v", test.outbound.Name(), err)
+		}
+		for _, onlyProxy := range []bool{false, true} {
+			groups := activeUsage(onlyProxy)
+			for i, name := range []string{"Browser", "example.test", test.outbound.Name()} {
+				if onlyProxy && test.proxied == 0 {
+					if len(groups[i]) != 0 {
+						t.Errorf("direct traffic in proxy ranks: %+v", groups[i])
+					}
+				} else if len(groups[i]) != 1 || groups[i][0] != (usageRank{name, Traffic{Up: 5}}) {
+					t.Errorf("wrong active usage for %s: %+v", name, groups[i])
+				}
+			}
 		}
 		_ = tracker.Close()
 		_ = remote.Close()

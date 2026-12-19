@@ -1261,7 +1261,7 @@ void main() {
     await teardownView(tester);
   });
 
-  testWidgets('a detail runs its path to the node it left by, shows speeds '
+  testWidgets('a detail follows the path to the destination, shows speeds '
       'only while open, and copies an address on a press but not a time', (
     tester,
   ) async {
@@ -1284,7 +1284,8 @@ void main() {
       [
         ('curl', RailMark.step),
         ('DOMAIN,alpha.test', RailMark.step),
-        ('Proxy', RailMark.end),
+        ('Proxy', RailMark.step),
+        ('alpha.test:443', RailMark.end),
       ],
     );
     Finder speeds() => find.descendant(
