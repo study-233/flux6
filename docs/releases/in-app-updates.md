@@ -8,6 +8,10 @@
 | Android arm64 | 2026121201 | 使用正式 APK 覆盖安装，系统会核验签名。 |
 | Windows x64 | 6 | 安装版使用 EXE，便携版使用 ZIP。0.1.3 客户端可从 Latest 的 `version.json` 读取安装包地址及 SHA-256。 |
 
+## 0.2.4 发布准备
+
+[Flux6 0.2.4](v0.2.4.md) 的 macOS 和 Android 构建号为 `2026121901`，Windows 构建号为 `7`。0.2.3 客户端会验证 `Flux6-0.2.4-update.json`，应在同一草稿中核对 APK、DMG、安装版 EXE 和 Windows 的 `version.json`。公开发布前保留当前 Latest 和下载链接。
+
 ## 统一客户端的签名更新清单（0.2.3 起）
 
 0.2.2 客户端仍按原流程更新。从 [0.2.3](v0.2.3.md) 开始，正式版和预发布版都要随安装包发布 `Flux6-<版本>-update.json`。一个标签共用一份清单，保留旧版 Windows 所需的 `version.json`。不要改写已发布附件。

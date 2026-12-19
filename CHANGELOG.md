@@ -1,5 +1,9 @@
 # Changelog
 
+## Flux6 [0.2.4] - 待发布
+
+分时流量统计、可选的历史排行、连接筛选、订阅与规则集刷新修复，以及 Android 和 Windows 切网改进见[发行说明](docs/releases/v0.2.4.md)。
+
 ## Flux6 [0.2.3] - 2026-12-12
 
 校园网用量趋势与提醒、流量历史恢复、WARP 选点和出口兼容性、更新验签及 Windows 路由清理见[发行说明](docs/releases/v0.2.3.md)。

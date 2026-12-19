@@ -1053,3 +1053,11 @@ Android 应用及服务 JVM 单元测试 103 项、嵌套 Go 核心测试与 vet
 提交 `7a81a5e` 在 [CI](https://github.com/study-233/flux6/actions/runs/50488129598)、[Windows x64 构建和安装卸载](https://github.com/study-233/flux6/actions/runs/50488123368)、[Windows 原生 Rust 网络测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334274)和[嵌套 Go 测试与竞态检测](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334565)中通过验证。Windows 日志确认了应用、核心和安装包构建，离线 IPC、更新清单、快捷方式及核心摘要检查。Android 临时工作流改用 `platforms;android-37.0` 并在 NDK 28.2.13676358 环境生效后开始构建。[ARM64 调试 APK 及 103 项应用和服务单元测试](https://github.com/study-233/flux6/actions/runs/50489482817)通过。以上均使用 GitHub 临时机器，未发布新版本。
 
 [macOS 首轮全量测试](https://github.com/study-233/flux6/actions/runs/50488365047/job/155785334599)发现规则集下载期间更改地址后，刷新返回时旧缓存可能还在。调整测试，让更改发生在模拟编译开始后，刷新返回后立即检查源文件及编译缓存，在本地复现了清理未完成的问题。现在刷新会等待过期文件清理完毕，保留新地址的文件。生成代码和静态分析通过，规则集、订阅、导入与仪表盘共 91 项本地测试通过。真实隧道、手机切网及覆盖升级仍需实机验收。
+
+## 2026-12-19 · 合并统计与稳定性修复，准备 Flux6 0.2.4
+
+[PR #50](https://github.com/study-233/flux6/pull/50) 以 `1e1d244` 合入主线，文件树与验证通过的 `8ef5576` 一致。[主线 CI](https://github.com/study-233/flux6/actions/runs/50493482355) 通过。
+
+[跨平台复验](https://github.com/study-233/flux6/actions/runs/50490853258)覆盖规则集改址和缓存清理。Flutter 全量测试通过 5,415 项、2 项按环境跳过，macOS arm64 构建、离线 IPC 和 342 项重点测试通过。Android arm64 调试包构建和 103 项单元测试、Windows 原生 Rust 网络测试、嵌套 Go 测试、vet 与竞态检测均通过。[Windows 安装包验证](https://github.com/study-233/flux6/actions/runs/50490860368)覆盖离线 IPC、更新清单、安装、快捷方式、核心摘要与卸载。一次性验证工作流未并入主线。
+
+[0.2.4 发行说明](../releases/v0.2.4.md)和三端版本元数据已准备。macOS 与 Android 构建号为 2026121901，Windows 为 7。正式安装包须从本次候选提交构建，并与源码、签名更新清单和兼容旧版 Windows 的清单一起核对。未做真实隧道、手机切网及覆盖升级验收。正式发布前保留 0.2.3 的公开下载入口。
