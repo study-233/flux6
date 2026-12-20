@@ -1085,3 +1085,13 @@ Flutter 3.50.1 离线锁定依赖、`flutter gen-l10n`、静态分析和 398 项
 [独立流量统计页补丁](../releases/v0.2.4.1.md)使用四段版本号。macOS 和 Android 构建号为 2026122001，Windows 为 8。Flutter 使用兼容 Pub 的三段版本和 `-patch.1` 后缀，正式包、标签和签名清单使用 0.2.4.1。客户端按数字比较第四段，保留原有预发布版的排序和命名规则。
 
 Flutter 3.50.1 锁定依赖、静态分析和 146 项更新、统计页及规范测试通过。已发布的 0.2.4 不识别四段标签，用户需手动安装。旧版 Windows 的 `version.json` 继续指向 0.2.4，正式包需在发布前另行核对。尚未验证真机升级和真实联网。
+
+## 2026-12-20 · 正式发布 Flux6 0.2.4.1
+
+[发布 PR #53](https://github.com/study-233/flux6/pull/53) 在 [CI](https://github.com/study-233/flux6/actions/runs/50580370386) 和 [Windows 打包、安装与卸载验证](https://github.com/study-233/flux6/actions/runs/50580177626)通过后合入主线。[主线 CI](https://github.com/study-233/flux6/actions/runs/50581651679)通过，合并提交 `e9485fe` 与构建提交 `180fa5c` 的文件树相同。[v0.2.4.1](https://github.com/study-233/flux6/releases/tag/v0.2.4.1) 指向构建提交，已设为 Latest。
+
+Flutter 静态分析和候选提交的 489 项测试通过。macOS 与 Android 复用 0.2.4 的签名身份。macOS 验证了 DMG、拖放副本、应用 ZIP 及成品核心的离线流量统计 IPC。Android 核对了 APK 包名、架构、版本和签名，Gradle 复用了应用和服务模块的单元测试结果。Windows 验证了安装版、桌面快捷方式、便携版、版本及核心摘要。两端源码归档的内容只存在换行符差异。
+
+客户端验签逻辑核对了三个安装包。旧版 Windows 清单沿用 0.2.4，已用对应安装包通过旧 helper 的校验。GitHub 公开的 8 个附件大小和 SHA-256 与本地一致，两份清单已完整下载比对，其他文件核对了前 1 KiB。官网按公开元数据同步下载入口和双语升级提示。
+
+Swift 测试 187 项通过，22 项因未配置旧宿主夹具或需显式启用而跳过。未做 Apple 公证、真实联网或真机覆盖升级。
