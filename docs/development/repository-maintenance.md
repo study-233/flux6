@@ -1071,3 +1071,11 @@ macOS 和 Android 的签名证书与 0.2.3 一致。macOS 验证了 DMG、模拟
 客户端验签代码核验了三端安装包。GitHub 公开的 8 个附件大小和 SHA-256 均与本地一致。两份公开清单已完整下载比对，其余附件已比对首段。官网按公开元数据同步下载入口、双语日志和升级提示。0.2.x 使用签名更新清单，保留 0.1.x 的 Sparkle 通道。
 
 未做 Apple 公证、真实联网或真机覆盖升级。旧版 Windows 源码重建脚本的补丁测试在 0.2.3 和 0.2.4 均失败，当前统一客户端打包流程不调用这套脚本。
+
+## 2026-12-20 · 独立流量统计页
+
+三端公共 Flutter 界面按 [FlClash v0.9.6 的导航](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/navigation.dart)增加桌面侧栏和手机「工具」入口。仪表盘保留可移除的七日摘要，点按进入同一页面。移植了该版本的[页面与分组排行](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/usage/usage.dart)、[用量卡片和图表](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/usage/usage_summary.dart)、[占比环](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/ui/percent_ring.dart)、[图例](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/widgets/record.dart)及配套的七种语言文案，沿用上游 GPL-3.0 许可。
+
+[统计页](../../apps/android/lib/views/usage/usage.dart)继续从 Flux6 核心读取数据，保留时段筛选、横向拖动、历史排行自愿开启和页尾总量。未修改计量、存储、连接服务或发布版本。
+
+Flutter 3.50.1 离线锁定依赖、`flutter gen-l10n`、静态分析和 398 项相关测试通过。测试覆盖移除卡片后的入口、返回、隐藏页面暂停刷新、分栏及选中日期的排行查询。使用模拟数据检查了中文明暗主题、窄屏大字、加载、空数据和错误状态。未做原生打包、安装或真机联网验收。

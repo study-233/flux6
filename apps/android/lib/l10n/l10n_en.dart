@@ -116,6 +116,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageMonth => 'Month';
 
   @override
+  String get usageToday => 'Today';
+
+  @override
+  String get usageYesterday => 'Yesterday';
+
+  @override
+  String get usageThisWeek => 'This week';
+
+  @override
+  String get usageLastWeek => 'Last week';
+
+  @override
+  String get usageThisMonth => 'This month';
+
+  @override
+  String get usageLastMonth => 'Last month';
+
+  @override
+  String weeksAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks ago',
+      one: '1 week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageApps => 'Apps';
+
+  @override
+  String get usageDomains => 'Domains';
+
+  @override
+  String get usageNodes => 'Nodes';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period, all day';
+  }
+
+  @override
+  String get usageAllApps => 'All apps';
+
+  @override
+  String get usageAllDomains => 'All domains';
+
+  @override
+  String get usageAllNodes => 'All nodes';
+
+  @override
   String get usageProxy => 'Proxy';
 
   @override
