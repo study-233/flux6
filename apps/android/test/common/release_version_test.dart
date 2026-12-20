@@ -7,6 +7,17 @@ ReleaseVersion _v(String tag) => ReleaseVersion.tryParse(tag)!;
 
 void main() {
   group('ReleaseVersion', () {
+    test('orders stable patch revisions between adjacent releases', () {
+      final patch = _v('v0.2.4.1');
+      expect(patch.isPrerelease, isFalse);
+      expect(patch.toString(), 'v0.2.4.1');
+      expect(patch, greaterThan(_v('v0.2.4')));
+      expect(_v('0.2.4.10'), greaterThan(_v('0.2.4.2')));
+      expect(_v('0.2.4.10'), lessThan(_v('0.2.5-pre.1')));
+      expect(ReleaseVersion.tryParse('0.2.4.1.2'), isNull);
+      expect(ReleaseVersion.tryParse('0.2.4.0'), isNull);
+    });
+
     test('orders prereleases numerically and below their release', () {
       final ordered = [
         'v1.1.9',

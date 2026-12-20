@@ -11,7 +11,9 @@ source "$root/scripts/macos/app-stage.sh"
 begin_app_stage "$app" "$root/build/macos-bundle.XXXXXX"
 cd "$root/apps/android"
 flutter pub get --offline --enforce-lockfile || flutter pub get --enforce-lockfile
-flutter build macos --release --no-pub --dart-define=APP_ENV=stable
+version="$(python3 "$root/scripts/version.py" --platform macos --field version)"
+build="$(python3 "$root/scripts/version.py" --platform macos --field build)"
+flutter build macos --release --no-pub --dart-define=APP_ENV=stable --build-name "$version" --build-number "$build"
 ditto build/macos/Build/Products/Release/Flux6.app "$bundle"
 if [[ -z "${FREEV6_CODESIGN_IDENTITY:-}" ]]; then
   settings="$(python3 "$root/scripts/macos/prepare-local-signing.py")"

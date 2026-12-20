@@ -115,6 +115,57 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageMonth => '월';
 
   @override
+  String get usageToday => '오늘';
+
+  @override
+  String get usageYesterday => '어제';
+
+  @override
+  String get usageThisWeek => '이번 주';
+
+  @override
+  String get usageLastWeek => '지난주';
+
+  @override
+  String get usageThisMonth => '이번 달';
+
+  @override
+  String get usageLastMonth => '지난달';
+
+  @override
+  String weeksAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count주 전',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageApps => '앱';
+
+  @override
+  String get usageDomains => '도메인';
+
+  @override
+  String get usageNodes => '노드';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period 하루 전체';
+  }
+
+  @override
+  String get usageAllApps => '모든 앱';
+
+  @override
+  String get usageAllDomains => '모든 도메인';
+
+  @override
+  String get usageAllNodes => '모든 노드';
+
+  @override
   String get usageProxy => '프록시';
 
   @override

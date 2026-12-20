@@ -7,12 +7,16 @@ import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/widgets/traffic.dart';
 import 'package:fl_clash/views/dashboard/widgets/warp_usage.dart';
-import 'package:fl_clash/views/dashboard/widgets/warp_usage_chart.dart';
-import 'package:fl_clash/views/dashboard/widgets/warp_usage_details.dart';
+import 'package:fl_clash/views/navigation.dart';
+import 'package:fl_clash/views/tools.dart';
+import 'package:fl_clash/views/usage/usage.dart';
+import 'package:fl_clash/views/usage/usage_chart.dart';
+import 'package:fl_clash/views/usage/usage_details.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +42,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
+        packageIconSourceProvider.overrideWithValue(null),
         warpSetupProvider.overrideWithBuild((_, _) => WarpSetupStatus.ready),
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
         coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
@@ -90,6 +95,11 @@ void main() {
     int offset = 0,
     int bytes = 1024,
     int keep = 0,
+    List<List<UsageRank>> ranks = const [
+      [],
+      [(name: 'example.test', traffic: Traffic(down: 100))],
+      [],
+    ],
   }) {
     final count = switch (period) {
       UsagePeriod.day => 24,
@@ -111,15 +121,165 @@ void main() {
       total: Traffic(up: bytes, down: bytes * 8),
       earlier: offset == 0,
       keep: keep,
-      ranks: const [
-        [],
-        [(name: 'example.test', traffic: Traffic(down: 100))],
-        [],
-      ],
+      ranks: ranks,
     );
   }
 
   setUpAll(() => registerFallbackValue(UsagePeriod.recent));
+
+  Future<void> pumpTools(WidgetTester tester, Size size) async {
+    navigationPort = navigation;
+    addTearDown(() => navigationPort = null);
+    when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+      (call) async => timeline(
+        call.positionalArguments.first as UsagePeriod,
+        keep: 7,
+        ranks: const [
+          [(name: 'Reader', traffic: Traffic(down: 100))],
+          [(name: 'example.test', traffic: Traffic(down: 100))],
+          [(name: 'West', traffic: Traffic(down: 100))],
+        ],
+      ),
+    );
+    container.read(initProvider.notifier).value = true;
+    container.read(viewSizeProvider.notifier).value = size;
+    container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(dashboardWidgets: [], usagePeriod: 'week'));
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: HomePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('phone tools opens a full usage page without a dashboard card', (
+    tester,
+  ) async {
+    await pumpTools(tester, _size);
+    final entry = find.descendant(
+      of: find.byType(ToolsView),
+      matching: find.text('Traffic usage'),
+    );
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(UsageView)), _size);
+    expect(
+      tester.widget<UsageBars>(find.byType(UsageBars)).range.period,
+      UsagePeriod.week,
+    );
+    verifyNever(
+      () => core.getTrafficTimeline(UsagePeriod.recent, any(), any()),
+    );
+    await tester.drag(find.byType(UsageBars), const Offset(0, -390));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.text('All apps')).dy,
+      lessThan(tester.getTopLeft(find.text('Domains')).dy),
+    );
+    expect(
+      tester.getBottomLeft(find.text('All domains')).dy,
+      lessThan(tester.getTopLeft(find.text('Nodes')).dy),
+    );
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(entry, findsOneWidget);
+    expect(find.byType(UsageView), findsNothing);
+    await teardownCard(tester);
+  });
+
+  testWidgets('desktop usage lives in the sidebar and pauses off screen', (
+    tester,
+  ) async {
+    await pumpTools(tester, const Size(1280, 850));
+    Finder sidebarItem(String label) => find.descendant(
+      of: find.byType(NavigationSidebar),
+      matching: find.text(label),
+    );
+    expect(find.text('Traffic usage'), findsOneWidget);
+    await tester.tap(sidebarItem('Traffic usage'));
+    await tester.pumpAndSettle();
+    expect(container.read(shownPageLabelProvider), PageLabel.usage);
+    expect(find.byType(NavigationSidebar), findsOneWidget);
+    final chart = find.byType(UsageBars);
+    expect(
+      tester.getTopLeft(chart).dx,
+      greaterThan(tester.getTopRight(find.byType(UsageRing)).dx),
+    );
+    expect(
+      tester.getTopRight(find.text('Reader')).dx,
+      lessThan(tester.getTopLeft(find.text('example.test')).dx),
+    );
+    expect(
+      tester.getTopRight(find.text('example.test')).dx,
+      lessThan(tester.getTopLeft(find.text('West')).dx),
+    );
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    await tester.tap(sidebarItem('Tools'));
+    await tester.pumpAndSettle();
+    clearInteractions(core);
+    await tester.pump(const Duration(seconds: 6));
+    verifyNever(() => core.getTrafficTimeline(any(), any(), any()));
+    await tester.tap(sidebarItem('Traffic usage'));
+    await tester.pumpAndSettle();
+    verify(
+      () => core.getTrafficTimeline(UsagePeriod.month, 0, false),
+    ).called(1);
+    await teardownCard(tester);
+  });
+
+  testWidgets('selecting a day loads each ranking for that date once', (
+    tester,
+  ) async {
+    await pumpTools(tester, const Size(1280, 850));
+    final ranges = [
+      for (var group = 0; group < 3; group++)
+        (first: DateTime(2026, 12, 7), days: 1, group: group, onlyProxy: false),
+    ];
+    for (final range in ranges) {
+      when(() => core.trafficRanks(range)).thenAnswer(
+        (_) async => UsageRankPage(
+          rows: [
+            (name: 'day-${range.group}', traffic: const Traffic(down: 42)),
+          ],
+        ),
+      );
+    }
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pumpAndSettle();
+    final bar = find
+        .descendant(of: find.byType(UsageBars), matching: find.byType(UsageBar))
+        .last;
+    await tester.tap(bar);
+    await tester.pumpAndSettle();
+    for (final range in ranges) {
+      expect(find.text('day-${range.group}'), findsOneWidget);
+      verify(() => core.trafficRanks(range)).called(1);
+    }
+    await tester.tap(bar);
+    await tester.pumpAndSettle();
+    expect(find.text('example.test'), findsOneWidget);
+    expect(find.textContaining('day-'), findsNothing);
+    await teardownCard(tester);
+  });
+
+  testWidgets('the desktop summary selects the usage destination', (
+    tester,
+  ) async {
+    await pumpCard(tester, const WarpUsageCard(), size: const Size(1000, 800));
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pumpAndSettle();
+    expect(container.read(currentPageLabelProvider), PageLabel.usage);
+    await teardownCard(tester);
+  });
 
   testWidgets(
     'usage drills down, changes dates, keeps session and cumulative totals',
@@ -137,8 +297,10 @@ void main() {
       expect(find.text('This month  ${_traffic(6144)}'), findsOneWidget);
       await tester.tap(find.text('Traffic usage'));
       await tester.pumpAndSettle();
-      final details = find.byType(WarpUsageDetails);
-      expect(tester.widget<WarpUsageDetails>(details).status, isNull);
+      expect(tester.getSize(find.byType(UsageView)), _size);
+      expect(find.byType(WarpUsageCard), findsNothing);
+      final details = find.byType(UsageDetails);
+      expect(tester.widget<UsageDetails>(details).status, isNull);
       expect(find.text('75%'), findsOneWidget);
       final chart = find.descendant(
         of: details,
@@ -157,7 +319,7 @@ void main() {
       ).called(1);
       await tester.tap(find.text('Month'));
       await tester.pumpAndSettle();
-      expect(tester.widget<UsageBars>(chart).data!.bars, hasLength(31));
+      expect(tester.widget<UsageBars>(chart).bars, hasLength(31));
       await tester.drag(chart, const Offset(0, -250));
       await tester.pumpAndSettle();
       expect(find.text(_traffic(session.speed)), findsOneWidget);
@@ -168,7 +330,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text(_traffic(2432)), findsOneWidget);
-      expect(tester.widget<UsageBars>(chart).period, UsagePeriod.month);
+      expect(tester.widget<UsageBars>(chart).range.period, UsagePeriod.month);
       await tester.scrollUntilVisible(
         find.text('example.test'),
         180,
@@ -182,7 +344,7 @@ void main() {
     },
   );
 
-  testWidgets('ranking retention is opt-in and saving refreshes the sheet', (
+  testWidgets('ranking retention is opt-in and saving refreshes the page', (
     tester,
   ) async {
     var keep = 0;
@@ -206,7 +368,7 @@ void main() {
     await tester.pumpAndSettle();
     verify(() => core.setRankHistory(7)).called(1);
     expect(
-      tester.widget<WarpUsageDetails>(find.byType(WarpUsageDetails)).data!.keep,
+      tester.widget<UsageDetails>(find.byType(UsageDetails)).data!.keep,
       7,
     );
     expect(tester.takeException(), isNull);
@@ -247,18 +409,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(appSettingProvider).usagePeriod, 'week');
     await tester.scrollUntilVisible(
-      find.text('View all'),
+      find.text('All domains'),
       160,
       scrollable: find
           .descendant(
-            of: find.byType(WarpUsageDetails),
+            of: find.byType(UsageDetails),
             matching: find.byType(Scrollable),
           )
           .first,
       maxScrolls: 8,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View all'));
+    await tester.tap(find.text('All domains'));
     await tester.pumpAndSettle();
     expect(find.text('reader.test'), findsWidgets);
     await tester.tap(find.text('reader.test').last);

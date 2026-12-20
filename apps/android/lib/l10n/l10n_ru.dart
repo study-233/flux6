@@ -117,6 +117,60 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageMonth => 'Месяц';
 
   @override
+  String get usageToday => 'Сегодня';
+
+  @override
+  String get usageYesterday => 'Вчера';
+
+  @override
+  String get usageThisWeek => 'Эта неделя';
+
+  @override
+  String get usageLastWeek => 'Прошлая неделя';
+
+  @override
+  String get usageThisMonth => 'Этот месяц';
+
+  @override
+  String get usageLastMonth => 'Прошлый месяц';
+
+  @override
+  String weeksAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count недели назад',
+      many: '$count недель назад',
+      few: '$count недели назад',
+      one: '$count неделю назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageApps => 'Приложения';
+
+  @override
+  String get usageDomains => 'Домены';
+
+  @override
+  String get usageNodes => 'Узлы';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period, весь день';
+  }
+
+  @override
+  String get usageAllApps => 'Все приложения';
+
+  @override
+  String get usageAllDomains => 'Все домены';
+
+  @override
+  String get usageAllNodes => 'Все узлы';
+
+  @override
   String get usageProxy => 'Прокси';
 
   @override

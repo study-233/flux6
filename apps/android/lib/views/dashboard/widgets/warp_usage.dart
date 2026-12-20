@@ -1,152 +1,56 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/core/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/profiles/warp_routing.dart';
+import 'package:fl_clash/views/usage/usage.dart';
+import 'package:fl_clash/views/usage/usage_chart.dart';
+import 'package:fl_clash/views/usage/usage_polling.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import '../layout.dart';
 import '../style.dart';
 import 'card.dart';
-import 'warp_usage_chart.dart';
-import 'warp_usage_details.dart';
 
 class WarpUsageCard extends ConsumerStatefulWidget {
-  const WarpUsageCard({super.key}) : _details = false;
-  const WarpUsageCard._details() : _details = true;
-
-  final bool _details;
+  const WarpUsageCard({super.key});
 
   @override
   ConsumerState<WarpUsageCard> createState() => _WarpUsageCardState();
 }
 
 class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
-    with WidgetsBindingObserver, ActivePollingMixin<WarpUsageCard> {
-  TrafficTimeline? usage;
-  late UsagePeriod period = widget._details
-      ? switch (ref.read(appSettingProvider).usagePeriod) {
-          'week' => UsagePeriod.week,
-          'month' => UsagePeriod.month,
-          _ => UsagePeriod.day,
-        }
-      : UsagePeriod.recent;
-  int offset = 0;
-  bool failed = false;
-
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<WarpUsageCard>,
+        UsagePolling<WarpUsageCard> {
   @override
-  void initState() {
-    super.initState();
-    unawaited(initializeDateFormatting());
-    ref.listenManual(
-      appSettingProvider.select((v) => v.onlyStatisticsProxy),
-      (_, _) => _reload(),
-    );
-    ref.listenManual(initProvider, (_, ready) {
-      if (ready) {
-        restartPolling();
-      } else {
-        stopPolling();
-        setState(() => failed = true);
-      }
-    });
-  }
+  UsagePeriod get period => UsagePeriod.recent;
 
-  void _reload({UsagePeriod? next, int? from}) {
-    if (next != null && next != period) {
-      ref
-          .read(appSettingProvider.notifier)
-          .update((s) => s.copyWith(usagePeriod: next.name));
-    }
-    setState(() {
-      period = next ?? period;
-      offset = from ?? offset;
-      usage = null;
-      failed = false;
-    });
-    restartPolling();
-  }
-
-  @override
-  Duration get pollInterval => const Duration(seconds: 5);
-
-  @override
-  Future<void> poll(PollGuard isCurrent) async {
-    if (!ref.read(initProvider)) return;
-    final onlyProxy = ref.read(appSettingProvider).onlyStatisticsProxy;
-    try {
-      final result = await ref
-          .read(coreHandlerProvider)
-          .getTrafficTimeline(period, offset, onlyProxy);
-      if (!isCurrent()) return;
-      setState(() {
-        usage = result;
-        failed = false;
-      });
-    } on Exception {
-      if (isCurrent() && !failed) setState(() => failed = true);
+  void _openUsage() {
+    if (context.isMobileView) {
+      BaseNavigator.push(context, const UsageView());
+    } else {
+      ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.usage);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final labels = context.appLocalizations;
-    final onlyProxy = ref.watch(
-      appSettingProvider.select((v) => v.onlyStatisticsProxy),
-    );
-    final data = usage;
     final state = ref.watch(warpSetupProvider);
-    final failure = switch (state) {
-      WarpSetupStatus.storageFailed => labels.warpStoreFailed,
-      WarpSetupStatus.registrationFailed => labels.warpRegisterFailed,
-      WarpSetupStatus.profileFailed => labels.warpSetupFailed,
-      _ => null,
-    };
-    final preparing = state == WarpSetupStatus.preparing;
-    if (widget._details) {
-      return WarpUsageDetails(
-        data: data,
-        period: period,
-        offset: offset,
-        onlyProxy: onlyProxy,
-        onRange: (next, from) => _reload(next: next, from: from),
-        onRetry: _reload,
-        failed: failed,
-        status: failure != null
-            ? Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: () =>
-                        ref.read(warpSetupProvider.notifier).prepare(),
-                    child: Text('$failure · ${labels.retry}'),
-                  ),
-                  TextButton(
-                    onPressed: () =>
-                        BaseNavigator.push(context, const WarpRoutingPage()),
-                    child: Text(labels.warpRouting),
-                  ),
-                ],
-              )
-            : preparing
-            ? Text(labels.freev6Preparing)
-            : null,
-      );
-    }
-    final status = failure ?? (preparing ? labels.freev6Preparing : null);
+    final failure = usageSetupFailure(context, state);
+    final status =
+        failure ??
+        (state == WarpSetupStatus.preparing ? labels.freev6Preparing : null);
     return DashboardCard(
-      onTap: () => showSheet<void>(
-        context: context,
-        builder: (_) => const WarpUsageCard._details(),
-      ),
+      onTap: _openUsage,
       semanticLabel: labels.trafficUsage,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -173,11 +77,11 @@ class _WarpUsageCardState extends ConsumerState<WarpUsageCard>
             ],
           ),
           if (DashboardDensityScope.of(context).isDesktop)
-            Expanded(child: _Recent(data, onlyProxy))
+            Expanded(child: _Recent(usage, onlyProxy))
           else
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: _Recent(data, onlyProxy),
+              child: _Recent(usage, onlyProxy),
             ),
         ],
       ),
@@ -238,11 +142,7 @@ class _Recent extends StatelessWidget {
             ],
           ),
         );
-        final chart = UsageBars(
-          data: data,
-          period: UsagePeriod.recent,
-          onlyProxy: onlyProxy,
-        );
+        final chart = _RecentBars(data, onlyProxy);
         if (stacked) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,6 +163,90 @@ class _Recent extends StatelessWidget {
               Expanded(flex: 6, child: chart),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+class _RecentBars extends StatelessWidget {
+  const _RecentBars(this.data, this.onlyProxy);
+  final TrafficTimeline? data;
+  final bool onlyProxy;
+
+  @override
+  Widget build(BuildContext context) {
+    final bars = data?.bars;
+    final peak =
+        bars?.fold<num>(
+          0,
+          (p, bar) => math.max(p, bar.shown(onlyProxy).speed),
+        ) ??
+        0;
+    final colors = DashboardColors.of(context);
+    final first = data?.first;
+    final labels = context.appLocalizations;
+    return LayoutBuilder(
+      builder: (context, room) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final axis = math.min(room.maxHeight, 21 * scale);
+        final height = room.maxHeight - axis;
+        final slot = room.maxWidth / 7;
+        return Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: () {
+                  final day = first == null
+                      ? null
+                      : DateTime(first.year, first.month, first.day + i);
+                  final bar = bars?[i];
+                  final amount = bar?.shown(onlyProxy).speed ?? 0;
+                  final label = day == null
+                      ? ''
+                      : i == 6 && slot >= 34 * scale
+                      ? labels.ustbToday
+                      : '${day.day}';
+                  return Semantics(
+                    label: label,
+                    value: bar == null
+                        ? labels.noData
+                        : dashboardTraffic(amount),
+                    excludeSemantics: true,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: UsageBar(
+                            total: amount,
+                            proxied: bar?.proxied ?? 0,
+                            height: height,
+                            peak: peak,
+                            maxWidth: math.min(36, slot * 0.62),
+                            proxy: context.colorScheme.primary,
+                            direct: amount == 0 ? colors.track : colors.series2,
+                            emptyHeight: math.min(height, 3),
+                          ),
+                        ),
+                        SizedBox(
+                          height: axis,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                style: DashboardText.label(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }(),
+              ),
+          ],
         );
       },
     );

@@ -50,9 +50,15 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-ChildItem 'dist/windows/*-unified/*-setup.exe'
+          $expected = (Get-Content 'apps/windows/release.json' -Raw | ConvertFrom-Json).version
           $env:FLUX6_WINDOWS_UPDATE_MANIFEST = Join-Path $setup.DirectoryName 'version.json'
-          go test ./cmd/freev6-helper -run '^TestPackagedUpdateManifest$' -count=1 -v
-          if ($LASTEXITCODE -ne 0) { throw 'Windows update manifest verification failed' }
+          if ($expected.Split('.').Length -eq 4) {
+            if (Test-Path $env:FLUX6_WINDOWS_UPDATE_MANIFEST) { throw 'Invalid legacy update for four-part patch' }
+            if ($setup.VersionInfo.FileVersion -ne $expected) { throw 'Incorrect patch installer version' }
+          } else {
+            go test ./cmd/freev6-helper -run '^TestPackagedUpdateManifest$' -count=1 -v
+            if ($LASTEXITCODE -ne 0) { throw 'Windows update manifest verification failed' }
+          }
           $app = Join-Path $env:ProgramFiles 'Flux6'
           if (Test-Path $app) { throw "Install directory is already in use" }
           $proc = Start-Process $setup.FullName '/S' -Wait -PassThru
@@ -62,7 +68,6 @@ jobs:
           $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($desktopLink)
           if ($shortcut.TargetPath -ine (Join-Path $app 'freev6-desktop.exe')) { throw 'Unexpected desktop shortcut target' }
           $version = (Get-Item "$app/freev6-desktop.exe").VersionInfo.ProductVersion
-          $expected = (Get-Content 'apps/windows/release.json' -Raw | ConvertFrom-Json).version
           if ($version -notmatch ('^' + [regex]::Escape($expected) + '(?:[+.].*)?$')) { throw "Expected $expected, installed $version" }
           $manifest = Get-Content "$app/manifest.json" -Raw | ConvertFrom-Json
           if ((Get-FileHash "$app/FlClashCore.exe").Hash -ine $manifest.coreSha256) { throw "Installed core digest mismatch" }

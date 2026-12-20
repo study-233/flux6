@@ -82,7 +82,7 @@ def main():
             raise RuntimeError(f"Packaged notice differs: {name}")
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     version = info["CFBundleShortVersionString"]
-    if not re.fullmatch(r"\d+(?:\.\d+){1,2}", version) or info["LSMinimumSystemVersion"] != "14.0":
+    if not re.fullmatch(r"\d+(?:\.\d+){1,3}", version) or info["LSMinimumSystemVersion"] != "14.0":
         raise RuntimeError("Unexpected release metadata")
     build = info["CFBundleVersion"]
     if not re.fullmatch(r"[1-9]\d*", build):

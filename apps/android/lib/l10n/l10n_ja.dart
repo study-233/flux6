@@ -114,6 +114,52 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageMonth => '月';
 
   @override
+  String get usageToday => '今日';
+
+  @override
+  String get usageYesterday => '昨日';
+
+  @override
+  String get usageThisWeek => '今週';
+
+  @override
+  String get usageLastWeek => '先週';
+
+  @override
+  String get usageThisMonth => '今月';
+
+  @override
+  String get usageLastMonth => '先月';
+
+  @override
+  String weeksAgo(num count) {
+    return '$count 週間前';
+  }
+
+  @override
+  String get usageApps => 'アプリ';
+
+  @override
+  String get usageDomains => 'ドメイン';
+
+  @override
+  String get usageNodes => 'ノード';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$periodの終日';
+  }
+
+  @override
+  String get usageAllApps => 'すべてのアプリ';
+
+  @override
+  String get usageAllDomains => 'すべてのドメイン';
+
+  @override
+  String get usageAllNodes => 'すべてのノード';
+
+  @override
   String get usageProxy => 'プロキシ';
 
   @override

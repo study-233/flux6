@@ -10,7 +10,7 @@ SetCompressor /SOLID lzma
 Name "Flux6"
 OutFile "${OUTPUT}"
 InstallDir "$PROGRAMFILES64\Flux6"
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${PRODUCT_VERSION}"
 VIAddVersionKey "ProductName" "Flux6"
 VIAddVersionKey "FileDescription" "Flux6 Windows Installer"
 VIAddVersionKey "FileVersion" "${VERSION}"

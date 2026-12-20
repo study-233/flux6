@@ -76,10 +76,7 @@ void main() {
         setup('v0.9.5-pre.1'),
         'Flux6-0.9.5-pre.1-windows-amd64-setup.exe',
       );
-      expect(
-        setup('v0.9.5-rs.1'),
-        'Flux6-0.9.5-rs.1-windows-amd64-setup.exe',
-      );
+      expect(setup('v0.9.5-rs.1'), 'Flux6-0.9.5-rs.1-windows-amd64-setup.exe');
     });
 
     test('names a nightly by line, commit date and short hash', () {
@@ -137,6 +134,9 @@ void main() {
   });
 
   test('the signed manifest is named by version', () {
+    expect(namesReleaseFiles('v0.2.4.1'), isTrue);
+    expect(namesReleaseFiles('v0.2.4+1'), isFalse);
+    expect(updateManifestName('v0.2.4.1'), 'Flux6-0.2.4.1-update.json');
     expect(releaseManifestName('0.9.4-pre.2'), 'Flux6-0.9.4-pre.2-update.json');
   });
 }

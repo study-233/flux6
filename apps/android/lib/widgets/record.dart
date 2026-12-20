@@ -485,6 +485,7 @@ class DetailMenuButton extends StatelessWidget {
 /// A figure in a card: its label, the figure, and what [below] adds under it.
 class FigureCard extends StatelessWidget {
   final Glyph? glyph;
+  final Color? dot;
   final String label;
   final String figure;
   final List<Widget> below;
@@ -492,6 +493,7 @@ class FigureCard extends StatelessWidget {
   const FigureCard({
     super.key,
     this.glyph,
+    this.dot,
     required this.label,
     required this.figure,
     this.below = const [],
@@ -501,6 +503,12 @@ class FigureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final caption = context.listCaptionStyle.toTabular;
     final glyph = this.glyph;
+    final dot = this.dot;
+    final amount = Text(
+      figure,
+      maxLines: 1,
+      style: AppTextStyle.headline.of(context, emphasized: true).toTabular,
+    );
     final labelText = Text(
       label,
       maxLines: 1,
@@ -515,7 +523,21 @@ class FigureCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            if (glyph == null)
+            if (dot != null)
+              Row(
+                spacing: 6,
+                children: [
+                  DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: dot,
+                      shape: AppShape.circle,
+                    ),
+                    child: const SizedBox.square(dimension: 8),
+                  ),
+                  Flexible(child: labelText),
+                ],
+              )
+            else if (glyph == null)
               labelText
             else
               Row(
@@ -529,13 +551,10 @@ class FigureCard extends StatelessWidget {
                   Flexible(child: labelText),
                 ],
               ),
-            Text(
-              figure,
-              maxLines: 1,
-              style: AppTextStyle.headline
-                  .of(context, emphasized: true)
-                  .toTabular,
-            ),
+            if (dot == null)
+              amount
+            else
+              FittedBox(fit: BoxFit.scaleDown, child: amount),
             ...below,
           ],
         ),
