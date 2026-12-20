@@ -1,5 +1,13 @@
 # Flux6 releases
 
+## v0.2.4.1 (2026-12-20)
+
+**Features**
+
+- Open the new Traffic usage page from the desktop sidebar or from Tools on your phone. It stays available even if you remove the dashboard card.
+- A ring chart shows the share of proxied and direct traffic. Rankings by app, domain and node appear side by side on wide screens and stack on narrow screens.
+- The updater now recognizes four-part patch versions. If you use an earlier version, download and install 0.2.4.1 manually.
+
 ## v0.2.4 (2026-12-19)
 
 **Features**
