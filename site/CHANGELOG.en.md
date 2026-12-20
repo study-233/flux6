@@ -1,5 +1,12 @@
 # Flux6 releases
 
+## v0.2.5 (2026-12-20)
+
+**Bug Fixes**
+
+- The updater in 0.2.4 now detects 0.2.5. You can upgrade directly and skip 0.2.4.1.
+- The dedicated Traffic usage page remains available in the desktop sidebar and under Tools on your phone.
+
 ## v0.2.4.1 (2026-12-20)
 
 **Features**
