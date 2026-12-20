@@ -17,6 +17,9 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
 }
 $release = Get-Content (Join-Path $root 'apps/windows/release.json') -Raw | ConvertFrom-Json
 $version = $release.version
+$isPatch = $version -match '^\d+\.\d+\.\d+\.[1-9]\d*$'
+$buildName = if ($isPatch) { $version -replace '\.(\d+)$', '-patch.$1' } else { $version }
+$productVersion = if ($isPatch) { $version } else { "$version.0" }
 $stage = Join-Path $root ('build/windows-' + [Guid]::NewGuid())
 $output = Join-Path $stage 'artifacts'
 $destination = Join-Path $root "dist/windows/$version-unified"
@@ -38,7 +41,7 @@ try {
             'test/models/config_test.dart','test/views/dashboard/layout_test.dart'
         )
     }
-    Invoke-Checked $flutter @('build','windows','--release','--no-pub','--dart-define=APP_ENV=stable',"--build-name=$version","--build-number=$($release.build)")
+    Invoke-Checked $flutter @('build','windows','--release','--no-pub','--dart-define=APP_ENV=stable',"--build-name=$buildName","--build-number=$($release.build)")
     $bundle = Join-Path $project 'build/windows/x64/runner/Release'
     foreach ($required in @('freev6-desktop.exe','FlClashCore.exe','Flux6HelperService.exe','manifest.json','data/app.so')) {
         if (-not (Test-Path (Join-Path $bundle $required) -PathType Leaf)) { throw "Missing $required" }
@@ -72,8 +75,12 @@ try {
         }
         [IO.File]::WriteAllLines($uninstall,$lines,[Text.UTF8Encoding]::new($true))
         $setup = Join-Path $output "Flux6-$version-windows-amd64-setup.exe"
-        Invoke-Checked $MakeNsis @('/INPUTCHARSET','UTF8',"/DVERSION=$version","/DREPO=$root","/DBUNDLE=$bundle","/DOUTPUT=$setup","/DUNINSTALL_FILES=$uninstall",(Join-Path $root 'apps/windows/installer/flutter.nsi'))
-        & (Join-Path $PSScriptRoot 'write-update-manifest.ps1') -Version $version -Installer $setup
+        Invoke-Checked $MakeNsis @('/INPUTCHARSET','UTF8',"/DVERSION=$version","/DPRODUCT_VERSION=$productVersion","/DREPO=$root","/DBUNDLE=$bundle","/DOUTPUT=$setup","/DUNINSTALL_FILES=$uninstall",(Join-Path $root 'apps/windows/installer/flutter.nsi'))
+        # The 0.1.x helper accepts only three fields. Keep its last compatible
+        # version.json on the release when publishing a four-field patch.
+        if (-not $isPatch) {
+            & (Join-Path $PSScriptRoot 'write-update-manifest.ps1') -Version $version -Installer $setup
+        }
     }
     Invoke-Checked git @('-C',$root,'archive','--format=zip','--prefix=Flux6/',"--output=$(Join-Path $output "Flux6-$version-source.zip")",'HEAD')
     New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null

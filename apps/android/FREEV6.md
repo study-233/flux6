@@ -1,8 +1,8 @@
-# Flux6 Android 0.2.4
+# Flux6 Android 0.2.4.1
 
 Android ARM64 客户端基于 FlClash v0.9.5。首次启动同意设备注册后，应用自动准备 WARP 配置。配置就绪后可手动连接并授予 Android VPN 权限。离线或注册失败时，可在仪表盘打开用量入口重试。再次生成配置也可从配置页的添加菜单进入。
 
-从 0.2.0 至 0.2.3 升级会保留配置、账户凭据、偏好和流量历史。从 0.1.x 直接升级会在首次启动时清空旧数据。清理中断时下次继续，完成后保留新数据。Android Keystore 保护凭据，核心使用的 YAML 包含隧道密钥，保存在应用私有目录；手动导出此配置会包含密钥。
+请手动下载安装本次补丁。从 0.2.0 至 0.2.4 升级会保留配置、账户凭据、偏好和流量历史。从 0.1.x 直接升级会在首次启动时清空旧数据。清理中断时下次继续，完成后保留新数据。Android Keystore 保护凭据，核心使用的 YAML 包含隧道密钥，保存在应用私有目录；手动导出此配置会包含密钥。
 
 在桌面侧栏点「流量统计」，或在手机上打开「工具 → 流量统计」。仪表盘卡片显示今日、本月用量和最近 7 天的趋势，点卡片也会进入同一页面。移除卡片后，仍可从侧栏或「工具」进入。
 
@@ -59,7 +59,7 @@ source scripts/android/env.sh
 (cd apps/android/android && ./gradlew :app:testDebugUnitTest :service:testDebugUnitTest -Ptarget-platform=android-arm64)
 ```
 
-版本和构建号取自 [pubspec.yaml](pubspec.yaml)。APK 写入 `dist/android/<版本>-b<build>/Flux6-<版本>-android-arm64.apk`。在相同提交运行 `python3 scripts/android/package-source.py` 生成对应源码。
+版本和构建号取自 [pubspec.yaml](pubspec.yaml)。Pub 使用三段版本号，打包脚本将 `0.2.4-patch.1` 转成正式版本号 `0.2.4.1`。APK 写入 `dist/android/<版本>-b<build>/Flux6-<版本>-android-arm64.apk`。在相同提交运行 `python3 scripts/android/package-source.py` 生成对应源码。
 
 ## 来源与许可证
 

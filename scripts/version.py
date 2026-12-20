@@ -19,12 +19,15 @@ def versions(root=ROOT, platform=None):
         if android is None or '+' not in android[1]:
             raise ValueError('Android requires a version and build number')
         version, build = android[1].split('+', 1)
+        # Pub requires a three-part SemVer core. Stable patch releases use a
+        # fourth numeric field in the installed app, Git tag and asset names.
+        version = re.sub(r'^(\d+\.\d+\.\d+)-patch\.([1-9]\d*)$', r'\1.\2', version)
         data['android'] = {'version': version, 'build': build}
     if platform in (None, 'windows'):
         manifest = json.loads((root / 'apps/windows/release.json').read_text())
         data['windows'] = {'version': manifest['version'], 'build': manifest['build']}
     for platform, item in data.items():
-        if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[\w.-]+)?', item['version']):
+        if not re.fullmatch(r'\d+\.\d+\.\d+(?:\.[1-9]\d*|-[\w.-]+)?', item['version']):
             raise ValueError(f'Invalid {platform} version')
         if item['build'] is not None and not re.fullmatch(r'[1-9]\d*', str(item['build'])):
             raise ValueError(f'Invalid {platform} build')

@@ -55,7 +55,7 @@ if [[ "${1:-}" == --unified ]]; then
 fi
 cd "$project"
 flutter pub get --offline --enforce-lockfile || flutter pub get --enforce-lockfile
-flutter build apk --release --target-platform android-arm64 --dart-define=APP_ENV=stable "$@"
+flutter build apk --release --target-platform android-arm64 --dart-define=APP_ENV=stable --build-name "$version" "$@"
 cd "$FREEV6_ROOT"
 mkdir -p "$output"
 cp "$project/build/app/outputs/flutter-apk/app-release.apk" "$output/$artifact"

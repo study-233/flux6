@@ -44,7 +44,7 @@ String nightlyReleaseVersion(
   return '$base-$channel.$day.${commit.substring(0, 7)}';
 }
 
-final _version = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$');
+final _version = RegExp(r'^\d+\.\d+\.\d+(?:\.[1-9]\d*|-[0-9A-Za-z.]+)?$');
 
 String _checkedVersion(String version) {
   if (!_version.hasMatch(version)) {
@@ -121,6 +121,7 @@ String updateAssetName(String tag, SelfUpdateAsset asset) {
 /// False for a tag such as `nightly`, `v1.2.0-beta-1` or a stable rebuild
 /// `v1.2.0+1`, which no release file can be named after.
 bool namesReleaseFiles(String tag) =>
+    (!tag.contains('+') || tag.contains('-')) &&
     _version.hasMatch(releaseVersionOfTag(tag));
 
 String updateManifestName(String tag) {
