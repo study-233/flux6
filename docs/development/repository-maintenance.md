@@ -1099,3 +1099,11 @@ Swift 测试 187 项通过，22 项因未配置旧宿主夹具或需显式启用
 ## 2026-12-20 · 准备 Flux6 0.2.5
 
 [0.2.5](../releases/v0.2.5.md) 使用旧版更新器可识别的三段版本号重新发布独立流量统计页。保留 0.2.4.1 的客户端代码和已发布附件，macOS 和 Android 的构建号递增至 2026122002，Windows 递增至 9。三端需重新构建并核验对应安装包、签名清单和旧版 Windows 的 `version.json`。
+
+## 2026-12-20 · 正式发布 Flux6 0.2.5
+
+[发布 PR #55](https://github.com/study-233/flux6/pull/55) 通过[候选 CI](https://github.com/study-233/flux6/actions/runs/50586606263)和 [Windows 发行工作流](https://github.com/study-233/flux6/actions/runs/50586506130)后合入主线。[主线 CI](https://github.com/study-233/flux6/actions/runs/50587996102)通过，合并提交 `a982159` 的文件树与构建提交 `55c16d7` 相同。[v0.2.5](https://github.com/study-233/flux6/releases/tag/v0.2.5) 指向构建提交，已设为 Latest。保留 0.2.4.1 及其附件。
+
+从 v0.2.4 标签提取的旧客户端在离线测试中跳过了四段标签。使用 GitHub 的实际 Latest 响应、公开签名清单和本地安装包进行回放，0.2.4 和 0.2.4.1 都能发现 0.2.5，并验证 APK、DMG 和 EXE。模拟 API 限流后的跳转测试通过，公开跳转地址也已核对。旧版 Windows 的固定入口返回 0.2.5 的 `version.json`，已用对应 EXE 通过旧 helper 的校验。
+
+Flutter 3.50.1 静态分析和 489 项测试通过。macOS 和 Android 签名证书与上一版一致。验证了 DMG、拖放副本、ZIP、成品核心的离线 IPC 以及 APK 包名、版本和架构。Android 原生单元测试复用 Gradle 缓存。Windows 临时环境验证了安装、卸载、快捷方式、版本与核心摘要，本地核对了便携版和源码归档。GitHub 公开的 8 个附件大小和 SHA-256 与本地一致，两份清单完整下载比对，其他附件核对前 1 KiB。没有进行 Apple 公证、真实隧道或真机覆盖安装。
