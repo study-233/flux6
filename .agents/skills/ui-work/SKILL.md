@@ -43,6 +43,13 @@ Match the request to the intended client before changing a screen.
 
 ## Verification
 
+When porting an upstream screen, trace one user-visible result from its setting through the provider and
+runtime data source to the widget. Compare defaults, live toggles and restored preferences with upstream.
+Exercise the empty-to-populated transition with synthetic input at the data source. A populated preview
+alone can hide a missing prerequisite. For example, check that enabling traffic statistics requests process
+lookup for new connections, disabling it restores the previous choice, and the application ranking remains
+visible while names are missing. Verify historical ranking separately.
+
 Use the project's dependency preparation, analyzer and affected tests. Android's existing `test/lint/` checks enforce
 its widget conventions; cover the affected rules and widget paths. Add focused behavior regressions for meaningful
 state/tap/error/cleanup changes, not tests that merely repeat a cosmetic constant.
