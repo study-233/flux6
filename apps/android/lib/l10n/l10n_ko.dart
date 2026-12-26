@@ -146,6 +146,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageApps => '앱';
 
   @override
+  String get usageProcessHint => '앱별 트래픽 순위를 위해 새 연결을 만든 앱을 자동으로 식별합니다.';
+
+  @override
+  String get usageNoApps => '아직 식별된 앱 트래픽이 없습니다';
+
+  @override
   String get usageDomains => '도메인';
 
   @override

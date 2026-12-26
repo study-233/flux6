@@ -140,6 +140,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageApps => '应用';
 
   @override
+  String get usageProcessHint => '自动识别新连接所属的应用，用于应用排行。';
+
+  @override
+  String get usageNoApps => '暂无可识别的应用流量';
+
+  @override
   String get usageDomains => '域名';
 
   @override

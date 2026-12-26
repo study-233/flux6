@@ -2371,6 +2371,10 @@ class MitmRules {
 }
 
 extension PatchClashConfigExt on PatchClashConfig {
+  // App rankings need the process even when no routing rule asks for it.
+  PatchClashConfig forTrafficStatistics(bool enabled) =>
+      enabled ? copyWith(findProcessMode: FindProcessMode.always) : this;
+
   T? _picked<T>(GeneralOverrideKey key, T value) =>
       generalOverrideKeys.contains(key) ? value : null;
 

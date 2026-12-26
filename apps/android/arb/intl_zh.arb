@@ -42,6 +42,8 @@
   "usageLastMonth": "上月",
   "weeksAgo": "{count} 周前",
   "usageApps": "应用",
+  "usageProcessHint": "自动识别新连接所属的应用，用于应用排行。",
+  "usageNoApps": "暂无可识别的应用流量",
   "usageDomains": "域名",
   "usageNodes": "节点",
   "usageAllDay": "{period}全天",

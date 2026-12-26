@@ -207,9 +207,11 @@ ConfigToggleItem _clashToggle({
   required ConfigLabel title,
   required bool Function(PatchClashConfig state) select,
   required PatchClashConfig Function(PatchClashConfig state, bool value) update,
+  bool enabled = true,
 }) {
   return ConfigToggleItem(
     title: title,
+    enabled: enabled,
     selector: patchClashConfigProvider.select(select),
     onChanged: (ref, value) => ref
         .read(patchClashConfigProvider.notifier)
@@ -221,9 +223,11 @@ ConfigToggleItem _appSettingToggle({
   required ConfigLabel title,
   required bool Function(AppSettingProps state) select,
   required AppSettingProps Function(AppSettingProps state, bool value) update,
+  ConfigLabel? subtitle,
 }) {
   return ConfigToggleItem(
     title: title,
+    subtitle: subtitle,
     selector: appSettingProvider.select(select),
     onChanged: (ref, value) => ref
         .read(appSettingProvider.notifier)
@@ -310,12 +314,21 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _connectionItems() {
+  List<Widget> _connectionItems(bool trafficStatistics) {
     return [
       const DelayTestTimeoutItem(),
+      _appSettingToggle(
+        title: (l) => l.trafficUsage,
+        subtitle: (l) => l.usageProcessHint,
+        select: (state) => state.trafficStatistics,
+        update: (state, value) => state.copyWith(trafficStatistics: value),
+      ),
       _clashToggle(
         title: (l) => l.alwaysFindProcess,
-        select: (state) => state.findProcessMode == FindProcessMode.always,
+        enabled: !trafficStatistics,
+        select: (state) =>
+            trafficStatistics ||
+            state.findProcessMode == FindProcessMode.always,
         update: (state, value) => state.copyWith(
           findProcessMode: value
               ? FindProcessMode.always
@@ -375,6 +388,9 @@ class GeneralView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     final appLocalizations = context.appLocalizations;
+    final trafficStatistics = ref.watch(
+      appSettingProvider.select((state) => state.trafficStatistics),
+    );
     final authentication = ref.watch(
       networkSettingProvider.select((state) => state.authentication.enable),
     );
@@ -411,7 +427,7 @@ class GeneralView extends ConsumerWidget {
           ),
           generateSection(
             title: appLocalizations.connection,
-            items: _connectionItems(),
+            items: _connectionItems(trafficStatistics),
           ),
           OverrideSection(
             title: appLocalizations.core,

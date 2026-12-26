@@ -1107,3 +1107,9 @@ Swift 测试 187 项通过，22 项因未配置旧宿主夹具或需显式启用
 从 v0.2.4 标签提取的旧客户端在离线测试中跳过了四段标签。使用 GitHub 的实际 Latest 响应、公开签名清单和本地安装包进行回放，0.2.4 和 0.2.4.1 都能发现 0.2.5，并验证 APK、DMG 和 EXE。模拟 API 限流后的跳转测试通过，公开跳转地址也已核对。旧版 Windows 的固定入口返回 0.2.5 的 `version.json`，已用对应 EXE 通过旧 helper 的校验。
 
 Flutter 3.50.1 静态分析和 489 项测试通过。macOS 和 Android 签名证书与上一版一致。验证了 DMG、拖放副本、ZIP、成品核心的离线 IPC 以及 APK 包名、版本和架构。Android 原生单元测试复用 Gradle 缓存。Windows 临时环境验证了安装、卸载、快捷方式、版本与核心摘要，本地核对了便携版和源码归档。GitHub 公开的 8 个附件大小和 SHA-256 与本地一致，两份清单完整下载比对，其他附件核对前 1 KiB。没有进行 Apple 公证、真实隧道或真机覆盖安装。
+
+## 2026-12-20 · 恢复流量统计中的应用排行
+
+参照 FlClash v0.9.6 的[进程查找策略](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/models/clash_config.dart#L2715)和[常规设置](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/config/general.dart#L53-L77)，共享客户端默认开启「流量统计」。加载配置和运行中切换时，核心都按 `always` 查找新连接所属的进程。关闭后恢复原有偏好。此前按需查找时，缺少进程名的连接无法计入应用排行，页面又隐藏了空分组。现在[统计页](../../apps/android/lib/views/usage/usage_details.dart)在排行可用时保留「应用」栏，识别到新应用后自动刷新。历史排行仍须单独开启。
+
+Flutter 3.50.1 静态分析、641 项相关测试和嵌套 Go 核心的 7 项离线测试通过。使用模拟数据核对了宽窄屏、明暗主题、应用名缺失和新连接出现后的排行。未进行原生打包、安装、真实隧道或各系统的进程权限验证，未发布新版本。

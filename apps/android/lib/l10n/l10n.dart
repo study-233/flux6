@@ -366,6 +366,18 @@ abstract class AppLocalizations {
   /// **'Apps'**
   String get usageApps;
 
+  /// No description provided for @usageProcessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify the apps behind new connections for the traffic ranking.'**
+  String get usageProcessHint;
+
+  /// No description provided for @usageNoApps.
+  ///
+  /// In en, this message translates to:
+  /// **'No app traffic identified yet'**
+  String get usageNoApps;
+
   /// No description provided for @usageDomains.
   ///
   /// In en, this message translates to:

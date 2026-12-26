@@ -17,6 +17,8 @@ import 'usage_chart.dart';
 
 part 'usage_rankings.dart';
 
+const _appGroup = 0;
+
 class UsageDetails extends StatefulWidget {
   const UsageDetails({
     super.key,
@@ -153,7 +155,7 @@ class _UsageDetailsState extends State<UsageDetails> {
     final note = hour ? l.usageAllDay(usageRangeTitle(context, range)) : null;
     final sections = [
       for (final (group, rows) in data.ranks.indexed)
-        if (rows.isNotEmpty)
+        if (group == _appGroup || rows.isNotEmpty)
           _Ranking(
             key: ValueKey(group),
             data: data,
@@ -170,27 +172,22 @@ class _UsageDetailsState extends State<UsageDetails> {
           ),
     ];
     return [
-      if (sections.isNotEmpty) ...[
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
-            children: [
-              for (final section in sections) Expanded(child: section),
-            ],
-          )
-        else
-          ...sections,
-        ListFooter(
-          text: !historical
-              ? l.usageLive
-              : data.limited
-              ? l.usageLimited
-              : l.usageSince,
-          last: true,
-        ),
-      ] else if (data.limited)
-        ListFooter(text: l.usageLimited, last: true),
+      if (wide)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [for (final section in sections) Expanded(child: section)],
+        )
+      else
+        ...sections,
+      ListFooter(
+        text: !historical
+            ? l.usageLive
+            : data.limited
+            ? l.usageLimited
+            : l.usageSince,
+        last: true,
+      ),
     ];
   }
 
