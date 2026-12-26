@@ -1113,3 +1113,7 @@ Flutter 3.50.1 静态分析和 489 项测试通过。macOS 和 Android 签名证
 参照 FlClash v0.9.6 的[进程查找策略](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/models/clash_config.dart#L2715)和[常规设置](https://github.com/concord-net/FlClash/blob/dc3f620159197a3bfeb99f6d70185266d314de42/lib/views/config/general.dart#L53-L77)，共享客户端默认开启「流量统计」。加载配置和运行中切换时，核心都按 `always` 查找新连接所属的进程。关闭后恢复原有偏好。此前按需查找时，缺少进程名的连接无法计入应用排行，页面又隐藏了空分组。现在[统计页](../../apps/android/lib/views/usage/usage_details.dart)在排行可用时保留「应用」栏，识别到新应用后自动刷新。历史排行仍须单独开启。
 
 Flutter 3.50.1 静态分析、641 项相关测试和嵌套 Go 核心的 7 项离线测试通过。使用模拟数据核对了宽窄屏、明暗主题、应用名缺失和新连接出现后的排行。未进行原生打包、安装、真实隧道或各系统的进程权限验证，未发布新版本。
+
+## 2026-12-22 · 发布兼容性和上游界面移植检查
+
+在[发布技能](../../.agents/skills/release/SKILL.md)中加入旧版更新器回放，在[界面技能](../../.agents/skills/ui-work/SKILL.md)中补充数据来源、开关联动和空状态检查。离线使用两个历史标签的 Dart 解析器，确认 0.2.4 跳过 0.2.4.1，两者都识别 0.2.5。临时副本中 16 项 Flutter 定向测试通过，覆盖版本识别、进程查找和应用排行。未发版，未连接真实网络服务，未执行真机覆盖安装。
