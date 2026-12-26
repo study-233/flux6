@@ -47,8 +47,7 @@ with `git show`, use `git stash` on shared work, or leave a copied probe in trac
 
 ## Safe platform measurements
 
-macOS and Windows have documented synthetic preview entry points in their
-[macOS](../../../apps/macos/flutter_ui/README.md) and [Windows](../../../apps/windows/flutter_ui/DEVELOPMENT.md) guides.
+Use widget tests with synthetic data or a separate profile harness in the shared Flutter project.
 Verify the identity, data directory and disabled backend before launching a harness. Android profile/release installs
 can replace the existing app; use an explicitly isolated test environment and the existing authorization, not the
 user's installation. A performance request alone does not authorize installing a VPN or starting real networking.

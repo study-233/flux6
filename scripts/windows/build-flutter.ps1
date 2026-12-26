@@ -28,7 +28,11 @@ New-Item -ItemType Directory -Force $output | Out-Null
 Push-Location $project
 try {
     $sdk = (& $flutter --version --machine | Out-String | ConvertFrom-Json).frameworkVersion
-    if ($sdk -ne '3.50.1') { throw "Expected Flutter 3.50.1, found $sdk" }
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify Flutter SDK' }
+    $expected = & $Python (Join-Path $root 'scripts/version.py') --flutter-sdk
+    if ($LASTEXITCODE -ne 0 -or -not $expected -or $sdk -ne $expected) {
+        throw "Expected Flutter $expected, found $sdk"
+    }
     $pub = @('pub', 'get', '--enforce-lockfile')
     if ($OfflinePub) { $pub += '--offline' }
     Invoke-Checked $flutter $pub
@@ -38,7 +42,8 @@ try {
             'test','--no-pub',
             'test/common/freev6_test.dart','test/common/release_reset_test.dart','test/common/warp_setup_test.dart',
             'test/core/protocol_contract_test.dart','test/common/migration_test.dart',
-            'test/models/config_test.dart','test/views/dashboard/layout_test.dart'
+            'test/models/config_test.dart','test/views/dashboard/layout_test.dart',
+            'test/views/dashboard/network_speed_test.dart','test/providers/setup_action_test.dart'
         )
     }
     Invoke-Checked $flutter @('build','windows','--release','--no-pub','--dart-define=APP_ENV=stable',"--build-name=$buildName","--build-number=$($release.build)")
@@ -83,6 +88,7 @@ try {
         }
     }
     Invoke-Checked git @('-C',$root,'archive','--format=zip','--prefix=Flux6/',"--output=$(Join-Path $output "Flux6-$version-source.zip")",'HEAD')
+    Invoke-Checked $Python @((Join-Path $root 'scripts/windows/test-packaging.py'),(Join-Path $output "Flux6-$version-source.zip"))
     New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
     [IO.Directory]::Move($output,$destination)
     Write-Output $destination

@@ -16,14 +16,14 @@ Flux6 0.2.x ships the Android, macOS and Windows runners in `apps/android`. Both
 | Area | Authoritative boundary and references |
 | --- | --- |
 | Shared business | `cmd/`, `internal/`, `mobileapi/` and root `go.mod`; platform adapters consume existing Go business interfaces |
-| macOS | Swift/AppKit host and XPC network service under `apps/macos/Sources/`, with Go worker business; [development](../../../apps/macos/DEVELOPMENT.md), [service v6](../../../shared/protocol/service-v6.md), [worker v1](../../../shared/protocol/worker-v1.md) |
-| Android | Native `ServiceState` owns VPN intent; Dart/Core/Go integration stays in `apps/android`; [architecture](../../../apps/android/.agents/architecture.md), [lifecycle and Core rules](../../../apps/android/.agents/rules.md), [setting application](../../../apps/android/.agents/setting-changes.md) |
-| Windows | Current Tauri or candidate native Flutter host talks to the existing `cmd/freev6-helper/` and shared Go; [migration boundaries](../../../docs/development/windows-flutter-refactor.md), [acceptance](../../../docs/development/windows-flutter-acceptance.md) |
+| Android | `apps/android/android`, `ServiceState`, gomobile and Go Core. Read the [architecture](../../../apps/android/.agents/architecture.md), [rules](../../../apps/android/.agents/rules.md) and [setting guide](../../../apps/android/.agents/setting-changes.md). |
+| macOS | `apps/android/macos`, `lib/core/desktop` and the bundled core. See [build instructions](../../../apps/macos/README.md). |
+| Windows | `apps/android/windows`, `lib/core/desktop`, Rust service in `apps/android/services/helper` and NSIS. See [build instructions](../../../apps/windows/README.md). |
 
-Android's retained `lib/core/desktop/`, plugins and `services/helper/` support shared code and host tests. They are not
-the Flux6 macOS XPC service or Windows Go helper. Retain the corresponding native service for each supported version.
+Maintain the older [Swift/XPC](../../../apps/macos/DEVELOPMENT.md) and Go helper interfaces for legacy consumers.
+Keep their release/update compatibility checks isolated from the current desktop application.
 
-## Change safely at the owner
+## Change safely## Change safely at the owner
 
 - Trace UI, background, notification, platform callback and exit paths that can reach the changed owner. Preserve
   latest-intent behavior under rapid start/stop/restart, stale responses, partial failure and repeated shutdown.
@@ -46,10 +46,10 @@ the Flux6 macOS XPC service or Windows Go helper. Retain the corresponding nativ
 - Android Go, separately from `apps/android/core/`: `go test -timeout=180s ./...` and `go vet ./...`.
   Other affected nested modules also need their own checks; root tests do not cover them. Use Android's
   [commands](../../../apps/android/.agents/commands.md) for Dart protocol/lifecycle tests and Kotlin module checks.
-- macOS: `bash scripts/macos/swift.sh test` plus affected Flutter/bridge tests and a build when native interfaces or
-  packaging changed; use [development instructions](../../../apps/macos/DEVELOPMENT.md) to distinguish isolated tests from privileged probes.
-- Windows: affected Web or Flutter checks plus Go/native host verification from its [guide](../../../apps/windows/README.md).
-  Rust applies to the existing Tauri client, not the Flutter candidate. Native Windows permissions and installation require Windows.
+- macOS: run the shared Flutter and IPC tests and `bash scripts/macos/build-app.sh` for native changes.
+  Run `bash scripts/macos/swift.sh test` separately when maintaining the 0.1.x service.
+- Windows: use `scripts/windows/build-flutter.ps1` on a Windows runner. Test the helper from `apps/android/services/helper`
+  with `cargo test --locked`. Cross-build the core from `apps/android/core` using `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o "$OUT/FlClashCore.exe" ./cmd/core` in an isolated test directory.
 
 Select affected consumers rather than assuming that a shared test covers every client. Do not run live networking or
 install services as a routine check. Report unavailable toolchains and native acceptance gaps explicitly.

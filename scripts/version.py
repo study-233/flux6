@@ -6,6 +6,7 @@ from pathlib import Path
 import plistlib
 import re
 
+FLUTTER_VERSION = "3.50.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -39,7 +40,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', choices=('macos', 'android', 'windows'))
     parser.add_argument('--field', choices=('version', 'build', 'tag'))
+    parser.add_argument('--flutter-sdk', action='store_true', help='show the exact Flutter version for all runners')
     args = parser.parse_args()
+    if args.flutter_sdk:
+        print(FLUTTER_VERSION)
+        raise SystemExit
     data = versions(platform=args.platform)
     if args.field and not args.platform:
         parser.error('--field requires --platform')

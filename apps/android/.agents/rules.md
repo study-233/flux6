@@ -103,7 +103,7 @@ tool plugins setup.dart` runs before `flutter analyze`.
 These directories are excluded from analysis:
 
 - `build/**`
-- `lib/l10n/intl/**`
+- `lib/l10n/l10n_*.dart`
 - `lib/**/generated/**`
 - `plugins/**`
 - the platform runner directories: `android/`, `ios/`, `apps/windows/web`, `windows/`, `apps/macos`, `linux/`
@@ -716,22 +716,19 @@ Do not manually edit generated files under:
 - `lib/models/generated/`
 - `lib/providers/generated/`
 - `lib/database/generated/`
-- `lib/l10n/intl/`
+- `lib/l10n/l10n_*.dart`
 
 After schema, model, or provider changes, run build generation and include focused tests when behavior changes.
 
-`lib/l10n/l10n.dart` is the one file that still imports `package:flutter/material.dart`.
-`intl_utils` hardcodes that import in its own template, so regenerating rewrites it and
-there is nothing to fix here; `test/lint/design_package_test.dart` exempts the generated
-l10n paths for that reason. It only needs what `package:flutter/widgets.dart` exports.
+The Flutter SDK generates the localization classes using `l10n.yaml`.
 
 The project has no design library: `material_ui`, `cupertino_ui` and the SDK's
 `material.dart` and `cupertino.dart` are banned by the same test, and the lock file holds
 neither package. Widgets come from `package:flutter/widgets.dart` and components, the
 `ThemeData` and the `ColorScheme` from `prism_ui`.
 
-Strings live in `arb/intl_{en,zh_CN,ja,ru,fr,es,ko}.arb` — flat JSON, no `@` metadata. Add a key to all seven, then regenerate with
-`dart run intl_utils:generate`, which rewrites `lib/l10n/`. A key present in only some locales silently falls back to
+Strings live in `arb/intl_{en,zh,ja,ru,fr,es,ko}.arb`. Add a key to all seven, then regenerate with
+`flutter gen-l10n`, which rewrites `lib/l10n/`. A key present in only some locales silently falls back to
 English at runtime, so add the translation rather than leaving it out.
 
 Labels for enum values go through the exhaustive switches in `lib/common/l10n_labels.dart`, never

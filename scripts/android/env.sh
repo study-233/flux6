@@ -21,7 +21,31 @@ else
 fi
 export ANDROID_HOME="${FREEV6_ANDROID_SDK:-${ANDROID_HOME:-$FREEV6_ROOT/build/mobile-sdk}}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="${FREEV6_FLUTTER_SDK:-$FREEV6_ROOT/build/flutter-toolchain/flutter}/bin:$FREEV6_ROOT/build/go-toolchain/go/bin:${CARGO_HOME:-$FREEV6_ROOT/build/mobile-toolchain/cargo}/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+# Resolve one SDK for both Flutter and Dart, before signing or touching outputs.
+freev6_select_flutter() {
+  local sdk expected actual executable
+  expected="$(python3 "$FREEV6_ROOT/scripts/version.py" --flutter-sdk)" || return 1
+  sdk="${FREEV6_FLUTTER_SDK:-$FREEV6_ROOT/build/flutter-toolchain/flutter}"
+  if [[ -z "${FREEV6_FLUTTER_SDK:-}" && ! -x "$sdk/bin/flutter" ]]; then
+    executable="$(type -P flutter || true)"
+    if [[ -n "$executable" ]]; then
+      sdk="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().parents[1])' "$executable")" || return 1
+    fi
+  fi
+  if [[ ! -x "$sdk/bin/flutter" || ! -x "$sdk/bin/dart" ]]; then
+    printf 'Flutter %s required. Set FREEV6_FLUTTER_SDK to the SDK directory. Checked %s\n' "$expected" "$sdk" >&2
+    return 1
+  fi
+  sdk="$(cd "$sdk" && pwd -P)" || return 1
+  actual="$("$sdk/bin/flutter" --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')" || return 1
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'Expected Flutter %s, found %s under %s. Set FREEV6_FLUTTER_SDK.\n' "$expected" "$actual" "$sdk" >&2
+    return 1
+  fi
+  export FREEV6_FLUTTER_SDK="$sdk"
+}
+freev6_select_flutter || return 1
+export PATH="$FREEV6_FLUTTER_SDK/bin:$FREEV6_ROOT/build/go-toolchain/go/bin:${CARGO_HOME:-$FREEV6_ROOT/build/mobile-toolchain/cargo}/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 FREEV6_GRADLE_OPTIONS="$(python3 - <<'PY'
 import os, shlex
 from urllib.parse import urlparse

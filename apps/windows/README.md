@@ -4,7 +4,7 @@
 
 从 [FlClash 派生工程](../android/FREEV6.md) 构建原生 Windows x64 runner、核心和 Flux6HelperService。安装版程序位于 Program Files 下的 Flux6 目录，TUN 服务按需申请系统授权。便携版支持普通用户启动核心和使用系统代理。凭据由当前 Windows 用户的 DPAPI 保护。
 
-在具备 Visual Studio C++、Flutter 3.50.1、Rust、Go 和 NSIS 的 Windows x64 环境运行 `./scripts/windows/build-flutter.ps1`。产物位于 `dist/windows/<版本>-unified`。
+在具备 Visual Studio C++、由 `python scripts/version.py --flutter-sdk` 指定的 Flutter SDK、Rust、Go 和 NSIS 的 Windows x64 环境运行 `./scripts/windows/build-flutter.ps1`。产物位于 `dist/windows/<版本>-unified`。
 
 版本与构建号取自 [release.json](release.json)。发布构建会核验安装包和核心摘要，并在临时 Windows 环境验证静默安装与卸载。三段版本还会生成并核验旧客户端可读的更新清单。四段补丁发布时沿用上一个三段版本的 `version.json`，新版安装包由三端签名清单覆盖。[Windows 发行工作流](../../.github/workflows/windows-release.yml)
 

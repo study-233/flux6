@@ -1,6 +1,9 @@
 ﻿freev6 — THIRD-PARTY LICENSES
 ==============================
 
+For current Android, macOS and Windows packages see FLUX6 0.2 UNIFIED CLIENT
+at the end. Desktop entries 1–14 cover the earlier hosts.
+
 freev6 itself is MIT-licensed (see LICENSE in the repository root). This file
 lists the third-party components it uses. The full license texts that ship
 inside the Windows installer live in src-tauri/LICENSES/ and are installed to
@@ -109,7 +112,7 @@ MACOS UPDATE HELPER (redistributed in the macOS app)
     Sparkle runs inside the ordinary-user FreeV6UpdateAgent app.
 
 
-MACOS FLUTTER CLIENT
+MACOS FLUTTER CLIENT (HISTORICAL 0.1.x ONLY)
 
 13. FlClash v0.9.3 and Prism UI
     The combined macOS Flutter client uses their GPLv3 components.

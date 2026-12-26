@@ -49,13 +49,9 @@ if [[ ! -f "$FREEV6_KEYSTORE" ]]; then
 fi
 
 project="$FREEV6_ROOT/apps/android"
-if [[ "${1:-}" == --unified ]]; then
-  shift
-  # The production app already contains the shared client.
-fi
 cd "$project"
 flutter pub get --offline --enforce-lockfile || flutter pub get --enforce-lockfile
-flutter build apk --release --target-platform android-arm64 --dart-define=APP_ENV=stable --build-name "$version" "$@"
+flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=APP_ENV=stable --build-name "$version" "$@"
 cd "$FREEV6_ROOT"
 mkdir -p "$output"
 cp "$project/build/app/outputs/flutter-apk/app-release.apk" "$output/$artifact"

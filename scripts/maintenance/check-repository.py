@@ -36,7 +36,6 @@ def check():
             continue
         if not (windows / relative).exists():
             errors.append(f'Missing Windows bundle input: {relative}')
-    vendor = ROOT / 'apps/macos/flutter_ui/vendor'
     inventory = json.loads((ROOT / 'apps/android/plugins/prism_ui.upstream.json').read_text())
     mobile = ROOT / 'apps/android/plugins/prism_ui'
     for name, expected in inventory['files'].items():
@@ -48,16 +47,23 @@ def check():
         blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
         if blob != expected:
             errors.append(f'Unrecorded Android Prism change: {name}')
-    runpy.run_path(str(ROOT / 'scripts/macos/flutter-source-release.py'))['verify_components'](vendor)
-    runpy.run_path(str(ROOT / 'scripts/windows/check-sources.py'))['check']()
+    for obsolete in ('apps/macos/flutter_ui', 'apps/windows/flutter_ui', 'scripts/unified'):
+        if (ROOT / obsolete / 'pubspec.yaml').exists() or (ROOT / obsolete / 'prepare.py').exists():
+            errors.append(f'Retired build entry: {obsolete}')
+    for name in ('android/app/build.gradle.kts', 'macos/Runner/Info.plist', 'windows/runner/main.cpp',
+                 'lib/main.dart', 'core/cmd/core/main.go', 'services/helper/Cargo.toml',
+                 'plugins/prism_ui/NOTICE', 'core/Clash.Meta/LICENSE', 'LICENSE', 'l10n.yaml'):
+        if not (ROOT / 'apps/android' / name).is_file():
+            errors.append(f'Missing unified client input: {name}')
     markdown = list((ROOT / 'docs').rglob('*.md')) + list((ROOT / 'shared').rglob('*.md'))
     markdown += [ROOT / name for name in (
         'README.md', 'apps/macos/README.md', 'apps/macos/DEVELOPMENT.md',
-        'apps/macos/flutter_ui/README.md', 'apps/android/README.md', 'apps/android/FREEV6.md',
+        'apps/flux6/README.md', 'apps/android/README.md', 'apps/android/FREEV6.md',
         'apps/windows/README.md', 'apps/windows/src-tauri/README.md',
-        'apps/windows/flutter_ui/README.md', 'apps/windows/flutter_ui/DEVELOPMENT.md',
+        'AGENTS.md', 'apps/android/AGENTS.md', 'third_party/README.md',
         'apps/ios/README.md', 'apps/openwrt/README.md',
     )]
+    markdown.extend((ROOT / '.agents').rglob('*.md'))
     for path in markdown:
         if not path.is_file():
             errors.append(f'Missing guide: {path.relative_to(ROOT)}')
@@ -78,8 +84,10 @@ def check():
     if (ROOT / '.git').exists():
         tracked = set(subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0'))
         android_sources = runpy.run_path(str(ROOT / 'scripts/android/package-source.py'))['sources']()
-        macos_sources = runpy.run_path(str(ROOT / 'scripts/macos/flutter-source-release.py'))['sources']()
-        inputs = {path.relative_to(ROOT).as_posix() for path in android_sources} | set(macos_sources)
+        inputs = {path.relative_to(ROOT).as_posix() for path in android_sources}
+        for folder in ('scripts/macos', 'scripts/windows', 'apps/macos/Resources', 'apps/windows/installer'):
+            inputs.update(p.relative_to(ROOT).as_posix() for p in (ROOT / folder).rglob('*')
+                          if p.is_file() and '__pycache__' not in p.parts and p.name != '.DS_Store')
         for path in sorted(inputs - tracked):
             errors.append(f'Untracked build/source-package input: {path}')
     if errors:

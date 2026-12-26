@@ -31,9 +31,16 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Failed to install unzip' }
           }
           Get-Command unzip.exe -ErrorAction Stop
+      - name: Read shared Flutter version
+        id: sdk
+        shell: pwsh
+        run: |
+          $version = python scripts/version.py --flutter-sdk
+          if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Missing Flutter version' }
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: ${{ steps.sdk.outputs.version }}
           channel: stable
           cache: true
           # Restoring the Pub archive on Windows takes longer than fetching the locked packages.

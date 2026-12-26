@@ -19,6 +19,11 @@ The FlClash-derived additions to root `AGENTS.md` and the five `SKILL.md` files 
 the unmodified license text is in [LICENSE](LICENSE). Existing Flux6 material retains its existing license. This
 provenance entry does not relicense the application or any third-party component.
 
+## Current client
+
+Since 0.2.0 all three runners share the ARB and Prism implementation in `apps/android`.
+Desktop services use that project's lifecycle and build hooks. The notes below record the original import.
+
 ## Local adaptations
 
 - Merged upstream navigation and workflow principles with Flux6's existing branch, platform, signing and network constraints.

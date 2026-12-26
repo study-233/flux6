@@ -25,6 +25,7 @@ jobs:
         run: |
           python3 scripts/maintenance/check-repository.py
           python3 scripts/maintenance/test_maintenance.py
+          python3 scripts/windows/test-packaging.py
           python3 scripts/check-icons.py
           python3 scripts/check-publisher.py
           node --experimental-vm-modules scripts/check-web-modules.mjs

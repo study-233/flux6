@@ -10,10 +10,14 @@ platform instructions before editing that platform:
 
 | Area | Instructions |
 | --- | --- |
-| macOS | [Build and distribution](apps/macos/README.md), [0.1.x service verification](apps/macos/DEVELOPMENT.md), [0.1.x Flutter UI](apps/macos/flutter_ui/README.md) |
+| macOS | [Build and distribution](apps/macos/README.md), [0.1.x service verification](apps/macos/DEVELOPMENT.md) |
 | Android | [Android AGENTS.md](apps/android/AGENTS.md), [Flux6 build and sources](apps/android/FREEV6.md), [commands](apps/android/.agents/commands.md); inherited Android rules apply within that project |
-| Windows | [Current client](apps/windows/README.md), [0.1.x Flutter host](apps/windows/flutter_ui/DEVELOPMENT.md), [0.1.x migration acceptance](docs/development/windows-flutter-acceptance.md) |
+| Windows | [Current client](apps/windows/README.md), [0.1.x migration acceptance](docs/development/windows-flutter-acceptance.md) |
 | Shared Go and protocols | [Platform boundaries](docs/architecture/platforms.md), the affected contract in [shared/protocol](shared/protocol), and each consuming platform's instructions |
+
+All three current clients build from `apps/android`. From the root run `source scripts/android/env.sh` in Bash
+to validate the Flutter SDK before generating files, testing or building. Use `python3 scripts/version.py --flutter-sdk`
+to check the shared pin. Keep SDKs outside individual release worktrees.
 
 Use the matching [repository skill](.agents/skills.md); load only the skill and references relevant to the task.
 
@@ -34,8 +38,8 @@ Use the matching [repository skill](.agents/skills.md); load only the skill and 
 - Keep one lifecycle owner per platform. In 0.2.x Android uses ServiceState and the desktop targets use the FlClash desktop core and native services under apps/android. The Swift/XPC and standalone Windows Go helper are 0.1.x maintenance paths. UI state and callbacks must not become a second lifecycle controller.
 - Shared Go business code stays under its current module boundaries. A portable test passing does not prove each
   platform integration works; nested Android Go modules require their own checks.
-- Preserve the current platform UI and reuse its components, shape, typography and color tokens. Android-specific
-  widgets, providers and rules are not automatically the architecture of the desktop clients.
+- Preserve the current platform UI and reuse its components, shape, typography and color tokens. Shared Flutter
+  widgets and providers run on all three targets. Keep platform services in their native runners.
 - Follow the target project's lint and generated-code rules. Update source models, providers, schemas or ARB files
   and run their generators; do not patch generated output by hand.
 - Comments should explain a non-obvious constraint or reason that code cannot express. Avoid narrating changes or

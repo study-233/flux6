@@ -33,13 +33,7 @@ async function main() {
     await write(`assets/branding/cats/native/${id}.rgba`, await sharp(source).resize(64).ensureAlpha().raw().toBuffer());
     await write(`assets/branding/cats/${id}.png`, image);
     await write(`apps/windows/web/branding/${id}.svg`, await fs.readFile(source));
-    for (const platform of ['macos', 'android']) {
-      const base = platform === 'macos' ? 'apps/macos/flutter_ui/assets/branding/cats' : 'apps/android/assets/images/cats';
-      await write(`${base}/${id}.png`, image);
-    }
-    const set = `apps/macos/flutter_ui/macos/Runner/Assets.xcassets/cat-${id}.imageset`;
-    await write(`${set}/icon.png`, image);
-    await write(`${set}/Contents.json`, JSON.stringify({ images: [{ filename: 'icon.png', idiom: 'universal' }], info: { author: 'xcode', version: 1 } }, null, 2) + '\n');
+    await write(`apps/android/assets/images/cats/${id}.png`, image);
     // An adaptive icon has a 108 dp canvas; keep the complete cat inside its mask-safe area.
     const foreground = await png(248);
     const adaptive = await sharp({create:{width:432,height:432,channels:4,background:'#00000000'}})
@@ -73,9 +67,7 @@ async function main() {
     await write('apps/android/assets/images/icon.png', image);
     await write(`${res}/drawable/freev6_icon.png`, image);
     for(const size of [32,128]) await write(`cmd/freev6-helper/winres/icon${size}.png`, await png(size));
-    for(const size of [16,32,64,128,256,512,1024]) await write(`apps/macos/flutter_ui/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_${size}.png`, await png(size));
-    const flutterRunner = path.join(root,'apps/windows/flutter_ui/windows/runner/resources');
-    try { await fs.access(flutterRunner); await write('apps/windows/flutter_ui/windows/runner/resources/app_icon.ico',icon); } catch(error) { if(error.code !== 'ENOENT') throw error; }
+    for(const size of [16,32,64,128,256,512,1024]) await write(`apps/android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_${size}.png`, await png(size));
     for(const [density,size,tvSize] of [['mdpi',48,80],['hdpi',72,120],['xhdpi',96,160],['xxhdpi',144,240],['xxxhdpi',192,320]]) {
       for(const name of ['ic_launcher','ic_launcher_round']) await write(`${res}/mipmap-${density}/${name}.webp`,await sharp(source).resize(size).webp({lossless:true}).toBuffer());
       await write(`${res}/mipmap-television-${density}/ic_launcher.webp`,await sharp(source).resize(tvSize).webp({lossless:true}).toBuffer());
