@@ -61,6 +61,47 @@ func TestRankingDisabledShortLivedAndRestart(t *testing.T) {
 	}
 }
 
+func TestAppRanksCombineConnectionsButKeepOnlyOptedInBytes(t *testing.T) {
+	withProbeProxies(t, "DIRECT")
+	now := time.Now()
+	first := namedPipeTracker(t, "Reader", "one.test")
+	second := namedPipeTracker(t, "Reader", "two.test")
+	unknown := namedPipeTracker(t, "", "other.test")
+	first.Info().DownloadTotal.Add(70)
+	var r rankStore
+	r.init(t.TempDir(), now)
+	if _, err := r.handle(now, rankRequest{Action: "keep", Keep: 7}); err != nil {
+		t.Fatal(err)
+	}
+	first.Info().DownloadTotal.Add(30)
+	second.Info().UploadTotal.Add(20)
+	unknown.Info().DownloadTotal.Add(500)
+	if rows := activeUsage(false)[0]; len(rows) != 1 || rows[0] != (usageRank{"Reader", Traffic{20, 100}}) {
+		t.Fatalf("live apps = %+v", rows)
+	}
+	_ = first.Close()
+	_ = second.Close()
+	r.checkpoint(now, true)
+	var restored rankStore
+	restored.init(r.home, now)
+	report := usageTimeline{First: now.Format(time.DateOnly)}
+	restored.populate(now, &report, usageQuery{Period: "day"})
+	if report.RankError || len(report.Ranks) != 3 {
+		t.Fatalf("missing historical ranks: %+v", report)
+	}
+	if rows := report.Ranks[0]; len(rows) != 1 || rows[0] != (usageRank{"Reader", Traffic{20, 30}}) {
+		t.Fatalf("historical apps = %+v", rows)
+	}
+	if len(report.Ranks[1]) != 3 {
+		t.Fatalf("unknown app's domain missing: %+v", report.Ranks[1])
+	}
+	proxied := usageTimeline{First: report.First}
+	restored.populate(now, &proxied, usageQuery{Period: "day", OnlyProxy: true})
+	if proxied.RankError || len(proxied.Ranks) != 3 || len(proxied.Ranks[0]) != 0 {
+		t.Fatalf("proxy-only ranks: %+v", proxied)
+	}
+}
+
 func TestRankingPagesProxyAndEraseDuringTransfer(t *testing.T) {
 	now := time.Now()
 	var r rankStore

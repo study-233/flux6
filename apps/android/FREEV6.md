@@ -77,4 +77,6 @@ source scripts/android/env.sh
 
 在上述基线上，流量统计界面和订阅刷新保护参考 [FlClash v0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6) 单独适配。分时记账、活跃连接排行和可选的历史排行由 Flux6 现有 Go 核心提供，详见[维护记录](../../docs/development/repository-maintenance.md)。
 
+Flux6 对固定版本 Clash.Meta 的 [控制器](core/Clash.Meta/hub/route/server.go) 做了本地适配。重新加载配置时先关闭上一组监听和监控订阅，再绑定新地址，避免连续应用配置时旧服务占用端口。
+
 Flux6 Android 是修改后的 FlClash 版本，由 Flux6 维护。Android 派生应用按本目录的 GPL-3.0 `LICENSE` 分发；保留上游作者、资源、各组件原有许可证和致谢。根目录 Flux6 原有代码保留根目录 MIT 许可，不将 FlClash 改标为 MIT。APK 分发时一并提供该版本完整对应源码和构建脚本；本地测试签名私钥不属于源码包。

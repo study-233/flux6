@@ -1,9 +1,11 @@
 package core
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
@@ -294,44 +296,112 @@ func TestUpdateConfigReplacesTheSecretTheProfileCarried(t *testing.T) {
 	}
 }
 
-func TestUpdateConfigServesTheControllerBehindTheSecretItWasGiven(t *testing.T) {
+func controllerTestAddress(t *testing.T) string {
+	t.Helper()
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("reserve a port: %v", err)
 	}
 	address := probe.Addr().String()
 	_ = probe.Close()
-	withCurrentConfig(t, &config.Config{General: &config.General{}, Controller: &config.Controller{}})
 	t.Cleanup(func() { route.ReCreateServer(&route.Config{}) })
+	return address
+}
+
+func TestControllerCanReuseThePreviousTLSAddress(t *testing.T) {
+	address := controllerTestAddress(t)
+	route.ReCreateServer(&route.Config{TLSAddr: address, Secret: "first"})
+	probe, err := net.DialTimeout("tcp", address, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = probe.Close()
+	route.ReCreateServer(&route.Config{Addr: address, Secret: "second"})
+	client := &http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Get("http://" + address + "/version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("replacement status = %d, want %d", resp.StatusCode, http.StatusUnauthorized)
+	}
+}
+
+func TestControllerStopsPreviousSubscriptions(t *testing.T) {
+	address := controllerTestAddress(t)
+	route.ReCreateServer(&route.Config{Addr: address, Secret: "first"})
+	conn, err := net.DialTimeout("tcp", address, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest(http.MethodGet, "http://"+address+"/traffic", nil)
+	req.Header.Set("Authorization", "Bearer first")
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+	req.Header.Set("Sec-WebSocket-Version", "13")
+	req.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	if err := req.Write(conn); err != nil {
+		t.Fatal(err)
+	}
+	reader := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(reader, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("upgrade status = %d", resp.StatusCode)
+	}
+	route.ReCreateServer(&route.Config{Addr: address, Secret: "second"})
+	if _, err := reader.ReadByte(); err != io.EOF {
+		t.Fatalf("expected old subscription to close, read error = %v", err)
+	}
+}
+
+func TestUpdateConfigServesTheControllerBehindTheSecretItWasGiven(t *testing.T) {
+	address := controllerTestAddress(t)
+	withCurrentConfig(t, &config.Config{General: &config.General{}, Controller: &config.Controller{}})
 	secret := "generated"
 
 	if err := updateConfig(&UpdateParams{ExternalController: &address, Secret: &secret}); err != nil {
 		t.Fatalf("updateConfig error: %v", err)
 	}
 
+	client := &http.Client{Timeout: 2 * time.Second}
 	status := func(authorization string) int {
 		request, _ := http.NewRequest(http.MethodGet, "http://"+address+"/version", nil)
 		if authorization != "" {
 			request.Header.Set("Authorization", authorization)
 		}
-		deadline := time.Now().Add(3 * time.Second)
-		for {
-			response, err := http.DefaultClient.Do(request)
-			if err == nil {
-				_ = response.Body.Close()
-				return response.StatusCode
-			}
-			if time.Now().After(deadline) {
-				t.Fatalf("the controller never came up: %v", err)
-			}
-			time.Sleep(50 * time.Millisecond)
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatal(err)
 		}
+		_ = response.Body.Close()
+		return response.StatusCode
 	}
 	if got := status(""); got != http.StatusUnauthorized {
 		t.Errorf("without the secret: status %d, want %d", got, http.StatusUnauthorized)
 	}
 	if got := status("Bearer " + secret); got != http.StatusOK {
 		t.Errorf("with the secret: status %d, want %d", got, http.StatusOK)
+	}
+
+	for _, next := range []string{"intermediate", "latest"} {
+		if err := updateConfig(&UpdateParams{Secret: &next}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := status("Bearer latest"); got != http.StatusOK {
+		t.Fatalf("after rapid configuration changes: status %d, want %d", got, http.StatusOK)
+	}
+	if got := status("Bearer " + secret); got != http.StatusUnauthorized {
+		t.Errorf("with the previous secret: status %d, want %d", got, http.StatusUnauthorized)
 	}
 }
 

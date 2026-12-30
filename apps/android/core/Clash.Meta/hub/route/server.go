@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -33,10 +34,11 @@ import (
 var (
 	uiPath = ""
 
-	httpServer *http.Server
-	tlsServer  *http.Server
-	unixServer *http.Server
-	pipeServer *http.Server
+	controllerMu sync.Mutex
+	httpServer   controllerServer
+	tlsServer    controllerServer
+	unixServer   controllerServer
+	pipeServer   controllerServer
 
 	embedMode = false
 )
@@ -89,16 +91,61 @@ func (c Cors) Apply(r chi.Router) {
 	}).Handler)
 }
 
+type controllerServer struct {
+	server *http.Server
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+func (c *controllerServer) stop() {
+	if c.server == nil {
+		return
+	}
+	c.cancel()
+	_ = c.server.Close()
+	// Close can run before Serve registers the listener. Wait until Serve
+	// releases the address before the replacement tries to bind it.
+	<-c.done
+	*c = controllerServer{}
+}
+
+func (c *controllerServer) serve(l net.Listener, handler http.Handler) {
+	ctx, cancel := context.WithCancel(context.Background())
+	server := &http.Server{
+		Handler:     handler,
+		BaseContext: func(net.Listener) context.Context { return ctx },
+	}
+	done := make(chan struct{})
+	c.server, c.cancel, c.done = server, cancel, done
+	go func() {
+		defer close(done)
+		defer cancel()
+		if err := server.Serve(l); err != nil && err != http.ErrServerClosed {
+			log.Errorln("External controller serve error: %s", err)
+		}
+	}()
+}
+
 func ReCreateServer(cfg *Config) {
-	go start(cfg)
-	go startTLS(cfg)
-	go startUnix(cfg)
+	// A new endpoint can reuse a different protocol's previous address.
+	controllerMu.Lock()
+	defer controllerMu.Unlock()
+	httpServer.stop()
+	tlsServer.stop()
+	unixServer.stop()
+	pipeServer.stop()
+
+	start(cfg)
+	startTLS(cfg)
+	startUnix(cfg)
 	if inbound.SupportNamedPipe {
-		go startPipe(cfg)
+		startPipe(cfg)
 	}
 }
 
 func SetUIPath(path string) {
+	controllerMu.Lock()
+	defer controllerMu.Unlock()
 	uiPath = C.Path.Resolve(path)
 }
 
@@ -160,14 +207,9 @@ func router(isDebug bool, secret string, dohServer string, cors Cors) *chi.Mux {
 }
 
 func start(cfg *Config) {
-	// first stop existing server
-	if httpServer != nil {
-		_ = httpServer.Close()
-		httpServer = nil
-	}
-
 	// handle addr
 	if len(cfg.Addr) > 0 {
+		handler := router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors)
 		lc := inbound.NewListenConfig()
 		lc.SetRouteMark(cfg.RoutingMark)
 		l, err := lc.Listen(context.Background(), "tcp", cfg.Addr)
@@ -177,21 +219,11 @@ func start(cfg *Config) {
 		}
 		log.Infoln("RESTful API listening at: %s", l.Addr().String())
 
-		server := &http.Server{
-			Handler: router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors),
-		}
-		httpServer = server
-		_ = server.Serve(l)
+		httpServer.serve(l, handler)
 	}
 }
 
 func startTLS(cfg *Config) {
-	// first stop existing server
-	if tlsServer != nil {
-		_ = tlsServer.Close()
-		tlsServer = nil
-	}
-
 	// handle tlsAddr
 	if len(cfg.TLSAddr) > 0 {
 		certLoader, err := ca.NewTLSKeyPairLoader(cfg.Certificate, cfg.PrivateKey)
@@ -200,15 +232,6 @@ func startTLS(cfg *Config) {
 			return
 		}
 
-		lc := inbound.NewListenConfig()
-		lc.SetRouteMark(cfg.RoutingMark)
-		l, err := lc.Listen(context.Background(), "tcp", cfg.TLSAddr)
-		if err != nil {
-			log.Errorln("External controller tls listen error: %s", err)
-			return
-		}
-
-		log.Infoln("RESTful API tls listening at: %s", l.Addr().String())
 		tlsConfig := &tls.Config{Time: ntp.Now}
 		tlsConfig.NextProtos = []string{"h2", "http/1.1"}
 		tlsConfig.GetCertificate = func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
@@ -236,25 +259,23 @@ func startTLS(cfg *Config) {
 				return
 			}
 		}
-		server := &http.Server{
-			Handler: router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors),
+		handler := router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors)
+		lc := inbound.NewListenConfig()
+		lc.SetRouteMark(cfg.RoutingMark)
+		l, err := lc.Listen(context.Background(), "tcp", cfg.TLSAddr)
+		if err != nil {
+			log.Errorln("External controller tls listen error: %s", err)
+			return
 		}
-		tlsServer = server
-		if err = server.Serve(tls.NewListener(l, tlsConfig)); err != nil {
-			log.Errorln("External controller tls serve error: %s", err)
-		}
+		log.Infoln("RESTful API tls listening at: %s", l.Addr().String())
+		tlsServer.serve(tls.NewListener(l, tlsConfig), handler)
 	}
 }
 
 func startUnix(cfg *Config) {
-	// first stop existing server
-	if unixServer != nil {
-		_ = unixServer.Close()
-		unixServer = nil
-	}
-
 	// handle addr
 	if len(cfg.UnixAddr) > 0 {
+		handler := router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors)
 		addr := C.Path.Resolve(cfg.UnixAddr)
 
 		dir := filepath.Dir(addr)
@@ -284,23 +305,11 @@ func startUnix(cfg *Config) {
 		_ = os.Chmod(addr, 0o666)
 		log.Infoln("RESTful API unix listening at: %s", l.Addr().String())
 
-		server := &http.Server{
-			Handler: router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors),
-		}
-		unixServer = server
-		if err = server.Serve(l); err != nil {
-			log.Errorln("External controller unix serve error: %s", err)
-		}
+		unixServer.serve(l, handler)
 	}
 }
 
 func startPipe(cfg *Config) {
-	// first stop existing server
-	if pipeServer != nil {
-		_ = pipeServer.Close()
-		pipeServer = nil
-	}
-
 	// handle addr
 	if len(cfg.PipeAddr) > 0 {
 		if !strings.HasPrefix(cfg.PipeAddr, "\\\\.\\pipe\\") { // windows namedpipe must start with "\\.\pipe\"
@@ -308,6 +317,7 @@ func startPipe(cfg *Config) {
 			return
 		}
 
+		handler := router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors)
 		l, err := inbound.ListenNamedPipe(cfg.PipeAddr)
 		if err != nil {
 			log.Errorln("External controller pipe listen error: %s", err)
@@ -315,13 +325,7 @@ func startPipe(cfg *Config) {
 		}
 		log.Infoln("RESTful API pipe listening at: %s", l.Addr().String())
 
-		server := &http.Server{
-			Handler: router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors),
-		}
-		pipeServer = server
-		if err = server.Serve(l); err != nil {
-			log.Errorln("External controller pipe serve error: %s", err)
-		}
+		pipeServer.serve(l, handler)
 	}
 }
 
@@ -525,7 +529,17 @@ func getLogs(w http.ResponseWriter, r *http.Request) {
 		close(ch)
 	}()
 
-	for logM := range ch {
+	for {
+		var logM log.Event
+		select {
+		case <-r.Context().Done():
+			return
+		case event, ok := <-ch:
+			if !ok {
+				return
+			}
+			logM = event
+		}
 		if logM.LogLevel < level {
 			continue
 		}

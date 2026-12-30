@@ -724,13 +724,11 @@ abstract class IpInfo with _$IpInfo {
         fields[line.substring(0, separator)] = line.substring(separator + 1);
       }
     }
-    return switch (fields) {
-      {'ip': final ip, 'loc': final countryCode} => IpInfo(
-        ip: ip,
-        countryCode: countryCode,
-      ),
-      _ => throw const FormatException('invalid trace'),
-    };
+    final ip = fields['ip'];
+    if (ip == null || InternetAddress.tryParse(ip) == null) {
+      throw const FormatException('invalid trace');
+    }
+    return IpInfo(ip: ip, countryCode: fields['loc'] ?? '');
   }
 }
 

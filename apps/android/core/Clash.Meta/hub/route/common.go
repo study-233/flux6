@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/metacubex/mihomo/common/contextutils"
 	N "github.com/metacubex/mihomo/common/net"
 
 	"github.com/metacubex/chi"
@@ -112,6 +113,9 @@ func wsUpgrade(r *http.Request, w http.ResponseWriter) (conn net.Conn, rw *bufio
 		w.Write([]byte(body))
 		return nil, nil, err
 	}
+
+	// Server.Close does not close hijacked sockets on controller replacement.
+	contextutils.AfterFunc(r.Context(), func() { _ = conn.Close() })
 
 	// Clear deadlines set by server.
 	conn.SetDeadline(time.Time{})
