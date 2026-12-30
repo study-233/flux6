@@ -940,6 +940,11 @@ class SetupAction extends _$SetupAction {
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});
         _appliedInputs = inputs;
+        // A slow profile build can overwrite a newer live process lookup choice.
+        if (!profileFailed &&
+            realPatchConfig.findProcessMode != _patchConfig.findProcessMode) {
+          unawaited(updateConfigDebounce());
+        }
         if (system.isAndroid) {
           await preferences.saveAppliedConfigMd5(yamlMd5);
         }

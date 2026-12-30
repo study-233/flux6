@@ -1626,6 +1626,60 @@ void main() {
       await setupAction.applyProfile();
     });
 
+    test(
+      'turning off app lookup while a profile builds survives its apply',
+      () async {
+        final profile = Profile.normal(label: 'p');
+        final core = _MockCoreHandlerInterface();
+        final building = Completer<void>();
+        final base = Completer<ProfileBase>();
+        when(() => core.getExternalProviders()).thenAnswer((_) async => []);
+        when(
+          () => core.getProxies(),
+        ).thenAnswer((_) async => const ProxiesData(all: [], proxies: {}));
+        when(() => core.getProfileBase(any())).thenAnswer((_) {
+          building.complete();
+          return base.future;
+        });
+        String? runningMode;
+        when(() => core.setupConfig(any())).thenAnswer((call) async {
+          final params = call.positionalArguments.single as SetupParams;
+          runningMode =
+              loadYaml(params.base!.overlay)['find-process-mode'] as String;
+        });
+        when(() => core.updateConfig(any())).thenAnswer((call) async {
+          final params = call.positionalArguments.single as UpdateParams;
+          runningMode = params.findProcessMode.name;
+        });
+        final scoped = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(() => TestProfiles([profile])),
+            currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+            setupStateProvider.overrideWith(
+              (_, _) => nullProfileSetupState.copyWith(profileId: profile.id),
+            ),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+            setupActionProvider.overrideWith(SetupAction.new),
+          ],
+        );
+        addTearDown(scoped.dispose);
+        final setup = scoped.read(setupActionProvider.notifier);
+        final applying = setup.applyProfile(force: true);
+        await building.future;
+        scoped
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(trafficStatistics: false));
+        await setup.updateConfig();
+        expect(runningMode, 'strict');
+        base.complete(const ProfileBase(config: {}, digest: 'd'));
+        expect(await applying, isTrue);
+        debouncer.flush(FunctionTag.updateConfig);
+        await pumpEventQueue();
+        expect(runningMode, 'strict');
+        verify(() => core.setupConfig(any())).called(1);
+      },
+    );
+
     test('a config the Core already runs is not pushed again, while the start '
         'riding on it still opens the listeners', () async {
       final profile = Profile.normal(label: 'p');
