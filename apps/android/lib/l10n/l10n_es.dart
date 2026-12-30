@@ -150,6 +150,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get usageApps => 'Aplicaciones';
 
   @override
+  String get usageProcessHint =>
+      'Identifica qué aplicaciones abren nuevas conexiones para clasificarlas por tráfico.';
+
+  @override
+  String get usageNoApps => 'Aún no se ha identificado tráfico de aplicaciones';
+
+  @override
   String get usageDomains => 'Dominios';
 
   @override

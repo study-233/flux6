@@ -2,7 +2,7 @@
 
 The skills in this directory serve macOS, Android, Windows and shared Go work. Their names have no platform
 prefix. Android has no separate skill copies; its architecture, commands and coding references remain under
-`apps/android/.agents/` and are loaded only for Android work.
+`apps/android/.agents/` and cover the shared Flutter project and its native runners.
 
 Read [AGENTS.md](../AGENTS.md) first. Match the task to a skill's description, then read that skill and only the
 references it needs. Paths written in skill prose are relative to the repository root unless a command specifies a

@@ -60,7 +60,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  analyzer: ^13.3.0
+  # Dart 3.14 support. Recheck build_runner before updating (14.8 removes contextFeatures).
+  analyzer: 14.3.0
   flutter_lints: ^6.0.0
   json_serializable: ^6.14.1
   build_runner: ^2.16.1

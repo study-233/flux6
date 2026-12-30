@@ -296,6 +296,7 @@ abstract class AppSettingProps with _$AppSettingProps {
       defaultValue: _storedDashboardDefaults,
     )
     List<DashboardWidget> dashboardWidgets,
+    @Default(true) bool trafficStatistics,
     @Default(false) bool onlyStatisticsProxy,
     @Default('day') String usagePeriod,
     @Default(true) bool showNotificationStopAction,

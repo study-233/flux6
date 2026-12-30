@@ -281,6 +281,37 @@ void main() {
     await teardownCard(tester);
   });
 
+  testWidgets('live app ranking fills in when a process is identified', (
+    tester,
+  ) async {
+    final apps = <UsageRank>[];
+    when(() => core.getTrafficTimeline(any(), any(), any())).thenAnswer(
+      (call) async => timeline(
+        call.positionalArguments.first as UsagePeriod,
+        ranks: [
+          [...apps],
+          const [(name: 'example.test', traffic: Traffic(down: 100))],
+          const [],
+        ],
+      ),
+    );
+    container.read(initProvider.notifier).value = true;
+    await pumpCard(tester, const WarpUsageCard(), size: const Size(430, 1100));
+    await tester.tap(find.text('Traffic usage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apps'), findsOneWidget);
+    expect(find.text('No app traffic identified yet'), findsOneWidget);
+    expect(find.text('example.test'), findsOneWidget);
+
+    apps.add((name: 'Reader', traffic: const Traffic(down: 100)));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('No app traffic identified yet'), findsNothing);
+    expect(find.text('Reader'), findsOneWidget);
+    expect(find.text('All apps'), findsNothing);
+    await teardownCard(tester);
+  });
+
   testWidgets(
     'usage drills down, changes dates, keeps session and cumulative totals',
     (tester) async {

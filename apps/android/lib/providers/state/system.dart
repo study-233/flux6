@@ -2,16 +2,21 @@ part of '../state.dart';
 
 @riverpod
 UpdateParams updateParams(Ref ref) {
+  final trafficStatistics = ref.watch(
+    appSettingProvider.select((state) => state.trafficStatistics),
+  );
   final authentication = ref.watch(
     networkSettingProvider.select((state) => state.authentication),
   );
   final options = ref.watch(coreOptionsProvider);
   return ref.watch(
     patchClashConfigProvider.select(
-      (state) => state.toUpdateParams(
-        authentication: authentication.credentials,
-        options: options,
-      ),
+      (state) => state
+          .forTrafficStatistics(trafficStatistics)
+          .toUpdateParams(
+            authentication: authentication.credentials,
+            options: options,
+          ),
     ),
   );
 }

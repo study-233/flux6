@@ -155,9 +155,11 @@ class _RankingState extends ConsumerState<_Ranking> {
   }
 
   Widget _section(BuildContext context, List<UsageRank> rows) {
-    if (rows.isEmpty) return const SizedBox.shrink();
     final l = context.appLocalizations;
     final range = widget.range;
+    if (rows.isEmpty && range.group != _appGroup) {
+      return const SizedBox.shrink();
+    }
     final historical = widget.data.keep > 0;
     final title = [l.usageApps, l.usageDomains, l.usageNodes][range.group];
     final all = [
@@ -166,7 +168,7 @@ class _RankingState extends ConsumerState<_Ranking> {
       l.usageAllNodes,
     ][range.group];
     final note = widget.note;
-    final largest = rows.first.traffic.speed;
+    final largest = rows.firstOrNull?.traffic.speed ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -177,13 +179,20 @@ class _RankingState extends ConsumerState<_Ranking> {
               : Text(note, style: context.listCaptionStyle),
         ),
         generateGroup([
+          if (rows.isEmpty)
+            DecorationListItem(
+              title: Text(
+                historical ? l.noData : l.usageNoApps,
+                style: context.listCaptionStyle,
+              ),
+            ),
           for (final row in rows)
             MemoBuilder(
               inputs: [range, historical, row, largest],
               builder: (_) =>
                   _RankRow(range, row, largest, historical: historical),
             ),
-          if (historical)
+          if (historical && rows.isNotEmpty)
             DecorationListItem(
               title: Text(all),
               trailing: GlyphIcon(
@@ -220,7 +229,7 @@ class _RankRow extends StatelessWidget {
     final name = row.name;
     return DecorationListItem(
       minVerticalPadding: 11,
-      leading: range.group == 0
+      leading: range.group == _appGroup
           ? OwnPackageIcon(
               packageName: name,
               size: 40,

@@ -148,6 +148,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageApps => 'Apps';
 
   @override
+  String get usageProcessHint =>
+      'Identify the apps behind new connections for the traffic ranking.';
+
+  @override
+  String get usageNoApps => 'No app traffic identified yet';
+
+  @override
   String get usageDomains => 'Domains';
 
   @override

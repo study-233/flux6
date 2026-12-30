@@ -42,6 +42,8 @@
   "usageLastMonth": "Прошлый месяц",
   "weeksAgo": "{count, plural, one{{count} неделю назад} few{{count} недели назад} many{{count} недель назад} other{{count} недели назад}}",
   "usageApps": "Приложения",
+  "usageProcessHint": "Определять, какие приложения открывают новые соединения, для рейтинга по трафику.",
+  "usageNoApps": "Пока нет данных о трафике приложений",
   "usageDomains": "Домены",
   "usageNodes": "Узлы",
   "usageAllDay": "{period}, весь день",

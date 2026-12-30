@@ -42,6 +42,8 @@
   "usageLastMonth": "先月",
   "weeksAgo": "{count} 週間前",
   "usageApps": "アプリ",
+  "usageProcessHint": "アプリ別の通信量ランキングに使うため、新しい接続のアプリを自動で識別します。",
+  "usageNoApps": "アプリ別の通信量はまだありません",
   "usageDomains": "ドメイン",
   "usageNodes": "ノード",
   "usageAllDay": "{period}の終日",

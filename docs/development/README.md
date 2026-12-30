@@ -1,8 +1,12 @@
 # Flux6 开发与仓库管理
 
-## 0.2.0 开发入口
+<a id="020-开发入口"></a>
 
-三端从同一个 FlClash 工程 `apps/android` 构建，使用 Flutter 3.50.1。从仓库根目录调用对应平台的入口。
+## 0.2.x 开发入口
+
+三端从同一个 FlClash 工程 `apps/android` 构建，Flutter 版本由 `python3 scripts/version.py --flutter-sdk` 统一指定。Android 和 macOS 在 Bash 中执行 `source scripts/android/env.sh`。脚本依次检查显式指定的 `FREEV6_FLUTTER_SDK`、本仓库的 `build/flutter-toolchain/flutter` 和系统 PATH。选中的版本不符会在编译前停止。SDK 放在固定位置，不能依赖临时发布工作树。Windows 构建和 Actions 读取同一版本。
+
+从仓库根目录调用对应平台的入口。
 
 | 平台 | 构建命令 | 产物 |
 | --- | --- | --- |
@@ -18,7 +22,7 @@
 | --- | --- |
 | `apps/android/` | 公共 Flutter 应用、嵌套 Go 核心及 Android、macOS、Windows runner |
 | `apps/macos/`、`apps/windows/` | 平台版本与发行资源，以及 0.1.x 宿主源码 |
-| `apps/flux6/` | 0.1.x 迁移期的候选适配，见[历史源码说明](../../apps/flux6/README.md) |
+| `apps/flux6/` | 仅保留旧版许可和索引，见[历史源码说明](../../apps/flux6/README.md) |
 | `apps/ios/`、`apps/openwrt/` | 预留平台说明 |
 | `cmd/`、`internal/`、`mobileapi/`、`shared/` | Go 入口、业务与平台适配、移动接口、协议及跨语言夹具 |
 | `assets/branding/`、`third_party/` | 品牌资源、第三方许可与来源索引 |
@@ -74,12 +78,15 @@ python3 scripts/maintenance/clean.py --group temporary --apply
 ```bash
 python3 scripts/maintenance/check-repository.py
 python3 scripts/maintenance/test_maintenance.py
+python3 scripts/windows/test-packaging.py
 python3 scripts/check-icons.py
 python3 scripts/check-publisher.py
 node --experimental-vm-modules scripts/check-web-modules.mjs
 go test -timeout=180s ./cmd/... ./internal/... ./mobileapi/...
 go vet ./cmd/... ./internal/... ./mobileapi/...
 ```
+
+在 `apps/android` 执行 `flutter pub get --enforce-lockfile`。修改翻译后执行 `flutter gen-l10n`，修改模型、数据库或 Provider 后执行 `dart run build_runner build`。先运行 `flutter analyze --no-pub --no-fatal-infos` 和相关测试，再运行 `dart run tool/test.dart -- --no-pub`。同一工作目录内串行运行 Flutter 测试与打包，避免覆盖共享资源。
 
 公共 Flutter 和嵌套 Go 核心的测试从 `apps/android` 及 `apps/android/core` 分别运行。锁文件、分析、受影响的 Flutter 套件、Go 与 Gradle 命令见[构建与验证](../../apps/android/FREEV6.md#构建与验证)。平台原生改动按对应 runner 验证。
 

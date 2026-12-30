@@ -42,6 +42,8 @@
   "usageLastMonth": "Mes pasado",
   "weeksAgo": "{count, plural, =1{hace 1 semana} other{hace {count} semanas}}",
   "usageApps": "Aplicaciones",
+  "usageProcessHint": "Identifica qué aplicaciones abren nuevas conexiones para clasificarlas por tráfico.",
+  "usageNoApps": "Aún no se ha identificado tráfico de aplicaciones",
   "usageDomains": "Dominios",
   "usageNodes": "Nodos",
   "usageAllDay": "{period}, todo el día",

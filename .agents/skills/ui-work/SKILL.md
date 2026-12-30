@@ -12,21 +12,15 @@ Read [AGENTS.md](../../../AGENTS.md) and the target platform's UI guide. Paths b
 
 | Client | UI and references |
 | --- | --- |
-| macOS | `apps/macos/flutter_ui/lib/`; [UI guide](../../../apps/macos/flutter_ui/README.md) and [component provenance](../../../apps/macos/flutter_ui/vendor/UPSTREAM.md) |
-| Android | `apps/android/lib/`; [architecture](../../../apps/android/.agents/architecture.md), [rules](../../../apps/android/.agents/rules.md), [surface colors](../../../apps/android/.agents/surfaces.md) |
-| Windows Flutter candidate | `apps/windows/flutter_ui/lib/`; [development](../../../apps/windows/flutter_ui/DEVELOPMENT.md) and [source/patch records](../../../apps/windows/flutter_ui/vendor/UPSTREAM.md) |
-| Current Windows Web client | `apps/windows/web/`; [current client guide](../../../apps/windows/README.md) |
-
-The Windows Flutter candidate does not replace the production Tauri entry point until its recorded acceptance step.
-Match the request to the intended client before changing a screen.
+| All current Flutter runners | `apps/android/lib/`, [architecture](../../../apps/android/.agents/architecture.md), [rules](../../../apps/android/.agents/rules.md), [surface colors](../../../apps/android/.agents/surfaces.md) |
+| Desktop native services | [macOS](../../../apps/macos/README.md) and [Windows](../../../apps/windows/README.md) |
+| Historical Web host | `apps/windows/web/` for maintenance of the earlier Windows client |
 
 ## Implementation
 
 - Reuse nearby widgets and state owners. Keep presentation in the UI and platform/network transitions in the existing
   host or service. Do not create another state-management layer or a cross-platform UI framework for a local change.
-- Flutter surfaces use the pinned Prism UI package: `plugins/prism_ui` under Android and `vendor/prism_ui` under each
-  desktop Flutter project. Reuse its shape and typography APIs, app glyphs and existing theme/surface roles. Read the
-  actual pinned implementation before using an upstream API; preserve continuous corners where these components use them.
+- Reuse `apps/android/plugins/prism_ui`, existing tokens and glyphs on every runner. Preserve continuous corners.
 - Keep Android's `AppShape`/`AppRadius`, `AppTextStyle`, glyph, config-row, modal and navigation conventions in its
   technical references. Do not transplant Android providers or mobile navigation ownership into the Swift or Windows hosts.
 - A generic component must not acquire app-state dependencies. Feature-specific orchestration stays with its feature;
@@ -43,12 +37,19 @@ Match the request to the intended client before changing a screen.
 
 ## Verification
 
+When porting an upstream screen, trace one user-visible result from its setting through the provider and
+runtime data source to the widget. Compare defaults, live toggles and restored preferences with upstream.
+Exercise the empty-to-populated transition with synthetic input at the data source. A populated preview
+alone can hide a missing prerequisite. For example, check that enabling traffic statistics requests process
+lookup for new connections, disabling it restores the previous choice, and the application ranking remains
+visible while names are missing. Verify historical ranking separately.
+
 Use the project's dependency preparation, analyzer and affected tests. Android's existing `test/lint/` checks enforce
 its widget conventions; cover the affected rules and widget paths. Add focused behavior regressions for meaningful
 state/tap/error/cleanup changes, not tests that merely repeat a cosmetic constant.
 
 Inspect relevant light/dark, narrow/wide, empty/loading/error and accessibility states using synthetic fixtures.
-macOS and Windows have documented preview identities; a live client is not a UI test harness. Do not start networking,
+Use widget tests or an isolated synthetic harness for every runner. Do not start networking,
 replace an installed application or close a user-owned process for a screenshot.
 
 For changes whose cost grows with data or animation, use [ui-performance](../ui-performance/SKILL.md). Report what

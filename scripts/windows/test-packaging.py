@@ -1,95 +1,96 @@
 #!/usr/bin/env python3
-"""Offline packaging checks using synthetic bundle files; never execute binaries."""
-import gzip
-import importlib.util
-import json
+"""Check the source inputs and the ZIP produced by build-flutter.ps1."""
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
 
-SPEC = importlib.util.spec_from_file_location('windows_source', Path(__file__).with_name('package-source.py'))
-source = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(source)
+from package_source import REQUIRED, ROOT, check_names, check_zip, prepare
 
 
 class PackagingTest(unittest.TestCase):
-    def test_filter_excludes_private_and_runtime_outputs(self):
-        for name in ['apps/windows/flutter_ui/build/app.so', 'apps/windows/config.local.json',
-                     'apps/windows/state/warp.json', 'apps/windows/src-tauri/target/app.exe',
-                     'apps/windows/signing.pem', 'apps/windows/flutter_ui/.env', 'output/branding/orange.svg']:
-            self.assertFalse(source.permitted(name), name)
-        for name in ['apps/windows/flutter_ui/lib/live_main.dart', 'cmd/freev6-helper/main.go',
-                     'apps/windows/flutter_ui/vendor/flclash/LICENSE', 'scripts/windows/build-flutter.ps1',
-                     'scripts/branding/generate-cats.py', 'scripts/branding/export-icons.cjs']:
-            self.assertTrue(source.permitted(name), name)
+    def test_current_checkout(self):
+        files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
+        check_names({name for name in files if name and (ROOT / name).is_file()})
 
-    def test_unified_archive_reconstructs_windows_app_in_an_unrelated_checkout(self):
-        with tempfile.TemporaryDirectory(prefix='flux6 unified source ') as directory:
-            root = Path(directory)
-            subprocess.run(['git', 'init', '-q', root], check=True)
-            bundle = root / 'bundle'
-            assets = bundle / 'data/flutter_assets'
-            assets.mkdir(parents=True)
-            with gzip.open(assets / 'NOTICES.Z', 'wb') as stream:
-                stream.write(b'Fixture')
-            manifest = root / 'before.json'
-            snapshot = source.inventory(unified=True)
-            manifest.write_bytes(source.encoded(snapshot))
-            source.prepare(bundle, manifest, unified=True)
-            output = root / 'source.zip'
-            source.archive(bundle, output, unified=True)
-            with zipfile.ZipFile(output) as archive:
-                archive.extractall(root)
-            extracted = root / 'Flux6-source'
-            self.assertEqual(json.loads((extracted / 'windows-source-sha256.json').read_bytes()), snapshot)
-            for name in ('apps/android/core/Clash.Meta/test/config/example.org-key.pem', 'apps/windows/state/warp.json'):
-                self.assertNotIn(name, snapshot)
-            command = [sys.executable, 'scripts/unified/prepare.py', '--windows-client']
-            project = Path(subprocess.check_output(command, cwd=extracted, text=True).strip())
-            self.assertEqual((project / 'lib/main.dart').read_bytes(),
-                             (extracted / 'apps/flux6/windows_client/lib/live_main.dart').read_bytes())
-            self.assertIn('CoreController.adapter', (project / 'lib/core/controller.dart').read_text(encoding='utf-8'))
-            self.assertTrue((project / 'lib/providers/state/navigation.dart').is_file())
-            self.assertTrue((project / 'windows/runner/host_bridge.cpp').is_file())
-            strings = json.loads((project / 'arb/intl_en.arb').read_text(encoding='utf-8'))
-            additions = json.loads((extracted / 'apps/flux6/windows_client/arb/intl_en.arb').read_text(encoding='utf-8'))
-            self.assertEqual({key: strings[key] for key in additions}, additions)
+    def test_rejects_missing_runner(self):
+        with self.assertRaises(ValueError):
+            check_names(REQUIRED - {'apps/android/windows/runner/main.cpp'})
 
-    def test_bundle_notices_archive_and_mutation_detection(self):
-        with tempfile.TemporaryDirectory(prefix='freev6-package-test-') as directory:
-            root = Path(directory)
-            bundle = root / 'bundle'
-            assets = bundle / 'data/flutter_assets'
-            assets.mkdir(parents=True)
-            with gzip.open(assets / 'NOTICES.Z', 'wb') as stream:
-                stream.write(b'Synthetic Flutter notice fixture\n')
-            manifest = root / 'source.json'
-            snapshot = source.inventory()
-            manifest.write_bytes(source.encoded(snapshot))
-            source.prepare(bundle, manifest)
-            archive = root / 'source.zip'
-            source.archive(bundle, archive)
-            with zipfile.ZipFile(archive) as package:
-                names = package.namelist()
-                self.assertIn('Flux6-source/apps/windows/flutter_ui/lib/live_main.dart', names)
-                self.assertIn('Flux6-source/apps/windows/installer/flutter.nsi', names)
-                self.assertIn('Flux6-source/apps/windows/installer/helper-upgrade.nsh', names)
-                self.assertIn('Flux6-source/cmd/freev6-helper/winres/winres.json', names)
-                self.assertNotIn('Flux6-source/cmd/freev6-helper/rsrc_windows_amd64.syso', names)
-                self.assertIn('Flux6-source/scripts/branding/generate-cats.py', names)
-                self.assertIn('Flux6-source/assets/branding/cats/cow.svg', names)
-                self.assertEqual(json.loads(package.read('Flux6-source/windows-source-sha256.json')), snapshot)
-                self.assertFalse(any('/state/' in name or name.endswith('.exe') for name in names))
-            with patch.object(source, 'inventory', return_value={**snapshot, 'changed': 'hash'}):
-                with self.assertRaisesRegex(ValueError, 'changed during build'):
-                    source.prepare(bundle, manifest)
-                with self.assertRaisesRegex(ValueError, 'no longer matches'):
-                    source.archive(bundle, archive)
+    def test_rejects_retired_sources_and_private_outputs(self):
+        for name in ('apps/flux6/windows_client/flclash.patch', 'apps/windows/state/warp.json',
+                     'build/release.zip', 'apps/android/.env', 'apps/android/preview.jks',
+                     'apps/windows/config.local.json', '../escape', 'apps/android/.dart_tool/x'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                check_names(REQUIRED | {name})
+
+
+class SnapshotTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.repo = Path(temporary.name) / 'working copy'
+        self.repo.mkdir()
+        self.git('init', '-q')
+        for path in REQUIRED:
+            target = self.repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b'committed\n')
+        (self.repo / '.gitignore').write_text('/build/\n*.local.json\n')
+        self.source = self.repo / 'apps/android/lib/main.dart'
+        self.stage = self.repo / 'build' / 'candidate'
+        self.git('add', '.')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                 'commit', '-q', '-m', 'fixture')
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.repo).strip()
+
+    def test_build_reads_the_pinned_archive_only(self):
+        (self.repo / 'secret.local.json').write_bytes(b'local')
+        commit = self.git('rev-parse', 'HEAD')
+        prepare(self.repo, self.stage)
+        self.source.write_bytes(b'later')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                 'commit', '-qam', 'other revision')
+        with zipfile.ZipFile(self.stage / 'source.zip') as archive:
+            self.assertEqual(archive.comment, commit)
+            self.assertNotIn('Flux6/secret.local.json', archive.namelist())
+            for item in archive.infolist():
+                if not item.is_dir():
+                    self.assertEqual((self.stage / item.filename).read_bytes(), archive.read(item))
+        self.assertFalse((self.stage / 'Flux6/secret.local.json').exists())
+
+    def test_dirty_inputs_never_reach_the_build(self):
+        self.source.write_bytes(b'changed')
+        for case in ('modified', 'staged', 'deleted', 'untracked'):
+            with self.subTest(case=case):
+                if case == 'staged':
+                    self.git('add', '.')
+                elif case == 'deleted':
+                    self.git('restore', '--staged', '--worktree', '.')
+                    self.source.unlink()
+                elif case == 'untracked':
+                    self.git('restore', '.')
+                    (self.repo / 'another input.dart').write_text('new')
+                with self.assertRaisesRegex(RuntimeError, 'uncommitted'):
+                    prepare(self.repo, self.stage)
+                self.assertFalse(self.stage.exists())
+
+    def test_unsupported_archive_is_rejected_before_extraction(self):
+        self.git('rm', '-q', 'go.sum')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                 'commit', '-qm', 'missing input')
+        with self.assertRaisesRegex(ValueError, 'Missing Windows'):
+            prepare(self.repo, self.stage)
+        self.assertFalse((self.stage / 'Flux6').exists())
 
 
 if __name__ == '__main__':
-    unittest.main()
+    if len(sys.argv) == 2 and not sys.argv[1].startswith('-'):
+        check_zip(sys.argv[1])
+        print('Windows source archive verified')
+    else:
+        unittest.main()

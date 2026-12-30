@@ -140,6 +140,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageApps => 'アプリ';
 
   @override
+  String get usageProcessHint => 'アプリ別の通信量ランキングに使うため、新しい接続のアプリを自動で識別します。';
+
+  @override
+  String get usageNoApps => 'アプリ別の通信量はまだありません';
+
+  @override
   String get usageDomains => 'ドメイン';
 
   @override

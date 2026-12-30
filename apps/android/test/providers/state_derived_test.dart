@@ -1013,6 +1013,32 @@ void main() {
     ]);
   });
 
+  test(
+    'traffic statistics updates process lookup without re-applying the profile',
+    () {
+      container.listen(setupPatchProvider, (_, _) {});
+      container.listen(updateParamsProvider, (_, _) {});
+      final setup = container.read(setupPatchProvider);
+      expect(
+        container.read(updateParamsProvider).findProcessMode,
+        FindProcessMode.always,
+      );
+      expect(
+        container.read(patchClashConfigProvider).findProcessMode,
+        FindProcessMode.strict,
+      );
+
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(trafficStatistics: false));
+      expect(
+        container.read(updateParamsProvider).findProcessMode,
+        FindProcessMode.strict,
+      );
+      expect(container.read(setupPatchProvider), setup);
+    },
+  );
+
   // VpnService.setHttpProxy cannot carry credentials.
   test('local authentication withholds the VPN system proxy', () async {
     loadAppLocalizations(const Locale('en'));

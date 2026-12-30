@@ -16,8 +16,9 @@ GROUPS = {
     ],
     'compile': [
         'build/macos', 'build/macos-module-cache', 'build/macos-go-cache',
-        'build/mobile-go-cache', 'build/macos-release-runner',
-        'apps/android/build', 'apps/android/.dart_tool', 'apps/macos/flutter_ui/build', 'apps/macos/flutter_ui/.dart_tool',
+        'build/mobile-go-cache', 'apps/android/services/helper/target',
+        'apps/android/build', 'apps/android/.dart_tool', 'apps/android/libclash',
+        'apps/android/macos/Flutter/ephemeral', 'apps/android/windows/flutter/ephemeral',
     ],
     'toolchains': ['build/flutter-toolchain', 'build/mobile-sdk', 'build/go-toolchain', 'build/mobile-toolchain'],
 }

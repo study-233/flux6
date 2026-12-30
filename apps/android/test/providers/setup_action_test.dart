@@ -1059,7 +1059,10 @@ void main() {
       );
     });
 
-    Future<UpdateParams> updateWith(PatchClashConfig patchConfig) async {
+    Future<UpdateParams> updateWith(
+      PatchClashConfig patchConfig, {
+      bool trafficStatistics = true,
+    }) async {
       final core = _MockCoreHandlerInterface();
       when(() => core.updateConfig(any())).thenAnswer((_) async {});
       final scopedAction = TestSetupAction();
@@ -1073,12 +1076,28 @@ void main() {
       addTearDown(scoped.dispose);
       scoped.read(setupActionProvider.notifier);
       scoped.read(patchClashConfigProvider.notifier).value = patchConfig;
+      scoped
+          .read(appSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith(trafficStatistics: trafficStatistics),
+          );
 
       await scopedAction.updateConfig();
 
       return verify(() => core.updateConfig(captureAny())).captured.single
           as UpdateParams;
     }
+
+    test('asks the Core for app names only when required', () async {
+      const strict = PatchClashConfig();
+      const always = PatchClashConfig(findProcessMode: FindProcessMode.always);
+      final automatic = await updateWith(strict);
+      final manual = await updateWith(strict, trafficStatistics: false);
+      final forced = await updateWith(always, trafficStatistics: false);
+      expect(automatic.findProcessMode, FindProcessMode.always);
+      expect(manual.findProcessMode, FindProcessMode.strict);
+      expect(forced.findProcessMode, FindProcessMode.always);
+    });
 
     test('hands the Core the controller secret with the address', () async {
       final params = await updateWith(
@@ -1856,6 +1875,7 @@ void main() {
       final base = pushed.single.base!;
       expect(base.path, await appPath.getProfilePath(profile.id.toString()));
       final overlay = loadYaml(base.overlay) as YamlMap;
+      expect(overlay['find-process-mode'], 'always');
       expect(overlay['rules'], ['DOMAIN,added.test,Proxy']);
       expect(overlay['mixed-port'], isNot(1));
       expect(await configFile.readAsString(), 'previous');
@@ -1911,6 +1931,10 @@ void main() {
           .getProfileWithId(profile.id);
 
       verifyNever(() => core.readConfig(any()));
+      final base =
+          verify(() => core.buildProfile(captureAny())).captured.single
+              as SetupBase;
+      expect(loadYaml(base.overlay)['find-process-mode'], 'always');
       expect(yaml, 'proxies: []\n');
       expect(built.existsSync(), isFalse);
     });
@@ -2297,12 +2321,16 @@ void main() {
           .read(setupActionProvider.notifier)
           .getProfile(
             setupState: nullProfileSetupState,
-            patchConfig: const PatchClashConfig(mixedPort: 7899),
+            patchConfig: const PatchClashConfig(
+              mixedPort: 7899,
+              findProcessMode: FindProcessMode.always,
+            ),
           );
       final config = loadYaml(res.yaml) as YamlMap;
 
       verifyNever(() => core.readConfig(any()));
       expect(config['mixed-port'], 7899);
+      expect(config['find-process-mode'], 'always');
       expect(config['skip-auth-prefixes'], isEmpty);
       expect(res.md5, isNotEmpty);
     });

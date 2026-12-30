@@ -151,6 +151,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageApps => 'Приложения';
 
   @override
+  String get usageProcessHint =>
+      'Определять, какие приложения открывают новые соединения, для рейтинга по трафику.';
+
+  @override
+  String get usageNoApps => 'Пока нет данных о трафике приложений';
+
+  @override
   String get usageDomains => 'Домены';
 
   @override

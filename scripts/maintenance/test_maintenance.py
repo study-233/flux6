@@ -108,5 +108,32 @@ class MaintenanceTests(unittest.TestCase):
             clean.validate(self.root, 'build/service-probes')
 
 
+
+class FlutterSelectionTests(unittest.TestCase):
+    def select(self, version):
+        import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            sdk = Path(folder) / 'test sdk'
+            (sdk / 'bin').mkdir(parents=True)
+            for name in ('flutter', 'dart'):
+                program = sdk / 'bin' / name
+                program.write_text("#!/bin/sh\necho '" + json.dumps({'frameworkVersion': version}) + "'\n")
+                program.chmod(0o755)
+            return subprocess.run(['bash', '-c', 'source "$1" && command -v flutter && command -v dart',
+                                   'test', HERE.parent / 'android/env.sh'],
+                                  env={**os.environ, 'FREEV6_FLUTTER_SDK': str(sdk)}, text=True, capture_output=True)
+
+    def test_old_sdk_fails_before_build(self):
+        result = self.select('0.0.1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Expected Flutter ' + versions.FLUTTER_VERSION, result.stderr)
+
+    def test_explicit_sdk_selects_matching_dart(self):
+        result = self.select(versions.FLUTTER_VERSION)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('test sdk/bin/flutter', result.stdout)
+        self.assertIn('test sdk/bin/dart', result.stdout)
+
+
 if __name__ == '__main__':
     unittest.main()

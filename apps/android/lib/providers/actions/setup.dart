@@ -47,6 +47,10 @@ int _nextRunTime(int? shown, Duration elapsed) {
 class SetupAction extends _$SetupAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
+  PatchClashConfig get _patchConfig => ref
+      .read(patchClashConfigProvider)
+      .forTrafficStatistics(ref.read(appSettingProvider).trafficStatistics);
+
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
   final _listenerScheduler = SerialTaskScheduler();
@@ -400,7 +404,7 @@ class SetupAction extends _$SetupAction {
   @visibleForTesting
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
-      final patchConfig = ref.read(patchClashConfigProvider);
+      final patchConfig = _patchConfig;
       final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
@@ -488,7 +492,7 @@ class SetupAction extends _$SetupAction {
     return applied ==
         (
           setupState,
-          _effectivePatchConfig(ref.read(patchClashConfigProvider)),
+          _effectivePatchConfig(_patchConfig),
           ref.read(networkSettingProvider),
           _appliedParams,
         );
@@ -563,15 +567,16 @@ class SetupAction extends _$SetupAction {
   }) async {
     final profileId = setupState.profileId;
     if (profileId == null) {
-      final yaml = await encodeYamlTask(
-        inboundConfigOf(
+      final yaml = await encodeYamlTask({
+        'find-process-mode': patchConfig.findProcessMode.name,
+        ...inboundConfigOf(
           patchConfig,
           authentication: ref
               .read(networkSettingProvider)
               .authentication
               .credentials,
         ),
-      );
+      });
       return (
         yaml: yaml,
         md5: yaml.toMd5(),
@@ -734,10 +739,9 @@ class SetupAction extends _$SetupAction {
   Future<String> getProfileWithId(int profileId) async {
     try {
       final setupState = await ref.read(setupStateProvider(profileId).future);
-      final patchClashConfig = ref.read(patchClashConfigProvider);
       final res = await getProfile(
         setupState: setupState,
-        patchConfig: patchClashConfig,
+        patchConfig: _patchConfig,
       );
       return switch (res.base) {
         final base? => await _core.buildProfile(base),
@@ -845,7 +849,7 @@ class SetupAction extends _$SetupAction {
       profile = nextProfile;
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
-    final patchConfig = ref.read(patchClashConfigProvider);
+    final patchConfig = _patchConfig;
     final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
     if (!shouldContinueSetup) {
       return _SetupTaskResult.handoffToCoreRestart;

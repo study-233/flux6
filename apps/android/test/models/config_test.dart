@@ -217,6 +217,14 @@ void main() {
       }
     });
 
+    test('older settings enable traffic statistics and opt-out persists', () {
+      final restored = AppSettingProps.fromJson({});
+      expect(restored.trafficStatistics, isTrue);
+      final disabled = restored.copyWith(trafficStatistics: false);
+      final saved = roundTrip(disabled.toJson, AppSettingProps.fromJson);
+      expect(saved.trafficStatistics, isFalse);
+    });
+
     test('the outbound IP card left its place to the intranet one', () {
       final restored = AppSettingProps.fromJson({
         'dashboardWidgets': [

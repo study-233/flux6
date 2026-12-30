@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/general.dart';
+import 'package:fl_clash/widgets/config_item.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,39 @@ void main() {
   }
 
   PatchClashConfig config() => container.read(patchClashConfigProvider);
+
+  testWidgets('traffic statistics temporarily controls process lookup', (
+    tester,
+  ) async {
+    await pumpGeneralView(tester);
+    final l = currentAppLocalizations;
+    Switch processSwitch() => tester.widget<Switch>(
+      find.descendant(
+        of: find.widgetWithText(ConfigToggleItem, l.alwaysFindProcess),
+        matching: find.byType(Switch),
+      ),
+    );
+
+    expect(processSwitch().value, isTrue);
+    expect(processSwitch().onChanged, isNull);
+    expect(config().findProcessMode, FindProcessMode.strict);
+
+    await tester.tap(find.text(l.trafficUsage));
+    await tester.pumpAndSettle();
+    expect(processSwitch().value, isFalse);
+    expect(processSwitch().onChanged, isNotNull);
+
+    await tester.tap(find.text(l.alwaysFindProcess));
+    await tester.pumpAndSettle();
+    expect(config().findProcessMode, FindProcessMode.always);
+    await tester.tap(find.text(l.trafficUsage));
+    await tester.pumpAndSettle();
+    expect(processSwitch().onChanged, isNull);
+    await tester.tap(find.text(l.trafficUsage));
+    await tester.pumpAndSettle();
+    expect(processSwitch().value, isTrue);
+    expect(processSwitch().onChanged, isNotNull);
+  });
 
   testWidgets('keeps the update settings off the requests group', (
     tester,

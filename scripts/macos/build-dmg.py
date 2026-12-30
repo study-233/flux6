@@ -54,7 +54,8 @@ def verify_bundle(app, arch):
         if arch not in slices:
             raise RuntimeError(f"{binary} missing {arch}")
     sign_flutter_host.host_libraries(app)
-    for name in ("FlClash-LICENSE.txt", "mihomo-LICENSE.txt", "PrismUI-NOTICE.txt"):
+    for name in ("FlClash-LICENSE.txt", "mihomo-LICENSE.txt", "PrismUI-NOTICE.txt",
+                 "PrismUI-LICENSE.txt", "Flutter-Sources.md", "Flutter-LICENSE.txt", "Flutter-Package-Notices.txt"):
         if not (payload / "Resources/Notices" / name).is_file():
             raise RuntimeError(f"Missing license or notice: {name}")
 

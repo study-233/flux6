@@ -42,6 +42,8 @@
   "usageLastMonth": "Last month",
   "weeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
   "usageApps": "Apps",
+  "usageProcessHint": "Identify the apps behind new connections for the traffic ranking.",
+  "usageNoApps": "No app traffic identified yet",
   "usageDomains": "Domains",
   "usageNodes": "Nodes",
   "usageAllDay": "{period}, all day",

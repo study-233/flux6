@@ -4,7 +4,7 @@
 
 ## 0.2.x 构建
 
-正式应用使用 [FlClash 派生工程](../android/FREEV6.md)的 macOS runner 和内置核心。在 Apple Silicon Mac 上准备 Xcode 和 Flutter 3.50.1。在仓库根目录执行以下命令。
+正式应用使用 [FlClash 派生工程](../android/FREEV6.md)的 macOS runner 和内置核心。在 Apple Silicon Mac 上准备 Xcode 和 由 `python3 scripts/version.py --flutter-sdk` 指定的 Flutter SDK。在仓库根目录执行以下命令。
 
 ```bash
 bash scripts/macos/build-app.sh

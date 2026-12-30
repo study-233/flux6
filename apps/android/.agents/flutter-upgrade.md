@@ -1,35 +1,11 @@
 # Flutter Upgrade Checklist
 
-Read this before changing `FLUTTER_VERSION` in `.github/workflows/build.yaml` or `.fvmrc`. Each entry is a
-workaround tied to a Flutter bug: what it does, where it lives, and what has to be true before it can go. Remove an
-entry together with its workaround; add one whenever a new workaround is pinned to the SDK.
+Use `scripts/version.py --flutter-sdk` from Python to read the shared version.
+Update its pin and check the SDK constraints, lockfile, localization, generated sources and native runners together.
+The following upstream observations record historical regressions. Verify each against the current runner
+and reproduce on the affected device before adding or removing a workaround.
 
-## Stable cadence
-
-Flutter ships a stable release about once a quarter, three minor versions apart (3.41, 3.44, 3.47). The two minors in
-between are beta only, so a fix that lands on `main` reaches the next stable minor, three above the current one.
-Hotfix releases (3.47.x) carry only cherry-picks listed in the SDK's `CHANGELOG.md`.
-
-## Impeller disabled on Intel macOS release builds
-
-- **Bug:** [flutter/flutter#191538](https://github.com/flutter/flutter/issues/191538). From 3.47, when Impeller
-  became the default desktop renderer, Intel (x86_64) Macs flicker across the whole window while scrolling or
-  animating, and text can render garbled. Apple Silicon is not affected.
-- **Fix upstream:** landed on `main` before 2026-08-25 and verified on `3.48.0-1.0.pre-404`; it is not in any
-  3.47.x hotfix (checked through 3.47.6).
-- **Workaround:** the release job for `macos-15-intel` (`arch: amd64`) runs
-  `plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist` before `dart setup.dart`, so only the Intel
-  DMG falls back to Skia. The checked-in `Info.plist` does not set the key, so local builds and the arm64 DMG keep
-  Impeller. The macOS embedder reads the key at launch in `FlutterDartProject.mm` (`enableImpeller`), release
-  builds included.
-- **Side effect:** Skia on Intel renders blur, shadows and text slightly differently; judge Intel-only visual reports
-  against Skia, not Impeller.
-- **Remove when:** `FLUTTER_VERSION` moves to a stable that contains the fix (3.50 or later, or a 3.47.x whose
-  changelog lists #191538). Before dropping the step, build the Intel DMG without it and scroll the proxies and
-  dashboard pages on an Intel Mac with its integrated GPU driving the built-in display; an external display can
-  switch to the discrete GPU and hide the flicker.
-
-## Impeller disabled on Windows
+## Windows renderer regression
 
 - **Bug:** [flutter/flutter#193504](https://github.com/flutter/flutter/issues/193504), reported here as #2423. From
   3.47 the Windows embedder enables Impeller by default (`flutter_windows_engine.cc`). On some machines (seen on
@@ -37,7 +13,7 @@ Hotfix releases (3.47.x) carry only cherry-picks listed in the SDK's `CHANGELOG.
   the EGL context is lost, no frame of the new size is ever produced, and every later frame is dropped while Dart
   keeps running. A dump shows no thread blocked; hiding and showing the window leaves it white until the app is
   restarted. Upstream could not reproduce it and the issue is still open.
-- **Workaround:** `wWinMain` in `windows/runner/main.cpp` calls
+- **Historical upstream workaround:** `wWinMain` in `windows/runner/main.cpp` calls
   `project.set_impeller_switch(flutter::ImpellerSwitch::Disabled)`, so every Windows build renders with Skia. Release
   builds ignore `FLUTTER_ENGINE_SWITCHES`, so users cannot turn Impeller off themselves.
 - **Side effect:** Windows draws Liquid Glass through its Skia fallback, and blur, shadows and text render as Skia

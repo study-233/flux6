@@ -8,27 +8,34 @@ param(
     [switch]$SkipChecks
 )
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$project = Join-Path $root 'apps/android'
+$checkout = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $flutter = if ($FlutterSdk) { Join-Path $FlutterSdk 'bin/flutter.bat' } else { 'flutter' }
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with $LASTEXITCODE" }
 }
+# Compile the snapshot that accompanies the binaries, even with -SkipChecks.
+$stage = Join-Path $checkout ('build/win-' + [Guid]::NewGuid().ToString('N').Substring(0,12))
+Invoke-Checked $Python @((Join-Path $PSScriptRoot 'package_source.py'),$stage)
+$root = Join-Path $stage 'Flux6'
+$project = Join-Path $root 'apps/android'
 $release = Get-Content (Join-Path $root 'apps/windows/release.json') -Raw | ConvertFrom-Json
 $version = $release.version
 $isPatch = $version -match '^\d+\.\d+\.\d+\.[1-9]\d*$'
 $buildName = if ($isPatch) { $version -replace '\.(\d+)$', '-patch.$1' } else { $version }
 $productVersion = if ($isPatch) { $version } else { "$version.0" }
-$stage = Join-Path $root ('build/windows-' + [Guid]::NewGuid())
 $output = Join-Path $stage 'artifacts'
-$destination = Join-Path $root "dist/windows/$version-unified"
+$destination = Join-Path $checkout "dist/windows/$version-unified"
 if (Test-Path $destination) { throw "Release already exists at $destination" }
 New-Item -ItemType Directory -Force $output | Out-Null
 Push-Location $project
 try {
     $sdk = (& $flutter --version --machine | Out-String | ConvertFrom-Json).frameworkVersion
-    if ($sdk -ne '3.50.1') { throw "Expected Flutter 3.50.1, found $sdk" }
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify Flutter SDK' }
+    $expected = & $Python (Join-Path $root 'scripts/version.py') --flutter-sdk
+    if ($LASTEXITCODE -ne 0 -or -not $expected -or $sdk -ne $expected) {
+        throw "Expected Flutter $expected, found $sdk"
+    }
     $pub = @('pub', 'get', '--enforce-lockfile')
     if ($OfflinePub) { $pub += '--offline' }
     Invoke-Checked $flutter $pub
@@ -38,7 +45,8 @@ try {
             'test','--no-pub',
             'test/common/freev6_test.dart','test/common/release_reset_test.dart','test/common/warp_setup_test.dart',
             'test/core/protocol_contract_test.dart','test/common/migration_test.dart',
-            'test/models/config_test.dart','test/views/dashboard/layout_test.dart'
+            'test/models/config_test.dart','test/views/dashboard/layout_test.dart',
+            'test/views/dashboard/network_speed_test.dart','test/providers/setup_action_test.dart'
         )
     }
     Invoke-Checked $flutter @('build','windows','--release','--no-pub','--dart-define=APP_ENV=stable',"--build-name=$buildName","--build-number=$($release.build)")
@@ -79,11 +87,15 @@ try {
         # The 0.1.x helper accepts only three fields. Keep its last compatible
         # version.json on the release when publishing a four-field patch.
         if (-not $isPatch) {
-            & (Join-Path $PSScriptRoot 'write-update-manifest.ps1') -Version $version -Installer $setup
+            & (Join-Path $root 'scripts/windows/write-update-manifest.ps1') -Version $version -Installer $setup
         }
     }
-    Invoke-Checked git @('-C',$root,'archive','--format=zip','--prefix=Flux6/',"--output=$(Join-Path $output "Flux6-$version-source.zip")",'HEAD')
+    Move-Item -LiteralPath (Join-Path $stage 'source.zip') -Destination (Join-Path $output "Flux6-$version-source.zip")
+    Invoke-Checked $Python @((Join-Path $root 'scripts/windows/test-packaging.py'),(Join-Path $output "Flux6-$version-source.zip"))
     New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
     [IO.Directory]::Move($output,$destination)
     Write-Output $destination
 } finally { Pop-Location }
+# Only the newly created scratch directory remains after moving the release.
+try { [IO.Directory]::Delete($stage, $true) }
+catch { Write-Warning "Could not remove temporary build directory $stage. $($_.Exception.Message)" }
