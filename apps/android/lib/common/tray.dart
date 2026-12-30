@@ -39,20 +39,7 @@ class AppTray implements TrayPort {
     return AppTray._internal(isMacOS: isMacOS, isWindows: isWindows);
   }
 
-  String get _trayIconSuffix {
-    return isWindows ? 'ico' : 'png';
-  }
-
   bool _isTemplate(bool monochrome) => isMacOS && monochrome;
-
-  String _trayIconDir(bool monochrome) {
-    if (isWindows) {
-      return 'assets/images/tray/windows';
-    }
-    return _isTemplate(monochrome)
-        ? 'assets/images/tray/macos'
-        : 'assets/images/tray/unix';
-  }
 
   String getTrayIcon({
     required bool isStart,
@@ -70,7 +57,16 @@ class AppTray implements TrayPort {
       (false, false, false) => 2,
       (false, false, true) => 3,
     };
-    return '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix';
+    const root = 'assets/images/tray';
+    if (isWindows) {
+      return '$root/windows/status_$status.ico';
+    }
+    if (isMacOS) {
+      return monochrome
+          ? '$root/macos/status_$status.png'
+          : '$root/macos/color_$status.png';
+    }
+    return '$root/unix/status_$status.png';
   }
 
   @override

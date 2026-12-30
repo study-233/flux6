@@ -6,12 +6,7 @@ import 'src/icons/ico.dart';
 const sourceDir = 'assets_source/images/icon';
 const pngOutputDir = 'assets/images/tray/unix';
 const icoOutputDir = 'assets/images/tray/windows';
-const macosOutputDir = 'assets/images/tray/macos';
 const statusIconNames = ['status_1', 'status_2', 'status_3', 'status_4'];
-const macosStatusIconSources = {
-  'status_1': '$sourceDir/glyph.svg',
-  'status_4': '$sourceDir/status_4.svg',
-};
 const trayBaseSize = 18;
 const trayScales = [1, 2, 3, 4];
 
@@ -44,21 +39,12 @@ Future<void> main() async {
         sizes: trayIcoSizes,
       );
     }
-    for (final MapEntry(key: name, value: path)
-        in macosStatusIconSources.entries) {
-      final source = File(path);
-      if (!source.existsSync()) {
-        stderr.writeln('Missing source SVG: ${source.path}');
-        exitCode = 1;
-        return;
-      }
-      await _writeTrayVariants(
-        renderer,
-        await renderer.monochrome(source),
-        name,
-        macosOutputDir,
-      );
-    }
+    // The menu bar shares the cat silhouette with the branding exporter.
+    final macos = await Process.start('node', [
+      '../../scripts/branding/export-icons.cjs',
+      '--macos-tray',
+    ], mode: ProcessStartMode.inheritStdio);
+    exitCode = await macos.exitCode;
   } finally {
     if (tempDir.existsSync()) {
       await tempDir.delete(recursive: true);
@@ -167,17 +153,6 @@ class _Renderer {
       '</svg>',
     );
     return wrapper;
-  }
-
-  Future<File> monochrome(File source) async {
-    final copy = File('${tempDir.path}/mono-${_basename(source)}');
-    await copy.writeAsString(
-      (await source.readAsString()).replaceAllMapped(
-        RegExp(r'\b(fill|stroke)="(?!none")[^"]*"'),
-        (match) => '${match[1]}="#000000"',
-      ),
-    );
-    return copy;
   }
 
   String _basename(File file) => file.uri.pathSegments.last;

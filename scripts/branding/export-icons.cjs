@@ -23,8 +23,43 @@ function ico(images) {
   });
   return Buffer.concat([header, ...images.map(i => i.data)]);
 }
+async function exportMacTray(svg, tail, body) {
+  const folder = 'apps/android/assets/images/tray/macos';
+  const badge = 'cx="403" cy="404" r="84"';
+  // AppKit tints the alpha channel. Cut a transparent ring around the safe-mode dot.
+  const template = safe => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <defs><mask id="cutout"><rect width="512" height="512" fill="white"/>
+      <circle ${badge} stroke="black" stroke-width="48"/></mask></defs>
+    <g ${safe ? 'mask="url(#cutout)"' : ''}>
+      <g transform="translate(15.36 15.36) scale(.94)">
+        <path d="${tail}" fill="none" stroke="black" stroke-width="58" stroke-linecap="round"/>
+        <path d="${body}" fill-rule="evenodd"/>
+      </g>
+    </g>
+    ${safe ? `<circle ${badge}/>` : ''}
+  </svg>`;
+  const color = fill => svg.replace('</svg>',
+    `<circle ${badge} fill="${fill}" stroke="white" stroke-width="22"/></svg>`);
+  const variants = {
+    status_1: template(false), status_4: template(true),
+    color_1: svg, color_2: color('#1C76E0'), color_3: color('#008B8C'), color_4: color('#EA580C'),
+  };
+  for (const [name, source] of Object.entries(variants)) {
+    for (const scale of [1, 2, 3, 4]) {
+      const dir = scale === 1 ? folder : `${folder}/${scale}.0x`;
+      const png = await sharp(Buffer.from(source), { density: 144 }).resize(18 * scale).png().toBuffer();
+      await write(`${dir}/${name}.png`, png);
+    }
+  }
+}
 async function main() {
   const catalog = JSON.parse(await fs.readFile(path.join(cats, 'catalog.json'), 'utf8'));
+  const svg = await fs.readFile(path.join(cats, catalog.default + '.svg'), 'utf8');
+  const body = svg.match(/id="cat-[^"]+-body-shape" d="([\s\S]*?)"/)[1];
+  const tail = svg.match(/id="cat-[^"]+-tail" d="([\s\S]*?)"/)[1];
+  const holes = ' M128.5 180 A18.5 18.5 0 1 0 165.5 180 A18.5 18.5 0 1 0 128.5 180 Z M242.5 180 A18.5 18.5 0 1 0 279.5 180 A18.5 18.5 0 1 0 242.5 180 Z M173.75 209 C176 229 195 231 204 221 C213 231 232 229 234.25 209 C235 202 224 202 223.75 209 C221 217 212 218 208 211 C205 207 203 207 200 211 C196 218 187 217 184.25 209 C183 202 173 202 173.75 209 Z';
+  await exportMacTray(svg, tail, body + holes);
+  if (process.argv.includes('--macos-tray')) return;
   const res = 'apps/android/android/app/src/main/res';
   for (const { id } of catalog.icons) {
     const source = path.join(cats, id + '.svg');
@@ -44,10 +79,6 @@ async function main() {
     // Pre-26 launchers resolve this density-independent resource.
     await write(`${res}/mipmap-nodpi/${resource}.png`, image);
     if (id !== catalog.default) continue;
-    const svg = await fs.readFile(source, 'utf8');
-    const body = svg.match(/id="cat-[^"]+-body-shape" d="([\s\S]*?)"/)[1];
-    const tail = svg.match(/id="cat-[^"]+-tail" d="([\s\S]*?)"/)[1];
-    const holes = ' M128.5 180 A18.5 18.5 0 1 0 165.5 180 A18.5 18.5 0 1 0 128.5 180 Z M242.5 180 A18.5 18.5 0 1 0 279.5 180 A18.5 18.5 0 1 0 242.5 180 Z M173.75 209 C176 229 195 231 204 221 C213 231 232 229 234.25 209 C235 202 224 202 223.75 209 C221 217 212 218 208 211 C205 207 203 207 200 211 C196 218 187 217 184.25 209 C183 202 173 202 173.75 209 Z';
     const vector = (scale, translate, dp) => `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${dp}dp" android:height="${dp}dp" android:viewportWidth="512" android:viewportHeight="512">
     <group android:scaleX="${scale}" android:scaleY="${scale}" android:translateX="${translate}" android:translateY="${translate}">
