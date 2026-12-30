@@ -24,24 +24,26 @@
 
 ## 下载安装
 
-| 平台 | [下载最新版](https://github.com/study-233/flux6/releases/latest) |
+| 平台 | [Flux6 0.2.6](https://github.com/study-233/flux6/releases/tag/v0.2.6) |
 | --- | --- |
-| macOS 14 及以上 · Apple Silicon | DMG（项目签名，未经 Apple 公证） |
-| Android 7.0 及以上 · ARM64 | APK |
-| Windows x64 | 安装程序 · 便携 ZIP（完整解压后运行） |
+| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-macos-arm64.dmg)（项目签名，未经 Apple 公证） |
+| Android 7.0 及以上 · ARM64 | [APK](https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-android-arm64.apk) |
+| Windows x64 | [安装程序](https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-windows-amd64-setup.exe) · [便携 ZIP](https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-windows-amd64.zip)（完整解压后运行） |
+
+从 0.2.x 升级会保留配置、凭据和用量历史。从 0.1.x 升级会清空旧数据，请先断开连接并退出旧版。详见[应用内更新](docs/releases/in-app-updates.md)。
 
 ## DONE
 
-- 首次启动时同意注册设备，WARP 配置自动生成，点「连接」即可使用
+- 内置 WARP 需要可用的 IPv6 网络。首次启动时同意注册设备，配置完成后点「连接」
 - 内置 28 个 WARP 接入点，可批量测速、自动优选，也可手动指定入口
 - 支持从订阅链接或本地文件导入代理配置。在「配置 → ＋ → 添加 WARP 出口」粘贴订阅或节点分享链接，即可先经过 WARP，再从自己的节点访问网络
 - 「代理」页分别列出 WARP 入口和订阅出口，可按节点名或策略组搜索。桌面仪表盘按连接顺序显示两跳，点击任一端即可换节点
 - 支持按域名和网段设置直连规则，连接 WARP 时也能访问校内资源
-- 实时查看上传和下载速度，按本次连接、本月或累计查看流量用量
-- 北科大校园网用户登录后，可在仪表盘查看 IPv4、IPv6 用量和门户提供的余额
+- 实时查看上传和下载速度，按本次连接、本月或累计查看用量，也可在「流量统计」中查看应用排行
+- 北科大校园网用户登录后，可在仪表盘查看 IPv4、IPv6 用量。门户未提供余额时仍会显示用量，暂时读不到用量时会自动重试
 - 可拖动仪表盘卡片排序、隐藏或加回可选卡片。桌面端会利用同行空位，状态、速度和出站控制始终可用
 - 仪表盘分别显示客户端和内核的内存占用
-- Windows 安装版会创建桌面快捷方式，托盘显示 Flux6 图标
+- macOS 菜单栏用 Flux6 奶牛猫图标显示连接状态。Windows 安装版会创建桌面快捷方式，托盘显示 Flux6 图标
 - 桌面端可设置开机自启和快捷键，三端均可切换深浅色主题和配色
 
 ## TODO
