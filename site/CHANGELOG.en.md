@@ -1,5 +1,16 @@
 # Flux6 releases
 
+## v0.2.6 (2026-12-30)
+
+**Bug Fixes**
+
+- The macOS menu bar now shows the Flux6 cat in both monochrome and color, with a different icon for each connection state.
+- The USTB campus usage card reads more portal formats and retries when usage is unavailable. It still shows usage if the portal omits the balance.
+- App rankings are back in Traffic usage. Turning off usage tracking restores your previous process lookup preference.
+- If the WARP exit check fails, Flux6 prompts you to check IPv6 connectivity and retries while the app is in the foreground.
+- When the same MASQUE exit returns both IPv4 and IPv6 addresses, Flux6 prefers to display IPv6. A valid IP address is now shown even if location data is missing.
+- Switching profiles in quick succession no longer leaves old monitoring connections open or the local controller port in use.
+
 ## v0.2.5 (2026-12-20)
 
 **Bug Fixes**

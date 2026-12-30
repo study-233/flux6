@@ -1,54 +1,54 @@
 {
-  "tag": "v0.2.5",
-  "publishedAt": "2026-12-20T05:51:32Z",
+  "tag": "v0.2.6",
+  "publishedAt": "2026-12-30T04:09:39Z",
   "assets": [
     {
-      "name": "Flux6-0.2.5-android-arm64.apk",
-      "size": 61803641,
-      "digest": "sha256:0afa7503942c6e433bcf0f27c428bb73642ec4987bf7a9d801e3da10779ce6ce",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-android-arm64.apk"
+      "name": "Flux6-0.2.6-android-arm64.apk",
+      "size": 61810373,
+      "digest": "sha256:77ad12e00644492f18c7ec4376a6bfd677a218568771b51d7972ed9a38542654",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-android-arm64.apk"
     },
     {
-      "name": "Flux6-0.2.5-b2026122002-arm64.zip",
-      "size": 56911468,
-      "digest": "sha256:e98214f9210cf45e883cba3de33e0aabb17b375a8ba5c0cdb5e66e423edc3007",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-b2026122002-arm64.zip"
+      "name": "Flux6-0.2.6-b2026123001-arm64.zip",
+      "size": 57054989,
+      "digest": "sha256:7b17f7f9cda60cb8d94617f46a8d1e3cdf9f22a14ec57282b00539ce62898b0b",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-b2026123001-arm64.zip"
     },
     {
-      "name": "Flux6-0.2.5-macos-arm64.dmg",
-      "size": 62624483,
-      "digest": "sha256:ae647d217a5b58b774e26c16f815885fb49b96a03f44586e8564992ae9b0a6d4",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-macos-arm64.dmg"
+      "name": "Flux6-0.2.6-macos-arm64.dmg",
+      "size": 62819321,
+      "digest": "sha256:fc3bd1875fc25140a18f7c1304825b4c9f55c4cbcc376a0eef2f61b654a33e3f",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-macos-arm64.dmg"
     },
     {
-      "name": "Flux6-0.2.5-source.zip",
-      "size": 28661511,
-      "digest": "sha256:c00edb9e6ec1b9b43751e4a577c849a4b8cc62ac516702d2a56947bbe5c7a817",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-source.zip"
+      "name": "Flux6-0.2.6-source.zip",
+      "size": 26741802,
+      "digest": "sha256:ac4f252f87834d0920ff0ceb5f9f61fdade03d353640471779b085b928c78cc2",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-source.zip"
     },
     {
-      "name": "Flux6-0.2.5-update.json",
+      "name": "Flux6-0.2.6-update.json",
       "size": 439,
-      "digest": "sha256:3a715b24b3b5f5c24a5fbfbc42ce16f1a18b896659da23e1aa3e03646e2274a0",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-update.json"
+      "digest": "sha256:3b161cc41d2752d953985eb440e7bca29ba6f4fc3903ff5591674b327a287f1e",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-update.json"
     },
     {
-      "name": "Flux6-0.2.5-windows-amd64-setup.exe",
-      "size": 42760410,
-      "digest": "sha256:42611d6bcf28bde1d499c738458d7bb3dbc47f33b21e7af4f6884153f9d815fb",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-windows-amd64-setup.exe"
+      "name": "Flux6-0.2.6-windows-amd64-setup.exe",
+      "size": 42736235,
+      "digest": "sha256:8f18018dc550c2c7e23351c757a0adc1b6dd07d7922ac1443b9ffdef6a2c30ef",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-windows-amd64-setup.exe"
     },
     {
-      "name": "Flux6-0.2.5-windows-amd64.zip",
-      "size": 65091948,
-      "digest": "sha256:ff0bb4d585cd9c21136488f61e85e093fc48114fd882fd93e53c8b5db35a9d99",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/Flux6-0.2.5-windows-amd64.zip"
+      "name": "Flux6-0.2.6-windows-amd64.zip",
+      "size": 65104555,
+      "digest": "sha256:8d1f33452043123e81296bd6aefb67b08388b983de144c83556e403de584b63c",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/Flux6-0.2.6-windows-amd64.zip"
     },
     {
       "name": "version.json",
       "size": 319,
-      "digest": "sha256:c559c3b3787832e24c4ab8fa776af22feb525d1012d3d3ce001efc6947b977eb",
-      "url": "https://github.com/study-233/flux6/releases/download/v0.2.5/version.json"
+      "digest": "sha256:6014d7423c25a19fc85331826039439d3ccef0367737e3b4bb585eda917e4f0e",
+      "url": "https://github.com/study-233/flux6/releases/download/v0.2.6/version.json"
     }
   ]
 }

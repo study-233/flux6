@@ -1143,3 +1143,11 @@ Flutter 3.50.1 离线锁定依赖、生成和静态分析通过。194 项定向�
 在固定版本 Clash.Meta 的 [控制器](../../apps/android/core/Clash.Meta/hub/route/server.go) 修复了连续重载时监听地址竞争和旧订阅未结束的问题。用回环地址验证了快速重载、旧订阅关闭和跨协议端口复用，未变更隧道、分流或凭据存储。
 
 Flutter 静态分析、5,432 项默认测试、Android 应用与服务 103 项单元测试、桌面辅助程序 42 项测试通过。默认套件跳过可选桌面 IPC 和依赖着色器的绘制对比。用合成数据检查了校园网超时、切换账号、排行保留范围和菜单栏状态。未连接真实校园网、启动 VPN、覆盖已安装应用或发布新版本。
+
+## 2026-12-30 · Flux6 0.2.6
+
+[正式版](https://github.com/study-233/flux6/releases/tag/v0.2.6) 和 [PR #63](https://github.com/study-233/flux6/pull/63) 的构建提交为 `72da38f`。macOS 和 Android 的构建号为 2026123001，Windows 为 10。[Windows 原生构建](https://github.com/study-233/flux6/actions/runs/52673997670)通过安装、卸载、快捷方式、核心摘要和更新清单检查。源码 ZIP 的归档注释与构建日志一致，按 Windows 换行规则逐项比对了 Git 归档。
+
+Flutter 静态分析和 5,432 项默认测试通过，另用签名 App 内核心和 Impeller 分别补测了 IPC 与着色器绘制。Android 103 项单元测试通过。APK 和 macOS 应用沿用 0.2.5 的签名身份，核对了 DMG 拖放副本、应用 ZIP、菜单栏图标和对应源码。
+
+发布后检查了 Latest 和八个公开附件，回读两份更新清单。用 0.2.0 至 0.2.5 的七个更新器离线验证三端选包和下载校验，另用 Windows 0.1.3 的更新器验证安装程序摘要。旧版限流处理见[应用内更新](../releases/in-app-updates.md)。未进行 Apple 公证、真机覆盖安装或真实校园网验收。
