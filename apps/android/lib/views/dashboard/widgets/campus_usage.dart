@@ -21,8 +21,13 @@ class CampusUsageCard extends ConsumerStatefulWidget {
 
 class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
     with WidgetsBindingObserver, ActivePollingMixin<CampusUsageCard> {
+  static const _retryDelays = [Duration(seconds: 15), Duration(minutes: 1)];
+  int _misses = 0;
+
   @override
-  Duration get pollInterval => const Duration(minutes: 5);
+  Duration get pollInterval => _misses > 0 && _misses <= _retryDelays.length
+      ? _retryDelays[_misses - 1]
+      : const Duration(minutes: 5);
 
   @override
   bool get pollOnStart => false;
@@ -31,7 +36,7 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
   Future<void> poll(PollGuard isCurrent) async {
     if (!ref.read(initProvider)) return;
     final state = ref.read(campusUsageProvider);
-    if (!state.isLoading && state.asData?.value != null) {
+    if (!state.isLoading && _misses <= _retryDelays.length) {
       ref.invalidate(campusUsageProvider);
     }
   }
@@ -44,7 +49,25 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
     final loading = state == null || state.isLoading;
     final usage = loading ? null : state.asData?.value;
     final numbers = NumberFormat('#,##0.00', labels.localeName);
-    if (ready) ref.watch(campusHistoryProvider);
+    if (ready) {
+      ref.watch(campusHistoryProvider);
+      ref.listen(
+        routeTrackerProvider.select(
+          (route) => (route.hostEpoch, route.resumes),
+        ),
+        (_, _) => _misses = 0,
+      );
+      // Authentication can finish after the first check on a new network.
+      ref.listen(campusUsageProvider, (_, next) {
+        if (next.isLoading) return;
+        _misses = next.asData?.value == null ? _misses + 1 : 0;
+        if (_misses > _retryDelays.length) {
+          stopPolling();
+        } else {
+          restartPolling();
+        }
+      });
+    }
     final limits = ref.watch(campusLimitsProvider).asData?.value;
     final warning = usage != null && limits?.warnUsage(usage) == true;
     final low = usage != null && limits?.warnBalance(usage) == true;
@@ -93,7 +116,10 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
                   DashboardIconButton(
                     glyph: AppGlyphs.refresh,
                     tooltip: labels.ustbRefresh,
-                    onPressed: () => ref.invalidate(campusUsageProvider),
+                    onPressed: () {
+                      _misses = 0;
+                      ref.invalidate(campusUsageProvider);
+                    },
                   ),
               ],
             ),

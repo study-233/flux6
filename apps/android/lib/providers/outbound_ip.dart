@@ -17,6 +17,9 @@ class OutboundIpProbe extends _$OutboundIpProbe
   RoutedProbeState<String, IpInfo> build() => buildProbe();
 
   @override
+  bool get recheckFailures => true;
+
+  @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
     String target,
     RouteState route,

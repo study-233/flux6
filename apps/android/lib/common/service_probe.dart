@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/core/controller.dart';
@@ -170,7 +171,17 @@ Future<Map<ServiceTarget, ServiceCheck>> checkServices(
 }
 
 IpInfo Function(String) _json(IpInfo Function(Map<String, dynamic>) parse) {
-  return (body) => parse(jsonDecode(body) as Map<String, dynamic>);
+  return (body) {
+    final fields = jsonDecode(body) as Map<String, dynamic>;
+    try {
+      return parse(fields);
+    } on FormatException {
+      // A valid exit can be newer than the source's geolocation data.
+      final ip = fields['ip'];
+      if (ip is! String || InternetAddress.tryParse(ip) == null) rethrow;
+      return IpInfo(ip: ip, countryCode: '');
+    }
+  };
 }
 
 final Map<String, IpInfo Function(String)> ipInfoSources = {

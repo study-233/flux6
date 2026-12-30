@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/ip_quality.dart';
 import 'package:fl_clash/common/service_probe.dart'
     show directOutbound, routedOutbound;
+import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -123,12 +124,14 @@ Widget _app(
 
 Widget _probingApp(
   CoreHandlerInterface core, {
+  bool warp = false,
   Future<IpQuality> Function(Ref ref, String ip)? quality,
 }) {
   return TestApp(
     locale: const Locale('en'),
     overrides: [
       profilesProvider.overrideWithValue(const [_profile]),
+      usesWarpProvider.overrideWith((_) async => warp),
       routeTrackerProvider.overrideWithBuild(
         (ref, _) => RouteState(
           coreEpoch: 1,
@@ -545,7 +548,7 @@ void main() {
       expect(find.byType(SkeletonText), findsNothing);
     });
 
-    testWidgets('that fails twice is shown, then asked again behind it', (
+    testWidgets('manual retry preserves the automatic retry backoff', (
       tester,
     ) async {
       final core = _MockCore();
@@ -579,6 +582,41 @@ void main() {
 
       await tester.pump(const Duration(minutes: 1));
       expect(asked, hasLength(4));
+    });
+
+    testWidgets('a WARP timeout exposes IPv6 help and recovers automatically', (
+      tester,
+    ) async {
+      final core = _MockCore();
+      var attempts = 0;
+      when(() => core.outboundIp(any())).thenAnswer((invocation) async {
+        final params =
+            invocation.positionalArguments.single as OutboundIpParams;
+        if (params.proxyName != directOutbound && ++attempts == 1) {
+          return const OutboundIpResult(
+            error: 'timeout',
+            coreEpoch: 1,
+            routeVersion: 1,
+          );
+        }
+        return _address();
+      });
+      await tester.pumpWidget(_probingApp(core, warp: true));
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await startProxy(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Check IPv6'), findsOneWidget);
+      final visible = containerOf(tester).read(appVisibleProvider.notifier);
+      visible.value = false;
+      await tester.pump(const Duration(minutes: 2));
+      expect(attempts, 1);
+      visible.value = true;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(find.text(_ip), findsOneWidget);
+      expect(find.text('Check IPv6'), findsNothing);
     });
 
     testWidgets('that timed out is shown without a second attempt', (

@@ -51,7 +51,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ustbBalance => '残高';
 
   @override
-  String get ustbSignIn => 'この端末から USTB 学内ネットワークにログインしてください。';
+  String get ustbSignIn => 'この接続の USTB セッションが見つかりません。この端末でログインして更新してください。';
 
   @override
   String get ustbUnavailable => 'ポータルに接続できません。USTB 学内ネットワークに接続して再試行してください。';
@@ -4480,6 +4480,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get warpIpv6Check => 'IPv6 を確認';
+
+  @override
+  String get warpIpv6Guide =>
+      'ルールモードとグローバルモードには IPv6 対応の回線が必要です。Flux6 を切断してから確認してください。学内ネットワークで IPv6 アドレスが割り当てられない場合は、IPv6 対応の Wi-Fi やテザリングをお試しください。';
 
   @override
   String get warpIpv6Reached => 'WARP に TCP で接続できました';

@@ -248,22 +248,39 @@ void main() {
     expect(content.image.template, isTrue);
   });
 
-  test('ships the color status icon once monochrome is off', () async {
-    await update(
-      _trayState(isStart: true, tunEnable: true, monochromeTrayIcon: false),
-    );
-
-    final content = showCall()!;
-    expect(content.image.template, isFalse);
-    expect(
-      content.image.pngs.first,
-      File('assets/images/tray/unix/status_3.png').readAsBytesSync(),
-    );
-    expect(
-      _item(showCall(), currentAppLocalizations.monochromeIcon)['checked'],
-      isFalse,
-    );
-  });
+  test(
+    'switches all macOS icon scales as the mode and status change',
+    () async {
+      for (final (monochrome, running, tun, safe, name) in [
+        (true, false, false, false, 'status_1'),
+        (false, false, false, false, 'color_1'),
+        (false, true, false, false, 'color_2'),
+        (false, true, true, false, 'color_3'),
+        (false, true, true, true, 'color_4'),
+        (true, true, true, true, 'status_4'),
+      ]) {
+        await update(
+          _trayState(
+            isStart: running,
+            tunEnable: tun,
+            safeMode: safe,
+            monochromeTrayIcon: monochrome,
+          ),
+        );
+        final content = showCall()!;
+        expect(content.image.template, monochrome);
+        final asset = 'assets/images/tray/macos/$name.png';
+        expect(content.image.pngs, [
+          for (final scale in Tray.variantScales)
+            File(Tray.variantAsset(asset, scale)).readAsBytesSync(),
+        ]);
+        expect(
+          _item(content, currentAppLocalizations.monochromeIcon)['checked'],
+          monochrome,
+        );
+      }
+    },
+  );
 
   test('skips the platform call when the tray state is unchanged', () async {
     await update(_trayState(isStart: true));

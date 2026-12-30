@@ -51,7 +51,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ustbBalance => '余额';
 
   @override
-  String get ustbSignIn => '请先在本设备登录北科大校园网。';
+  String get ustbSignIn => '门户未识别当前连接。请用本设备登录北科大校园网后刷新。';
 
   @override
   String get ustbUnavailable => '无法读取用量，请连接北科大校园网后重试。';
@@ -4424,6 +4424,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get warpIpv6Check => '检测 IPv6';
+
+  @override
+  String get warpIpv6Guide =>
+      '规则和全局模式都需要底层网络提供 IPv6。请先断开 Flux6 再检测。如果校园网没有分配 IPv6 地址，请换用支持 IPv6 的 Wi-Fi 或热点。';
 
   @override
   String get warpIpv6Reached => 'WARP 接入点 TCP 可达';

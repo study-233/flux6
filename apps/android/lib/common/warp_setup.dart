@@ -26,6 +26,14 @@ final warpSetupProvider = NotifierProvider<WarpSetup, WarpSetupStatus>(
   WarpSetup.new,
 );
 
+final usesWarpProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final profile = ref.watch(currentProfileProvider);
+  if (profile == null) return false;
+  if (profile.overrides.warpProfileId != null) return true;
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getInt('flux6.warp.profile') == profile.id;
+}, retry: (_, _) => null);
+
 class WarpSetup extends Notifier<WarpSetupStatus> {
   late final _core = ref.read(coreHandlerProvider);
   late final _preparation = FreeV6Preparation(_core, const FreeV6Storage());

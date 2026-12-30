@@ -51,7 +51,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ustbBalance => 'Баланс';
 
   @override
-  String get ustbSignIn => 'Войдите в сеть USTB с этого устройства.';
+  String get ustbSignIn =>
+      'Сеанс USTB для этого подключения не найден. Войдите с этого устройства и обновите данные.';
 
   @override
   String get ustbUnavailable =>
@@ -4707,6 +4708,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get warpIpv6Check => 'Проверить IPv6';
+
+  @override
+  String get warpIpv6Guide =>
+      'Для работы по правилам и в глобальном режиме сеть должна поддерживать IPv6. Перед проверкой отключите Flux6. Если сеть кампуса не выдаёт адрес IPv6, попробуйте Wi-Fi или точку доступа с IPv6.';
 
   @override
   String get warpIpv6Reached => 'WARP доступен по TCP';

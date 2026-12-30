@@ -68,7 +68,7 @@ void main() {
             safeMode: safeMode,
             monochrome: false,
           ),
-          'assets/images/tray/unix/status_$status.png',
+          'assets/images/tray/macos/color_$status.png',
         );
       }
     });

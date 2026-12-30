@@ -88,6 +88,11 @@ void main() {
         find.widgetWithText(ListItem, l.warpIpv6Check),
       );
       expect(check.subtitle, isNull);
+      container.read(runTimeProvider.notifier).value = 1;
+      await tester.pumpAndSettle();
+      expect(find.text(l.warpIpv6Guide, findRichText: true), findsOneWidget);
+      container.read(runTimeProvider.notifier).value = null;
+      await tester.pumpAndSettle();
       for (final mode in [Mode.global, Mode.direct]) {
         container
             .read(patchClashConfigProvider.notifier)

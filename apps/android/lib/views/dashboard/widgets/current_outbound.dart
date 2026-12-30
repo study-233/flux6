@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/warp_exit.dart';
+import 'package:fl_clash/common/warp_setup.dart';
 import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import '../../profiles/warp_exit.dart';
+import '../../profiles/warp_routing.dart';
 import 'card.dart';
 import 'proxy_groups.dart' show showProxiesSheet;
 
@@ -391,12 +393,7 @@ class _ExitRow extends StatelessWidget {
                   height: _chipHeight(large),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      appLocalizations.tapIconToRetry,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
+                    child: _FailureHint(active: active),
                   ),
                 )
               else
@@ -405,6 +402,47 @@ class _ExitRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FailureHint extends ConsumerWidget {
+  const _FailureHint({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = context.appLocalizations;
+    final style = DashboardText.label(context);
+    if (!active ||
+        ref.watch(suspendProvider) ||
+        ref.watch(patchClashConfigProvider.select((s) => s.mode)) ==
+            Mode.direct ||
+        ref.watch(usesWarpProvider).asData?.value != true) {
+      return Text(
+        labels.tapIconToRetry,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    return Semantics(
+      button: true,
+      child: PressRegion(
+        shape: AppShape.xs,
+        overlay: PressRegion.focusOverlay,
+        onTap: () => showNestedSheet<void>(
+          context,
+          builder: (_) => const WarpRoutingPage(),
+        ),
+        child: Text(
+          labels.warpIpv6Check,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(color: context.colorScheme.primary),
+        ),
+      ),
     );
   }
 }

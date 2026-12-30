@@ -51,7 +51,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ustbBalance => '잔액';
 
   @override
-  String get ustbSignIn => '이 기기에서 USTB 교내망에 로그인하세요.';
+  String get ustbSignIn => '현재 연결에서 USTB 세션을 찾지 못했습니다. 이 기기에서 로그인한 뒤 새로 고침하세요.';
 
   @override
   String get ustbUnavailable => '포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.';
@@ -4565,6 +4565,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get warpIpv6Check => 'IPv6 확인';
+
+  @override
+  String get warpIpv6Guide =>
+      '규칙 모드와 전역 모드 모두 기본 네트워크에서 IPv6를 지원해야 합니다. Flux6 연결을 끊고 확인하세요. 교내망에서 IPv6 주소를 할당하지 않으면 IPv6를 지원하는 Wi-Fi나 핫스팟을 이용하세요.';
 
   @override
   String get warpIpv6Reached => 'WARP에 TCP로 연결됨';

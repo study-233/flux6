@@ -214,6 +214,22 @@ void main() {
       expect(ipInfo, const IpInfo(ip: '198.51.100.4', countryCode: 'DE'));
     });
 
+    test('keeps a valid exit when the lookup has no country yet', () {
+      const source = 'https://api.ip.sb/geoip';
+      expect(
+        parseOutboundIp(
+          const OutboundIpResult(url: source, body: '{"ip":"2001:db8::9"}'),
+        ),
+        const IpInfo(ip: '2001:db8::9', countryCode: ''),
+      );
+      expect(
+        parseOutboundIp(
+          const OutboundIpResult(url: source, body: '{"ip":"invalid"}'),
+        ),
+        isNull,
+      );
+    });
+
     test('gives up on an error, an empty body or an unparseable one', () async {
       final answers = <OutboundIpResult>[
         const OutboundIpResult(error: 'timeout'),
