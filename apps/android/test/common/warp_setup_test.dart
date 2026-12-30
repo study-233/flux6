@@ -46,6 +46,28 @@ class _Setup extends SetupAction {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('recognizes managed and chained WARP profiles by ID', () async {
+    SharedPreferences.setMockInitialValues({'flux6.warp.profile': 7});
+    final profiles = [
+      const Profile(id: 7, autoUpdateDuration: Duration.zero),
+      const Profile(
+        id: 8,
+        autoUpdateDuration: Duration.zero,
+        overrides: ProfileOverrides(warpProfileId: 7),
+      ),
+      const Profile(id: 9, autoUpdateDuration: Duration.zero),
+    ];
+    final container = ProviderContainer(
+      overrides: [profilesProvider.overrideWithValue(profiles)],
+    );
+    addTearDown(container.dispose);
+    container.listen(usesWarpProvider, (_, _) {});
+    for (final id in [7, 8, 9]) {
+      container.read(currentProfileIdProvider.notifier).value = id;
+      expect(await container.read(usesWarpProvider.future), id != 9);
+    }
+  });
+
   test(
     'first launch retries the same profile and skips completed setup on relaunch',
     () async {

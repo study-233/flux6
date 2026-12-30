@@ -134,6 +134,9 @@ class _WarpRoutingPageState extends ConsumerState<WarpRoutingPage> {
             null => null,
           };
     final diagnostic = generateSection(
+      footer: ref.watch(isStartProvider) || _probe == WarpIpv6Status.noAddress
+          ? l.warpIpv6Guide
+          : null,
       items: [
         ListItem(
           title: Text(l.warpIpv6Check),

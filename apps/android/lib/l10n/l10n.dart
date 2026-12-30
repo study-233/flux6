@@ -8274,6 +8274,12 @@ abstract class AppLocalizations {
   /// **'Check IPv6'**
   String get warpIpv6Check;
 
+  /// No description provided for @warpIpv6Guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Rule and Global modes need IPv6 on the underlying network. Disconnect Flux6 before checking. If the campus network assigns no IPv6 address, try Wi-Fi or a hotspot with IPv6.'**
+  String get warpIpv6Guide;
+
   /// No description provided for @warpIpv6Reached.
   ///
   /// In en, this message translates to:

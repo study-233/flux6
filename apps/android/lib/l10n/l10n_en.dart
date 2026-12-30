@@ -4710,6 +4710,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warpIpv6Check => 'Check IPv6';
 
   @override
+  String get warpIpv6Guide =>
+      'Both Rule and Global modes need IPv6 on the underlying network. Disconnect Flux6 before checking. If the campus network assigns no IPv6 address, try Wi-Fi or a hotspot with IPv6.';
+
+  @override
   String get warpIpv6Reached => 'WARP reachable over TCP';
 
   @override

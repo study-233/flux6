@@ -4426,6 +4426,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpIpv6Check => '检测 IPv6';
 
   @override
+  String get warpIpv6Guide =>
+      '规则和全局模式都需要底层网络提供 IPv6。请先断开 Flux6 再检测。如果校园网没有分配 IPv6 地址，请换用支持 IPv6 的 Wi-Fi 或热点。';
+
+  @override
   String get warpIpv6Reached => 'WARP 接入点 TCP 可达';
 
   @override

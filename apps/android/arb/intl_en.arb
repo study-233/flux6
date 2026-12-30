@@ -1567,6 +1567,7 @@
     }
   },
   "warpIpv6Check": "Check IPv6",
+  "warpIpv6Guide": "Both Rule and Global modes need IPv6 on the underlying network. Disconnect Flux6 before checking. If the campus network assigns no IPv6 address, try Wi-Fi or a hotspot with IPv6.",
   "warpIpv6Reached": "WARP reachable over TCP",
   "warpIpv6Unreachable": "IPv6 address found. No TCP response from WARP.",
   "warpIpv6NoAddress": "No usable IPv6 address",

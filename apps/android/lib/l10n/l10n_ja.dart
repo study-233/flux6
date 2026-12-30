@@ -4482,6 +4482,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warpIpv6Check => 'IPv6 を確認';
 
   @override
+  String get warpIpv6Guide =>
+      'ルールモードとグローバルモードには IPv6 対応の回線が必要です。Flux6 を切断してから確認してください。学内ネットワークで IPv6 アドレスが割り当てられない場合は、IPv6 対応の Wi-Fi やテザリングをお試しください。';
+
+  @override
   String get warpIpv6Reached => 'WARP に TCP で接続できました';
 
   @override

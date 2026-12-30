@@ -1374,6 +1374,7 @@
   "warpCampusHint": "Introduce un dominio o un rango CIDR",
   "warpRuleModeHint": "Modo actual: {mode}. Cambia al modo de reglas para aplicarlas.",
   "warpIpv6Check": "Probar IPv6",
+  "warpIpv6Guide": "Los modos de reglas y global necesitan una red con IPv6. Desconecta Flux6 antes de comprobarlo. Si la red del campus no asigna una dirección IPv6, prueba una red wifi o un punto de acceso con IPv6.",
   "warpIpv6Reached": "WARP accesible por TCP",
   "warpIpv6Unreachable": "Hay una dirección IPv6. WARP no responde por TCP.",
   "warpIpv6NoAddress": "Sin dirección IPv6 utilizable",

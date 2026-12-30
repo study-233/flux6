@@ -4567,6 +4567,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get warpIpv6Check => 'IPv6 확인';
 
   @override
+  String get warpIpv6Guide =>
+      '규칙 모드와 전역 모드 모두 기본 네트워크에서 IPv6를 지원해야 합니다. Flux6 연결을 끊고 확인하세요. 교내망에서 IPv6 주소를 할당하지 않으면 IPv6를 지원하는 Wi-Fi나 핫스팟을 이용하세요.';
+
+  @override
   String get warpIpv6Reached => 'WARP에 TCP로 연결됨';
 
   @override
