@@ -42,7 +42,7 @@ func currentCampusUsage() (*campusUsage, error) {
 
 func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, error) {
 	var status struct {
-		Result json.Number
+		Result json.RawMessage
 		UID    json.RawMessage
 		Fsele  json.RawMessage
 		Fee    json.RawMessage
@@ -51,11 +51,12 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 	if err != nil {
 		return nil, err
 	}
-	if status.Result == "0" {
+	result := campusText(status.Result)
+	if result == "0" {
 		return nil, nil
 	}
 	account := campusText(status.UID)
-	if status.Result != "1" || account == "" {
+	if result != "1" || account == "" {
 		return nil, errCampusUsage
 	}
 
@@ -64,26 +65,25 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 	query := url.Values{"account": {account}, "callback": {"dr1003"}}
 	var flow struct {
 		Result json.RawMessage
-		Data   struct{ V4, V6 json.Number }
+		Data   struct{ V4, V6 json.RawMessage }
 	}
 	err = campusJSON(ctx, client, campusPortal+":801/eportal/portal/visitor/loadUserFlow?"+query.Encode(), &flow)
 	if err != nil {
 		return nil, err
 	}
-	switch string(flow.Result) {
-	case "1", `"1"`, `"ok"`:
+	switch campusText(flow.Result) {
+	case "1", "ok":
 	default:
 		return nil, errCampusUsage
 	}
-	for _, field := range []json.Number{flow.Data.V4, flow.Data.V6} {
-		n, err := field.Float64()
-		if err != nil || n < 0 || !json.Valid([]byte(field)) {
-			return nil, errCampusUsage
-		}
+	v4, ok4 := campusMB(flow.Data.V4)
+	v6, ok6 := campusMB(flow.Data.V6)
+	if !ok4 || !ok6 {
+		return nil, errCampusUsage
 	}
 	// Allow the dashboard to separate portal counters without sending the UID over IPC.
 	key := sha256.Sum256([]byte("ustb:" + account))
-	usage := &campusUsage{AccountKey: hex.EncodeToString(key[:]), IPv4MB: flow.Data.V4, IPv6MB: flow.Data.V6}
+	usage := &campusUsage{AccountKey: hex.EncodeToString(key[:]), IPv4MB: v4, IPv6MB: v6}
 	// The balance is optional, even when both traffic counters are available.
 	if campusText(status.Fsele) == "1" {
 		if fee, err := strconv.ParseInt(campusText(status.Fee), 10, 64); err == nil {
@@ -92,6 +92,15 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 		}
 	}
 	return usage, nil
+}
+
+func campusMB(raw json.RawMessage) (json.Number, bool) {
+	if len(raw) > 0 && raw[0] == '"' {
+		raw = []byte(campusText(raw))
+	}
+	value := json.Number(raw)
+	n, err := value.Float64()
+	return value, err == nil && n >= 0 && json.Valid(raw)
 }
 
 // Read integer IDs without a float64 round trip, and preserve leading zeros in strings.

@@ -230,6 +230,25 @@ void main() {
       );
     });
 
+    test('keeps the trace winner when only its location is absent', () {
+      const source = 'https://www.cloudflare.com/cdn-cgi/trace';
+      expect(
+        parseOutboundIp(
+          const OutboundIpResult(
+            url: source,
+            body: 'fl=12f\nip=2001:db8::7\nts=1700000000.1\n',
+          ),
+        ),
+        const IpInfo(ip: '2001:db8::7', countryCode: ''),
+      );
+      expect(
+        parseOutboundIp(
+          const OutboundIpResult(url: source, body: 'ip=invalid\nloc=JP\n'),
+        ),
+        isNull,
+      );
+    });
+
     test('gives up on an error, an empty body or an unparseable one', () async {
       final answers = <OutboundIpResult>[
         const OutboundIpResult(error: 'timeout'),

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 type portalRoundTrip func(*http.Request) (*http.Response, error)
@@ -21,6 +22,8 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 	}{
 		{"online", online, `dr1003({"result":"1","data":{"v4":"123.45","v6":0}});`, false, false},
 		{"padded JSONP", "\xef\xbb\xbf dr1003 \t" + `({"result":"1","uid":"sample+user","fee":53299,"fsele":"1"}) ;`, `{"result":"ok","data":{"v4":123.45,"v6":"0"}}`, false, false},
+		{"padded counters", online, `{"result":"ok","data":{"v4":" 123.45 ","v6":"0\r\n"}}`, false, false},
+		{"padded status", `{"result":" 1 ","uid":"sample+user","fee":"53299","fsele":"1"}`, `{"result":" ok ","data":{"v4":123.45,"v6":0}}`, false, false},
 		{"offline", `dr1003({"result":0})`, "", true, false},
 		{"offline without billing", `{"result":"0","fee":"","fsele":""}`, "", true, false},
 		{"invalid account", `dr1003({"result":1,"uid":" "})`, "", false, true},
@@ -29,6 +32,10 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 		{"oversized status", online + strings.Repeat(" ", 64<<10), "", false, true},
 		{"failed lookup", online, `dr1003({"result":0})`, false, true},
 		{"missing IPv6", online, `dr1003({"result":"ok","data":{"v4":0}})`, false, true},
+		{"blank IPv6", online, `{"result":1,"data":{"v4":0,"v6":" "}}`, false, true},
+		{"unexpected units", online, `{"result":1,"data":{"v4":"1 GB","v6":0}}`, false, true},
+		{"non-finite traffic", online, `{"result":1,"data":{"v4":"NaN","v6":0}}`, false, true},
+		{"overflowing traffic", online, `{"result":1,"data":{"v4":1e999,"v6":0}}`, false, true},
 		{"negative traffic", online, `{"result":"ok","data":{"v4":0,"v6":-1}}`, false, true},
 		{"trailing script", online, `dr1003({"result":"ok","data":{"v4":0,"v6":0}});other()`, false, true},
 		{"invalid JSONP", online, `other({"result":"ok","data":{"v4":0,"v6":0}})`, false, true},
@@ -40,6 +47,9 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 				body := tc.status
 				if r.Method != http.MethodGet || r.URL.Scheme != "http" || r.URL.Query().Get("callback") != "dr1003" {
 					t.Fatalf("unexpected request")
+				}
+				if !strings.Contains(r.Header.Get("Cache-Control"), "no-cache") {
+					t.Fatal("expected a revalidated session and usage")
 				}
 				switch calls {
 				case 1:
@@ -102,5 +112,27 @@ func TestCampusUsageWithoutBalance(t *testing.T) {
 			t.Fatal("inconsistent account key")
 		}
 		key = got.AccountKey
+	}
+}
+
+func TestCampusUsageRedactsTimeout(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
+	calls := 0
+	client := &http.Client{Transport: portalRoundTrip(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if got, ok := r.Context().Deadline(); !ok || !got.Equal(deadline) {
+			t.Fatal("lookup lost the shared timeout")
+		}
+		if calls == 1 {
+			body := `{"result":1,"uid":"sample-account","fee":12345,"fsele":1}`
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+		}
+		return nil, context.DeadlineExceeded
+	})}
+	got, err := readCampusUsage(ctx, client)
+	if calls != 2 || got != nil || err != errCampusUsage {
+		t.Fatal("expected a single lookup and a redacted error with no partial reading")
 	}
 }

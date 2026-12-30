@@ -258,7 +258,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => IpInfo.fromCloudflareTrace('ip=1.1.1.1\ncolo=LHR\n'),
+        () => IpInfo.fromCloudflareTrace('colo=LHR\nloc=GB\n'),
         throwsFormatException,
       );
     });

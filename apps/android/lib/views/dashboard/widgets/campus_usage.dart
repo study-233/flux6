@@ -37,7 +37,8 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
     if (!ref.read(initProvider)) return;
     final state = ref.read(campusUsageProvider);
     if (!state.isLoading && _misses <= _retryDelays.length) {
-      ref.invalidate(campusUsageProvider);
+      // Keep timer reloads distinct from manual refreshes on either screen.
+      ref.invalidate(campusUsageProvider, asReload: true);
     }
   }
 
@@ -59,6 +60,7 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
       );
       // Authentication can finish after the first check on a new network.
       ref.listen(campusUsageProvider, (_, next) {
+        if (next.isRefreshing) _misses = 0;
         if (next.isLoading) return;
         _misses = next.asData?.value == null ? _misses + 1 : 0;
         if (_misses > _retryDelays.length) {
@@ -116,10 +118,7 @@ class _CampusUsageCardState extends ConsumerState<CampusUsageCard>
                   DashboardIconButton(
                     glyph: AppGlyphs.refresh,
                     tooltip: labels.ustbRefresh,
-                    onPressed: () {
-                      _misses = 0;
-                      ref.invalidate(campusUsageProvider);
-                    },
+                    onPressed: () => ref.invalidate(campusUsageProvider),
                   ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/campus_history.dart';
+import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/providers/campus_usage.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -13,10 +14,13 @@ import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/host_scaffold.dart';
 import '../../helpers/test_app.dart';
+
+class _CampusCore extends Mock implements CoreHandlerInterface {}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -136,13 +140,79 @@ void main() {
     await advance(const Duration(minutes: 1));
     await advance(const Duration(minutes: 10));
     expect(requests, 6);
-    await tester.tap(find.byType(DashboardIconButton));
+    await tester.tap(find.text('USTB network usage'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CampusDetails),
+        matching: find.byTooltip('Refresh campus usage'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(requests, 7);
+    Navigator.of(tester.element(find.byType(CampusDetails))).pop();
+    await tester.pumpAndSettle();
+    await advance(const Duration(seconds: 15));
+    expect(requests, 8);
     await tester.pumpWidget(const SizedBox.shrink());
     await advance(const Duration(minutes: 1));
-    expect(requests, 7);
+    expect(requests, 8);
   });
+
+  testWidgets(
+    'a network switch discards the previous session and its late response',
+    (tester) async {
+      final first = Completer<CampusUsage?>();
+      final second = Completer<CampusUsage?>();
+      var requests = 0;
+      final core = _CampusCore();
+      when(
+        () => core.getCampusUsage(),
+      ).thenAnswer((_) => ++requests == 1 ? first.future : second.future);
+      final container = ProviderContainer(
+        overrides: [
+          initProvider.overrideWithBuild((_, _) => true),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        ],
+      );
+      globalState.container = container;
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(
+            locale: Locale('en'),
+            child: Center(
+              child: SizedBox(width: 310, child: CampusUsageCard()),
+            ),
+          ),
+        ),
+      );
+      expect(requests, 1);
+      container.read(routeTrackerProvider.notifier).bumpHostEpoch();
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+      CampusUsage sample(String account, int total) => (
+        ipv4MB: total,
+        ipv6MB: 0,
+        balanceFen: null,
+        accountKey: account,
+        updatedAt: DateTime.utc(2026, 12, 1),
+      );
+      second.complete(sample('new', 70));
+      await tester.pumpAndSettle();
+      first.complete(sample('old', 100));
+      await tester.pumpAndSettle();
+      expect(find.text('70.00 MB', findRichText: true), findsOneWidget);
+      expect(find.text('100.00 MB', findRichText: true), findsNothing);
+      final history = await CampusHistory.record(
+        sample('new', 75),
+        isCurrent: () => true,
+      );
+      expect(history.days.single.today.v4, 5);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'compact dark card shows totals and omits an unavailable balance',
