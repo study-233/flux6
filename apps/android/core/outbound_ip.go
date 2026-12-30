@@ -2,18 +2,22 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/metacubex/http"
+	"github.com/metacubex/mihomo/constant"
 )
 
 const (
 	// Racing every source at once would take every probe slot.
 	outboundIpConcurrency = 3
 	outboundIpStagger     = 800 * time.Millisecond
+	outboundIpV6Grace     = 500 * time.Millisecond
 
 	outboundIpMaxBody = 4096
 
@@ -39,9 +43,8 @@ type OutboundIpResult struct {
 	NodeHits     []RouteHit `json:"node-hits,omitempty"`
 }
 
-// handleOutboundIp takes the first usable answer and cancels the losers so they
-// stop occupying probe slots. Url is the source that was asked, not where it
-// redirected, and Body is raw: Dart owns the sources and their parsers.
+// Url is the source that was asked, not where it redirected. Dart owns the
+// sources and parses the winning raw body, including the country metadata.
 func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 	epoch, version := routeStamp()
 	hits := &hitRecorder{}
@@ -61,7 +64,7 @@ func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 	next := 0
 	inFlight := 0
 	start := func() {
-		if next >= len(params.Urls) || inFlight >= outboundIpConcurrency {
+		if next >= len(params.Urls) || inFlight >= outboundIpConcurrency || ctx.Err() != nil {
 			return
 		}
 		url := params.Urls[next]
@@ -76,21 +79,63 @@ func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 
 	stagger := time.NewTicker(outboundIpStagger)
 	defer stagger.Stop()
+	var best *OutboundIpResult
+	var grace <-chan time.Time
+race:
 	for inFlight > 0 {
 		select {
 		case answer := <-answers:
 			inFlight--
+			var addr netip.Addr
 			if answer != nil {
-				return answer
+				addr = outboundAddress(answer.Body)
 			}
-			start()
+			if best != nil {
+				if addr.Is6() && best.CoreEpoch == answer.CoreEpoch && best.RouteVersion == answer.RouteVersion &&
+					slices.Equal(best.Chains, answer.Chains) {
+					best = answer
+					break race
+				}
+				continue
+			}
+			if !addr.IsValid() {
+				start()
+				continue
+			}
+			best = answer
+			if !addr.Is4() || !masqueExit(answer.Chains) {
+				break race
+			}
+			// A dual-stack exit can report either family. Keep this fresh IPv4
+			// answer while existing probes (or just one alternate) finish.
+			stagger.Stop()
+			grace = time.After(outboundIpV6Grace)
+			if inFlight == 0 {
+				start()
+			}
 		case <-stagger.C:
 			start()
+		case <-grace:
+			break race
 		case <-ctx.Done():
-			return failure(probeErrorKind(ctx.Err()))
+			break race
 		}
 	}
-	return failure(probeErrorFailed)
+	if current, _ := routeStamp(); current != epoch || ctx.Err() == context.Canceled {
+		return failure(probeErrorFailed)
+	}
+	if best != nil {
+		return best
+	}
+	return failure(probeErrorKind(ctx.Err()))
+}
+
+func masqueExit(chains []string) bool {
+	if len(chains) == 0 {
+		return false
+	}
+	leaf := lookupProxy(chains[0])
+	return leaf != nil && leaf.Type() == constant.Masque
 }
 
 var (
@@ -127,7 +172,7 @@ func probeOutboundIpSource(ctx context.Context, url string, proxyName string, ti
 		maxBody:   outboundIpMaxBody,
 		recorder:  hits,
 	})
-	if result == nil || result.Error != "" || result.StatusCode != http.StatusOK || !mentionsIp(result.Body) {
+	if result == nil || result.Error != "" || result.StatusCode != http.StatusOK {
 		return nil
 	}
 	return &OutboundIpResult{
@@ -159,21 +204,35 @@ func nodeHits(chains []string, proxyName string, hits []RouteHit) []RouteHit {
 // RFC 6598 space for carrier-grade NAT, which IsPrivate leaves out.
 var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 
-// A rate-limit or captcha page can still answer 200, and Dart cannot fall back
-// once the race is decided, so a body without a public address must not win it.
-func mentionsIp(body string) bool {
-	tokens := strings.FieldsFunc(body, func(r rune) bool {
-		return !(r == '.' || r == ':' || '0' <= r && r <= '9' || 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z')
-	})
-	for _, token := range tokens {
-		addr, err := netip.ParseAddr(token)
-		if err != nil {
-			continue
+// An error page or an unrelated JSON field can contain a public IP too.
+func outboundAddress(body string) netip.Addr {
+	var ip string
+	if strings.HasPrefix(strings.TrimSpace(body), "{") {
+		var fields map[string]any
+		if json.Unmarshal([]byte(body), &fields) != nil || fields["success"] == false ||
+			(fields["error"] != nil && fields["error"] != false && fields["error"] != "") {
+			return netip.Addr{}
 		}
-		addr = addr.Unmap()
-		if addr.IsGlobalUnicast() && !addr.IsPrivate() && !sharedAddressSpace.Contains(addr) {
-			return true
+		ip, _ = fields["ip"].(string)
+	} else {
+		for line := range strings.Lines(body) {
+			line = strings.TrimRight(line, "\r\n")
+			if line == "" {
+				continue
+			}
+			key, value, ok := strings.Cut(line, "=")
+			if !ok || key == "" {
+				return netip.Addr{}
+			}
+			if key == "ip" {
+				ip = value
+			}
 		}
 	}
-	return false
+	addr, _ := netip.ParseAddr(ip)
+	addr = addr.Unmap()
+	if !addr.IsGlobalUnicast() || addr.Zone() != "" || addr.IsPrivate() || sharedAddressSpace.Contains(addr) {
+		return netip.Addr{}
+	}
+	return addr
 }
