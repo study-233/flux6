@@ -71,10 +71,7 @@ void main() {
       expect(find.text('¥8.50'), findsNothing);
       pending.complete(null);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Sign in to the USTB network on this device.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('No USTB session found'), findsOneWidget);
 
       pending = Completer();
       await tester.tap(find.byType(DashboardIconButton));
@@ -86,6 +83,66 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('recovers a late login and limits offline checks', (
+    tester,
+  ) async {
+    var requests = 0;
+    final container = ProviderContainer(
+      overrides: [
+        initProvider.overrideWithBuild((_, _) => true),
+        campusUsageProvider.overrideWith((_) async {
+          requests++;
+          if (requests == 2) throw StateError('network changing');
+          if (requests != 3) return null;
+          return (
+            ipv4MB: 120,
+            ipv6MB: 250,
+            balanceFen: null,
+            accountKey: 'test',
+            updatedAt: DateTime.utc(2026, 12, 1),
+          );
+        }),
+      ],
+    );
+    globalState.container = container;
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(
+          locale: Locale('en'),
+          child: Center(child: SizedBox(width: 310, child: CampusUsageCard())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> advance(Duration duration) async {
+      await tester.pump(duration);
+      await tester.pumpAndSettle();
+    }
+
+    expect(requests, 1);
+    await advance(const Duration(seconds: 15));
+    expect(requests, 2);
+    await advance(const Duration(minutes: 1));
+    expect(find.text('250.00 MB', findRichText: true), findsOneWidget);
+    await advance(const Duration(minutes: 4));
+    expect(requests, 3);
+    await advance(const Duration(minutes: 1));
+    expect(requests, 4);
+    expect(find.text('250.00 MB', findRichText: true), findsNothing);
+    await advance(const Duration(seconds: 15));
+    await advance(const Duration(minutes: 1));
+    await advance(const Duration(minutes: 10));
+    expect(requests, 6);
+    await tester.tap(find.byType(DashboardIconButton));
+    await tester.pumpAndSettle();
+    expect(requests, 7);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await advance(const Duration(minutes: 1));
+    expect(requests, 7);
+  });
 
   testWidgets(
     'compact dark card shows totals and omits an unavailable balance',

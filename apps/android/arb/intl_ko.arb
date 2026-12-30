@@ -13,7 +13,7 @@
   "ustbUsage": "USTB 교내망 사용량",
   "ustbRefresh": "교내망 사용량 새로고침",
   "ustbBalance": "잔액",
-  "ustbSignIn": "이 기기에서 USTB 교내망에 로그인하세요.",
+  "ustbSignIn": "현재 연결에서 USTB 세션을 찾지 못했습니다. 이 기기에서 로그인한 뒤 새로 고침하세요.",
   "ustbUnavailable": "포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.",
   "ustbAlerts": "사용량 알림",
   "ustbQuota": "IPv4 한도(MB)",

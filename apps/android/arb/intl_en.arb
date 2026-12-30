@@ -13,7 +13,7 @@
   "ustbUsage": "USTB network usage",
   "ustbRefresh": "Refresh campus usage",
   "ustbBalance": "Balance",
-  "ustbSignIn": "Sign in to the USTB network on this device.",
+  "ustbSignIn": "No USTB session found for this connection. Sign in on this device and refresh.",
   "ustbUnavailable": "Campus portal unavailable. Connect to the USTB network and retry.",
   "ustbAlerts": "Usage alerts",
   "ustbQuota": "IPv4 allowance (MB)",

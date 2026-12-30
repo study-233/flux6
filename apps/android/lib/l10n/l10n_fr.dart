@@ -51,7 +51,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ustbBalance => 'Solde';
 
   @override
-  String get ustbSignIn => 'Connectez cet appareil au portail du réseau USTB.';
+  String get ustbSignIn =>
+      'Aucune session USTB sur cette connexion. Connectez-vous sur cet appareil et actualisez.';
 
   @override
   String get ustbUnavailable =>

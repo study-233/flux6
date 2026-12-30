@@ -51,7 +51,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ustbBalance => 'Баланс';
 
   @override
-  String get ustbSignIn => 'Войдите в сеть USTB с этого устройства.';
+  String get ustbSignIn =>
+      'Сеанс USTB для этого подключения не найден. Войдите с этого устройства и обновите данные.';
 
   @override
   String get ustbUnavailable =>

@@ -51,7 +51,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ustbBalance => '残高';
 
   @override
-  String get ustbSignIn => 'この端末から USTB 学内ネットワークにログインしてください。';
+  String get ustbSignIn => 'この接続の USTB セッションが見つかりません。この端末でログインして更新してください。';
 
   @override
   String get ustbUnavailable => 'ポータルに接続できません。USTB 学内ネットワークに接続して再試行してください。';

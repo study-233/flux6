@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,9 +43,9 @@ func currentCampusUsage() (*campusUsage, error) {
 func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, error) {
 	var status struct {
 		Result json.Number
-		UID    string
-		Fsele  json.Number
-		Fee    json.Number
+		UID    json.RawMessage
+		Fsele  json.RawMessage
+		Fee    json.RawMessage
 	}
 	err := campusJSON(ctx, client, campusPortal+"/drcom/chkstatus?callback=dr1003", &status)
 	if err != nil {
@@ -53,7 +54,7 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 	if status.Result == "0" {
 		return nil, nil
 	}
-	account := strings.TrimSpace(status.UID)
+	account := campusText(status.UID)
 	if status.Result != "1" || account == "" {
 		return nil, errCampusUsage
 	}
@@ -83,15 +84,26 @@ func readCampusUsage(ctx context.Context, client *http.Client) (*campusUsage, er
 	// Allow the dashboard to separate portal counters without sending the UID over IPC.
 	key := sha256.Sum256([]byte("ustb:" + account))
 	usage := &campusUsage{AccountKey: hex.EncodeToString(key[:]), IPv4MB: flow.Data.V4, IPv6MB: flow.Data.V6}
-	if status.Fsele == "1" {
-		fee, err := status.Fee.Int64()
-		if err != nil {
-			return nil, errCampusUsage
+	// The balance is optional, even when both traffic counters are available.
+	if campusText(status.Fsele) == "1" {
+		if fee, err := strconv.ParseInt(campusText(status.Fee), 10, 64); err == nil {
+			fen := fee / 100 // Portal fee units are ten-thousandths of a yuan.
+			usage.Fen = &fen
 		}
-		fen := fee / 100 // Portal fee units are ten-thousandths of a yuan.
-		usage.Fen = &fen
 	}
 	return usage, nil
+}
+
+// Read integer IDs without a float64 round trip, and preserve leading zeros in strings.
+func campusText(raw json.RawMessage) string {
+	if _, err := strconv.ParseInt(string(raw), 10, 64); err == nil {
+		return string(raw)
+	}
+	var value string
+	if json.Unmarshal(raw, &value) != nil {
+		return ""
+	}
+	return strings.TrimSpace(value)
 }
 
 func campusJSON(ctx context.Context, client *http.Client, address string, out any) error {
@@ -99,6 +111,8 @@ func campusJSON(ctx context.Context, client *http.Client, address string, out an
 	if err != nil {
 		return errCampusUsage
 	}
+	// A portal cache must revalidate the device session after login or a network switch.
+	req.Header.Set("Cache-Control", "no-cache, no-store")
 	resp, err := client.Do(req)
 	// Transport errors may contain the account in the URL.
 	if err != nil {
@@ -113,13 +127,18 @@ func campusJSON(ctx context.Context, client *http.Client, address string, out an
 	if err != nil || len(body) > limit {
 		return errCampusUsage
 	}
-	body = bytes.TrimSpace(bytes.TrimSuffix(bytes.TrimSpace(body), []byte(";")))
-	inner, ok := bytes.CutPrefix(body, []byte("dr1003("))
-	if !ok {
-		return errCampusUsage
+	body = bytes.TrimSpace(bytes.TrimPrefix(bytes.TrimSpace(body), []byte("\xef\xbb\xbf")))
+	if !bytes.HasPrefix(body, []byte("{")) {
+		callback, inner, ok := bytes.Cut(body, []byte("("))
+		if !ok || string(bytes.TrimSpace(callback)) != "dr1003" {
+			return errCampusUsage
+		}
+		body, ok = bytes.CutSuffix(bytes.TrimSpace(bytes.TrimSuffix(inner, []byte(";"))), []byte(")"))
+		if !ok {
+			return errCampusUsage
+		}
 	}
-	inner, ok = bytes.CutSuffix(inner, []byte(")"))
-	if !ok || json.Unmarshal(inner, out) != nil {
+	if json.Unmarshal(body, out) != nil {
 		return errCampusUsage
 	}
 	return nil

@@ -13,7 +13,7 @@
   "ustbUsage": "Consumo de la red USTB",
   "ustbRefresh": "Actualizar el consumo del campus",
   "ustbBalance": "Saldo",
-  "ustbSignIn": "Inicia sesión en la red USTB desde este dispositivo.",
+  "ustbSignIn": "No se encontró una sesión de USTB para esta conexión. Inicia sesión en este dispositivo y actualiza.",
   "ustbUnavailable": "Portal no disponible. Conéctate a la red USTB y vuelve a intentarlo.",
   "ustbAlerts": "Avisos de consumo",
   "ustbQuota": "Cuota IPv4 (MB)",

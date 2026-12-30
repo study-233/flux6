@@ -20,11 +20,17 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 		offline, fail       bool
 	}{
 		{"online", online, `dr1003({"result":"1","data":{"v4":"123.45","v6":0}});`, false, false},
+		{"padded JSONP", "\xef\xbb\xbf dr1003 \t" + `({"result":"1","uid":"sample+user","fee":53299,"fsele":"1"}) ;`, `{"result":"ok","data":{"v4":123.45,"v6":"0"}}`, false, false},
 		{"offline", `dr1003({"result":0})`, "", true, false},
+		{"offline without billing", `{"result":"0","fee":"","fsele":""}`, "", true, false},
 		{"invalid account", `dr1003({"result":1,"uid":" "})`, "", false, true},
+		{"invalid account type", `{"result":1,"uid":true}`, "", false, true},
 		{"login page", "<html></html>", "", false, true},
+		{"oversized status", online + strings.Repeat(" ", 64<<10), "", false, true},
 		{"failed lookup", online, `dr1003({"result":0})`, false, true},
 		{"missing IPv6", online, `dr1003({"result":"ok","data":{"v4":0}})`, false, true},
+		{"negative traffic", online, `{"result":"ok","data":{"v4":0,"v6":-1}}`, false, true},
+		{"trailing script", online, `dr1003({"result":"ok","data":{"v4":0,"v6":0}});other()`, false, true},
 		{"invalid JSONP", online, `other({"result":"ok","data":{"v4":0,"v6":0}})`, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -66,5 +72,35 @@ func TestCampusUsageFromCurrentSession(t *testing.T) {
 				t.Fatalf("unexpected usage %s, %v", encoded, err)
 			}
 		})
+	}
+}
+
+func TestCampusUsageWithoutBalance(t *testing.T) {
+	const account = "9007199254740993"
+	var key string
+	for _, status := range []string{
+		`{"result":1,"uid":9007199254740993,"fsele":1,"fee":""}`,
+		`{"result":1,"uid":"9007199254740993","fsele":"1","fee":null}`,
+		`{"result":1,"uid":"9007199254740993","fsele":1,"fee":"2.25"}`,
+		`{"result":1,"uid":"9007199254740993","fsele":"","fee":10000}`,
+	} {
+		client := &http.Client{Transport: portalRoundTrip(func(r *http.Request) (*http.Response, error) {
+			body := status
+			if r.URL.Path != "/drcom/chkstatus" {
+				if r.URL.Query().Get("account") != account {
+					t.Fatal("account changed during lookup")
+				}
+				body = `dr1003({"result":1,"data":{"v4":0,"v6":"12.34"}})`
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+		})}
+		got, err := readCampusUsage(context.Background(), client)
+		if err != nil || got == nil || got.Fen != nil || got.IPv4MB != "0" || got.IPv6MB != "12.34" {
+			t.Fatalf("expected usage with no balance for %s", status)
+		}
+		if got.AccountKey == "" || key != "" && got.AccountKey != key {
+			t.Fatal("inconsistent account key")
+		}
+		key = got.AccountKey
 	}
 }

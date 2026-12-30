@@ -13,7 +13,7 @@
   "ustbUsage": "Consommation du réseau USTB",
   "ustbRefresh": "Actualiser la consommation du campus",
   "ustbBalance": "Solde",
-  "ustbSignIn": "Connectez cet appareil au portail du réseau USTB.",
+  "ustbSignIn": "Aucune session USTB sur cette connexion. Connectez-vous sur cet appareil et actualisez.",
   "ustbUnavailable": "Portail indisponible. Connectez-vous au réseau USTB et réessayez.",
   "ustbAlerts": "Alertes de consommation",
   "ustbQuota": "Forfait IPv4 (Mo)",

@@ -51,7 +51,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ustbBalance => 'Balance';
 
   @override
-  String get ustbSignIn => 'Sign in to the USTB network on this device.';
+  String get ustbSignIn =>
+      'No USTB session found for this connection. Sign in on this device and refresh.';
 
   @override
   String get ustbUnavailable =>

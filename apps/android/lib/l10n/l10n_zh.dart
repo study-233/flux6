@@ -51,7 +51,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ustbBalance => '余额';
 
   @override
-  String get ustbSignIn => '请先在本设备登录北科大校园网。';
+  String get ustbSignIn => '门户未识别当前连接。请用本设备登录北科大校园网后刷新。';
 
   @override
   String get ustbUnavailable => '无法读取用量，请连接北科大校园网后重试。';

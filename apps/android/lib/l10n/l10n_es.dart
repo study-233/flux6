@@ -52,7 +52,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ustbSignIn =>
-      'Inicia sesión en la red USTB desde este dispositivo.';
+      'No se encontró una sesión de USTB para esta conexión. Inicia sesión en este dispositivo y actualiza.';
 
   @override
   String get ustbUnavailable =>

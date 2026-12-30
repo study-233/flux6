@@ -13,7 +13,7 @@
   "ustbUsage": "北科大校园网用量",
   "ustbRefresh": "刷新校园网用量",
   "ustbBalance": "余额",
-  "ustbSignIn": "请先在本设备登录北科大校园网。",
+  "ustbSignIn": "门户未识别当前连接。请用本设备登录北科大校园网后刷新。",
   "ustbUnavailable": "无法读取用量，请连接北科大校园网后重试。",
   "ustbAlerts": "用量提醒",
   "ustbQuota": "IPv4 额度 (MB)",

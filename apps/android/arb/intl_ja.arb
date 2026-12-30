@@ -13,7 +13,7 @@
   "ustbUsage": "USTB 学内ネットワーク使用量",
   "ustbRefresh": "学内ネットワーク使用量を更新",
   "ustbBalance": "残高",
-  "ustbSignIn": "この端末から USTB 学内ネットワークにログインしてください。",
+  "ustbSignIn": "この接続の USTB セッションが見つかりません。この端末でログインして更新してください。",
   "ustbUnavailable": "ポータルに接続できません。USTB 学内ネットワークに接続して再試行してください。",
   "ustbAlerts": "使用量の通知",
   "ustbQuota": "IPv4 容量（MB）",

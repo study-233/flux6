@@ -195,7 +195,7 @@ abstract class AppLocalizations {
   /// No description provided for @ustbSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to the USTB network on this device.'**
+  /// **'No USTB session found for this connection. Sign in on this device and refresh.'**
   String get ustbSignIn;
 
   /// No description provided for @ustbUnavailable.

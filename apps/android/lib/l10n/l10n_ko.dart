@@ -51,7 +51,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ustbBalance => '잔액';
 
   @override
-  String get ustbSignIn => '이 기기에서 USTB 교내망에 로그인하세요.';
+  String get ustbSignIn => '현재 연결에서 USTB 세션을 찾지 못했습니다. 이 기기에서 로그인한 뒤 새로 고침하세요.';
 
   @override
   String get ustbUnavailable => '포털을 사용할 수 없습니다. USTB 교내망에 연결한 후 다시 시도하세요.';
