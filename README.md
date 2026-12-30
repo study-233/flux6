@@ -1,3 +1,7 @@
+> **本项目仅供学习与技术交流。请遵守相关法律法规和所在学校的校园网管理规定。**
+>
+> **如发现侵权、违规或其他问题，请通过 [GitHub Issues](https://github.com/study-233/flux6/issues) 反馈。我们会尽快核实，确认问题后及时下架相关内容。**
+
 <div align="center">
   <img src="assets/branding/icon.svg" alt="Flux6" width="100" height="100" />
   <h1>Flux6</h1>
